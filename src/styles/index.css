@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: light; }
+  :root.dark { color-scheme: dark; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-canvas text-slate-800 dark:bg-navy-950 dark:text-slate-200; font-feature-settings: 'cv11', 'ss01'; }
+  ::selection { @apply bg-brand-500/25; }
+  *:focus-visible { @apply outline-none ring-2 ring-brand-500/60 ring-offset-1 ring-offset-transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full border-[3px] border-solid border-transparent bg-slate-300 bg-clip-padding dark:bg-white/15; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  /* Let grid items shrink below their content width so wide tables/charts scroll inside cards instead of widening the page. */
+  .grid > * { min-width: 0; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-white/[0.07] dark:bg-navy-900; }
+  .card-pad { @apply p-5; }
+  .card-title { @apply text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white; }
+  .card-sub { @apply text-[13px] text-slate-500 dark:text-slate-400; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-slate-700 dark:text-slate-300; }
+  .input { @apply h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-white/10 dark:bg-navy-950 dark:text-white dark:placeholder:text-slate-500; }
+  .textarea { @apply input h-auto py-2.5; }
+  .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:bg-brand-700; }
+  .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10; }
+  .btn-ghost { @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10; }
+  .btn-danger { @apply btn bg-critical-500 text-white shadow-sm hover:bg-critical-600; }
+  .btn-success { @apply btn bg-success-500 text-white shadow-sm hover:bg-success-600; }
+  .btn-sm { @apply h-8 px-2.5 text-[13px]; }
+  .chip { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide; }
+  .th { @apply whitespace-nowrap border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-slate-400; }
+  .td { @apply border-b border-slate-100 px-4 py-3 align-middle text-sm dark:border-white/[0.05]; }
+  .tr-hover { @apply transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.03]; }
+  .mono { @apply font-mono text-[12.5px]; }
+  .link { @apply font-medium text-brand-600 hover:text-brand-700 hover:underline dark:text-brand-400; }
+  .muted { @apply text-slate-500 dark:text-slate-400; }
+  .divider { @apply border-slate-200 dark:border-white/[0.07]; }
+  .kbd { @apply rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-400; }
+}
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  main { padding: 0 !important; overflow: visible !important; }
+  body { background: white !important; color: black !important; }
+  .card { box-shadow: none !important; border-color: #ddd !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
+
+.recharts-cartesian-grid line { stroke: rgba(148, 163, 184, 0.18); }
+.recharts-text { fill: #667085; font-size: 11px; }
+.recharts-default-tooltip { border-radius: 10px !important; border: 1px solid rgba(148,163,184,.25) !important; box-shadow: 0 8px 24px -8px rgba(16,24,40,.2); }

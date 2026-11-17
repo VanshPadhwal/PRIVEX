@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Sparkles, Send, X, Info, ArrowRight } from 'lucide-react';
+import { useStore } from '../../context/AppStore';
+import { useUi } from '../../context/UiContext';
+import { answer, SUGGESTED_QUESTIONS, type AssistantAnswer } from '../../services/assistant';
+import { SimulatedTag } from '../common/ui';
+import { cx } from '../../utils/format';
+
+interface Msg { role: 'user' | 'assistant'; text: string; answer?: AssistantAnswer }
+
+export function AssistantPanel() {
+  const { assistantOpen, setAssistantOpen } = useUi();
+  const { state, now } = useStore();
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [input, setInput] = useState('');
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setAssistantOpen(!assistantOpen);
+      }
+      if (e.key === 'Escape' && assistantOpen) setAssistantOpen(false);
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [assistantOpen, setAssistantOpen]);
+
+  useEffect(() => {
+    if (assistantOpen) setTimeout(() => inputRef.current?.focus(), 50);
+  }, [assistantOpen]);
+  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), [msgs]);
+
+  const ask = (q: string) => {
+    if (!q.trim()) return;
+    const a = answer(state, q, now);
+    setMsgs((m) => [...m, { role: 'user', text: q }, { role: 'assistant', text: a.text, answer: a }]);
+    setInput('');
+  };
+
+  if (!assistantOpen) return null;
+  return (
+    <div className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[440px] animate-slideIn flex-col border-l border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900">
+      <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-navy-900 to-navy-800 px-5 py-4 text-white dark:border-white/[0.07]">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-500/20 ring-1 ring-brand-400/40">
+          <Sparkles className="h-[18px] w-[18px] text-brand-400" />
+        </span>
+        <div className="flex-1">
+          <p className="text-sm font-semibold">PRIVEX Assistant</p>
+          <p className="text-xs text-slate-400">Answers from local governance data</p>
+        </div>
+        <button onClick={() => setAssistantOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" aria-label="Close assistant">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        <div className="flex gap-2 rounded-xl bg-violet-50 p-3 text-[12.5px] text-violet-800 dark:bg-violet-500/10 dark:text-violet-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Deterministic local analysis — no external AI service and no API key. Recommendations are simulated from the prototype's mock usage data.</span>
+        </div>
+        {msgs.length === 0 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Try asking</p>
+            <div className="flex flex-col gap-1.5">
+              {SUGGESTED_QUESTIONS.map((s) => (
+                <button key={s} onClick={() => ask(s)} className="group flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-[13px] text-slate-700 transition hover:border-brand-300 hover:bg-brand-50/50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
+                  {s}
+                  <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-brand-500" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {msgs.map((m, i) => (
+          <div key={i} className={cx('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
+            <div className={cx('max-w-[92%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed', m.role === 'user' ? 'rounded-br-md bg-brand-500 text-white' : 'rounded-bl-md bg-slate-100 text-slate-800 dark:bg-white/[0.06] dark:text-slate-200')}>
+              {m.answer?.simulated && <div className="mb-1.5"><SimulatedTag label="Simulated recommendation" /></div>}
+              <p>{m.text}</p>
+              {m.answer?.bullets && m.answer.bullets.length > 0 && (
+                <ul className="mt-2 space-y-1.5">
+                  {m.answer.bullets.map((b, j) =>
+                    m.answer?.intent === 'help' ? (
+                      <li key={j}>
+                        <button className="link text-left" onClick={() => ask(b)}>{b}</button>
+                      </li>
+                    ) : (
+                      <li key={j} className="flex gap-2"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-current opacity-60" /><span>{b}</span></li>
+                    ),
+                  )}
+                </ul>
+              )}
+              {m.answer?.links?.map((l) => (
+                <Link key={l.to} to={l.to} onClick={() => setAssistantOpen(false)} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline dark:text-brand-400">
+                  {l.label} <ArrowRight className="h-3 w-3" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+      <form
+        className="flex gap-2 border-t border-slate-100 p-3 dark:border-white/[0.07]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(input);
+        }}
+      >
+        <input ref={inputRef} className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about access, risks, expiries…" aria-label="Ask PRIVEX Assistant" />
+        <button className="btn-primary w-10 shrink-0 p-0" type="submit" aria-label="Send" disabled={!input.trim()}>
+          <Send className="h-4 w-4" />
+        </button>
+      </form>
+    </div>
+  );
+}

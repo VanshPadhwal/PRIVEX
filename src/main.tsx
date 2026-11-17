@@ -1,0 +1,49 @@
+import { StrictMode, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import { AppStoreProvider } from './context/AppStore';
+import { UiProvider } from './context/UiContext';
+import { LogoMark } from './components/layout/Logo';
+import './styles/index.css';
+
+function LoadingScreen() {
+  return (
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-navy-900 text-white">
+      <div className="animate-pulse"><LogoMark size={64} /></div>
+      <p className="mt-5 text-xl font-extrabold tracking-[0.2em]">PRIVEX</p>
+      <p className="mt-1.5 text-xs uppercase tracking-[0.18em] text-slate-400">Intelligent Database Access Governance</p>
+      <div className="mt-6 h-1 w-40 overflow-hidden rounded-full bg-white/10">
+        <div className="h-full w-1/2 animate-loadbar rounded-full bg-brand-500" />
+      </div>
+    </div>
+  );
+}
+
+function Root() {
+  // Branded loading screen on the first load of a browser session only.
+  const [booting, setBooting] = useState(() => {
+    try { return sessionStorage.getItem('privex.booted') !== '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    if (!booting) return;
+    const t = setTimeout(() => {
+      setBooting(false);
+      try { sessionStorage.setItem('privex.booted', '1'); } catch { /* ignore */ }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [booting]);
+  return (
+    <UiProvider>
+      <AppStoreProvider>
+        {booting && <LoadingScreen />}
+        <App />
+      </AppStoreProvider>
+    </UiProvider>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Root />
+  </StrictMode>,
+);
