@@ -53,6 +53,7 @@ export function Requests() {
     setErrors(e);
     if (Object.keys(e).length) return;
     const id = actions.submitRequest({ requesterId: draft.requesterId, databaseId: draft.databaseId, schema: draft.schema || undefined, table: draft.table || undefined, privileges: draft.privileges, durationHours: draft.durationHours, justification: draft.justification.trim(), ticketRef: draft.ticketRef.trim() || undefined });
+    if (!id) { toast('error', 'Request not submitted', 'The request did not pass validation for your persona.'); return; }
     toast('success', `Request ${id} submitted`, 'It is now in the approval queue. An audit event was recorded.');
     setOpen(false);
     setParams({});

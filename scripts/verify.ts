@@ -1,12 +1,12 @@
 // PRIVEX headless verification suite — exercises business logic without a browser.
 // Run: npm run verify
 import { createSeedState } from '../src/data/mock/seed';
-import { createActions, finalizeDraft } from '../src/context/AppStore';
+import { createActions, finalizeDraft, isWellFormedState } from '../src/context/AppStore';
 import { computeEffective, aggregate, whoCanAccess, diffAccess, withMemberships } from '../src/services/permissions';
 import { explainPermission } from '../src/services/explainer';
 import { generateRecommendations } from '../src/services/recommendations';
 import { answer } from '../src/services/assistant';
-import { buildReport, REPORT_LIST } from '../src/services/reports';
+import { buildReport, REPORT_LIST, resolveReportId } from '../src/services/reports';
 import { toCsv } from '../src/utils/csv';
 import { simNow } from '../src/utils/time';
 import { nativeGrant } from '../src/services/engines';
@@ -184,6 +184,41 @@ const viaG01 = cItems().filter((i) => i.viaId === 'G01');
 actions.reviewDecision(camp, viaG01[0]!.id, 'revoke', 'Remove Engineering Team');
 check('sibling items from the removed membership are closed automatically', viaG01.length > 1 && viaG01.every((i) => cItems().find((x) => x.id === i.id)!.decision === 'revoke'));
 check('items from other paths stay pending', cItems().some((i) => i.viaId !== 'G01' && !i.decision));
+
+section('Final QA security regressions');
+{
+  // Employee persona attempts actions on other people's behalf.
+  actions.setCurrentUser('E001');
+  const sneha = actions.submitRequest({ requesterId: 'E006', databaseId: 'DB05', schema: 'crm', table: 'tickets', privileges: ['SELECT'], durationHours: 24, justification: 'Final QA: request owned by Sneha.' });
+  actions.setCurrentUser('E003');
+  actions.cancelRequest(sneha);
+  check('employee cannot cancel another person\'s request', state.requests.find((r) => r.id === sneha)!.status === 'Pending');
+  check('employee cannot file a request in someone else\'s name', actions.submitRequest({ requesterId: 'E018', databaseId: 'DB05', schema: 'crm', privileges: ['SELECT'], durationHours: 24, justification: 'Final QA: impersonated request.' }) === '');
+  check('store rejects invalid requests (short justification)', actions.submitRequest({ requesterId: 'E003', databaseId: 'DB05', schema: 'crm', privileges: ['SELECT'], durationHours: 24, justification: 'too short' }) === '');
+  check('store enforces the 72h limit on ADMIN requests', actions.submitRequest({ requesterId: 'E003', databaseId: 'DB08', privileges: ['ADMIN'], durationHours: null, justification: 'Final QA: permanent admin should be refused.' }) === '');
+  check('employee cannot grant break-glass to another employee', actions.activateEmergency({ requesterId: 'E018', databaseId: 'DB02', privileges: ['ADMIN'], reason: 'Final QA: privilege escalation attempt for a colleague.', incidentRef: 'INC-7777', durationHours: 2 }) === '');
+  check('break-glass longer than 8 hours is refused', actions.activateEmergency({ requesterId: 'E003', databaseId: 'DB02', privileges: ['SELECT'], reason: 'Final QA: overlong break-glass session request.', incidentRef: 'INC-7778', durationHours: 48 }) === '');
+  check('break-glass without a valid incident reference is refused', actions.activateEmergency({ requesterId: 'E003', databaseId: 'DB02', privileges: ['SELECT'], reason: 'Final QA: missing incident reference here.', incidentRef: 'none', durationHours: 2 }) === '');
+  const ownEmg = actions.activateEmergency({ requesterId: 'E003', databaseId: 'DB07', schema: 'events', privileges: ['SELECT'], reason: 'Final QA: legitimate self-service break-glass.', incidentRef: 'INC-7779', durationHours: 2 });
+  check('employee can still activate break-glass for themselves', ownEmg !== '');
+  const tempGrant = state.assignments.find((a) => a.status === 'active' && a.isTemporary && a.principalId !== 'E003')!;
+  const extBefore = tempGrant.extensions.length;
+  actions.requestExtension(tempGrant.id, 24, 'Final QA: extension for someone else.');
+  check('employee cannot request an extension on another person\'s grant', state.assignments.find((a) => a.id === tempGrant.id)!.extensions.length === extBefore);
+  const open = state.findings.find((f) => f.status === 'Open')!;
+  actions.addFindingNote(open.id, 'Final QA: employee note');
+  check('employee cannot add notes or move a finding to Investigating', state.findings.find((f) => f.id === open.id)!.status === 'Open' && !state.findings.find((f) => f.id === open.id)!.notes.some((n) => n.text.includes('Final QA')));
+  const offsetBefore = state.timeOffsetMs;
+  actions.setTimeOffset(offsetBefore + 72 * 3_600_000);
+  check('employee cannot move the demo clock', state.timeOffsetMs === offsetBefore);
+  actions.setCurrentUser('E001');
+  actions.cancelRequest(sneha);
+  check('governance admin can cancel on someone\'s behalf (recorded as admin)', state.requests.find((r) => r.id === sneha)!.status === 'Cancelled' && /administrator/.test(state.requests.find((r) => r.id === sneha)!.comment ?? ''));
+  check('CSV export neutralises spreadsheet formulas', toCsv(['j'], [['=HYPERLINK("http://x")'], ['+1'], ['@SUM(A1)'], ['-2+3']]) === 'j\r\n"\'=HYPERLINK(""http://x"")"\r\n\'+1\r\n\'@SUM(A1)\r\n\'-2+3');
+  check('numeric CSV cells are not altered', toCsv(['n'], [[-5]]) === 'n\r\n-5');
+  check('unknown report id falls back instead of crashing', resolveReportId('nope') === 'effective' && resolveReportId(null) === 'effective' && resolveReportId('risk') === 'risk');
+  check('malformed saved state is rejected (falls back to seed)', !isWellFormedState({ version: state.version, currentUserId: 'E001', employees: 'oops' }) && !isWellFormedState(null) && isWellFormedState(createSeedState()));
+}
 
 section('Assistant, reports, CSV, persistence');
 check('assistant: who can access salary_records', answer(state, 'Who can access salary_records?', now()).intent === 'who');

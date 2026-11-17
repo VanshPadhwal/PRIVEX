@@ -5,7 +5,7 @@ import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
 import { Card, EmptyState, PageHeader, SearchInput, Select } from '../../components/common/ui';
 import { DataTable } from '../../components/tables/DataTable';
-import { buildReport, REPORT_LIST, type ReportId, type ReportRow } from '../../services/reports';
+import { buildReport, REPORT_LIST, resolveReportId, type ReportRow } from '../../services/reports';
 import { downloadCsv } from '../../utils/csv';
 import { fmtDateTime } from '../../utils/time';
 import { cx } from '../../utils/format';
@@ -15,7 +15,8 @@ export function Reports() {
   const { state, now } = useStore();
   const { toast } = useUi();
   const [params, setParams] = useSearchParams();
-  const id = (params.get('report') as ReportId) || 'effective';
+  // Unknown ?report= values fall back to the first report instead of crashing the page.
+  const id = resolveReportId(params.get('report'));
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('');
   const [db, setDb] = useState('');

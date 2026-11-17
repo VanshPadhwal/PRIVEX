@@ -111,10 +111,11 @@ export function TemporaryAccess() {
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[1, 6, 12, 24, 72, 168].map((h) => (
-              <button key={h} className="btn-secondary btn-sm" onClick={() => shift(h)}><FastForward className="h-3.5 w-3.5" /> +{h >= 24 ? `${h / 24}d` : `${h}h`}</button>
+              <button key={h} className="btn-secondary btn-sm" disabled={!isGovernanceAdmin(state.currentUserId)} onClick={() => shift(h)}><FastForward className="h-3.5 w-3.5" /> +{h >= 24 ? `${h / 24}d` : `${h}h`}</button>
             ))}
           </div>
-          <button className="btn-ghost btn-sm mt-2 w-full" disabled={!state.timeOffsetMs} onClick={() => { actions.setTimeOffset(0); toast('info', 'Clock reset to real time'); }}><RotateCcw className="h-3.5 w-3.5" /> Reset to real time</button>
+          <button className="btn-ghost btn-sm mt-2 w-full" disabled={!state.timeOffsetMs || !isGovernanceAdmin(state.currentUserId)} onClick={() => { actions.setTimeOffset(0); toast('info', 'Clock reset to real time'); }}><RotateCcw className="h-3.5 w-3.5" /> Reset to real time</button>
+          {!isGovernanceAdmin(state.currentUserId) && <p className="mt-3 text-[11.5px] font-medium text-amber-700 dark:text-amber-300">Only a governance administrator can move the demo clock.</p>}
           <p className="mt-3 text-[11.5px] text-slate-500">Expired grants are not re-activated when the clock is reset — just as in production, expiry is permanent.</p>
         </Card>
       </div>

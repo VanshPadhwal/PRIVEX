@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Network, Timer, ScrollText, ArrowRight, Info } from 'lucide-react';
 import { Logo } from '../components/layout/Logo';
@@ -31,6 +31,9 @@ export function Login() {
   const { state, actions } = useStore();
   const nav = useNavigate();
   const [persona, setPersona] = useState(state.currentUserId);
+  useEffect(() => {
+    document.title = 'Sign in · PRIVEX';
+  }, []);
   const [loading, setLoading] = useState(false);
 
   const signIn = () => {
@@ -79,7 +82,7 @@ export function Login() {
             {PERSONAS.map((p) => {
               const e = state.employees.find((x) => x.id === p.id)!;
               return (
-                <button key={p.id} role="radio" aria-checked={persona === p.id} onClick={() => setPersona(p.id)} className={cx('flex w-full items-center gap-3 rounded-xl border p-3.5 text-left transition', persona === p.id ? 'border-brand-500 bg-brand-50/60 ring-4 ring-brand-500/10 dark:bg-brand-500/10' : 'border-slate-200 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/20')}>
+                <button key={p.id} role="radio" aria-label={`${e.name}, ${e.title}`} aria-checked={persona === p.id} onClick={() => setPersona(p.id)} className={cx('flex w-full items-center gap-3 rounded-xl border p-3.5 text-left transition', persona === p.id ? 'border-brand-500 bg-brand-50/60 ring-4 ring-brand-500/10 dark:bg-brand-500/10' : 'border-slate-200 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/20')}>
                   <Avatar name={e.name} size={38} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-slate-900 dark:text-white">{e.name}</span>

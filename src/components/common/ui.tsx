@@ -119,11 +119,11 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 }
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cx('input', className)} {...p} />;
+  return <input className={cx('input', className)} maxLength={p.type === 'date' ? undefined : 200} {...p} />;
 }
 
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cx('textarea', className)} {...p} />;
+  return <textarea className={cx('textarea', className)} maxLength={1000} {...p} />;
 }
 
 export function SearchInput({ value, onChange, placeholder = 'Search…', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {

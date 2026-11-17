@@ -34,7 +34,7 @@ The fictional company is **Veridian Finserv**: 20 people in 5 departments, 8 dat
 6. Optional: switch persona (profile menu) to the requester and try to approve your own request — it is blocked. Switch to Rahul Sharma (employee) and the Approve button is disabled with an explanation; switch to Priya Venkatesh and she can approve only payments-gateway and finance-ledger requests.
 
 ## Scenario 5 — Just-in-time expiry with time simulation (2 min) ★
-**Temporary Access.** In *JIT lifecycle trace* pick **A27 · Rohan Gupta** (expires in under 24h — the expiry warning has already fired; warnings fire when the lesser of 24 hours or half the grant's window remains). Click **+1d** in *Time simulation*:
+**Temporary Access** (as Ananya — only a governance administrator can move the demo clock). In *JIT lifecycle trace* pick **A27 · Rohan Gupta** (expires in under 24h — the expiry warning has already fired; warnings fire when the lesser of 24 hours or half the grant's window remains). Click **+1d** in *Time simulation*:
 - the trace completes **Expiration → Audit event**;
 - the grant moves to *Expired & revoked*;
 - a notification appears and the top bar shows the simulated clock.
@@ -83,7 +83,7 @@ Recorded during development on 17 Nov 2026 (Windows 11, Node 24, Chromium-based 
 |---|---|
 | `npm run typecheck` (strict TypeScript) | Pass |
 | `npm run build` | Pass, no warnings |
-| `npm run verify` — 77 business-logic checks | **77 passed, 0 failed** |
+| `npm run verify` — 93 business-logic and security-regression checks | **93 passed, 0 failed** |
 
 The verification suite drives the real store actions with the same post-mutation pipeline as the UI. It covers seed integrity (counts, referential integrity, all request statuses, all nine risk types), inheritance paths, explainer output, cycle safety, Oracle grant expansion, request submit/approve/reject/cancel with audit events, expiry warning, extension, expiration after +25h, 7-day request SLA, remediation of former-employee and SoD findings, recommendations and automatic exposure resolution, Joiner/Mover/Leaver, emergency activation/revocation/review, review decisions and campaign creation, six assistant intents, all eight reports, CSV escaping, JSON persistence and unique event IDs.
 
@@ -131,6 +131,27 @@ Every workflow was re-tested through the interface from a cleared browser profil
 | LocalStorage persistence across a real refresh (10 state fields compared) | Pass |
 | Themes: automated WCAG contrast scan of 16 pages in light and dark | Pass after fixes (only disabled controls remain below 3:1) |
 | Responsive: 27 routes at 375px and 20 at 768px | Pass after Leaver-table fix |
+
+### Final QA and security audit (17 Nov 2026)
+Re-tested from a cleared browser profile as all five personas, after an independent code-level security review.
+
+| Area | Result |
+|---|---|
+| Sign-in (real clicks), sign-out, protected-route redirect, persona switching | Pass |
+| Employee: own request, duplicate prevention, own cancellation; cannot cancel others, approve, remediate, add risk notes, move the clock, run JML or apply recommendations | Pass after fixes |
+| Employee break-glass: self only (requester field locked), action logged and audited, self-review blocked | Pass after fix |
+| Data owners (Priya, Sanjay, Vikram): decide only for owned databases; early revoke only on owned databases; emergency review only for owned databases; reviewers limited to their campaigns | Pass |
+| Extension approve (+24h) and reject; early revocation; time-simulation expiry | Pass |
+| Automatic expiry by the background ticker (no user action): grant planted to expire in 6 s was expired and audited within one 15 s tick | Pass |
+| Stale review items closed automatically after a membership revocation | Pass |
+| Live risk detection (approving production ALTER raised RSK-010 with a notification) and recommendation remediation | Pass |
+| Dashboard figures cross-checked against values computed independently from state | Pass (no mismatches) |
+| Search (results and empty state), table sorting (asc/desc), filters, table empty state | Pass |
+| Assistant: 10 question types, unknown question, HTML payload | Pass |
+| XSS probes in request fields, approvals, audit drawer and assistant | Pass (no script executed, no injected elements) |
+| Error handling: unknown IDs in URLs, unknown routes, invalid JSON and malformed saved state | Pass after Reports fix |
+| Layout: 29 routes incl. dialogs at 375 px and 768 px, 23 routes at 1440 px | Pass after notifications-dropdown fix |
+| Contrast: 16 pages × 2 themes (~4,600 text nodes) | Pass |
 
 ### Not manually exercised in the browser
 The browser print dialogs were triggered but their output was not inspected (print layout was not visually verified). Screenshots could not be used for visual review while the browser pane was hidden, so layout was verified by measurement (overflow and contrast scans) rather than by eye.

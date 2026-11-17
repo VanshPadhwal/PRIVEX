@@ -130,7 +130,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-critical-500 px-1 text-[10px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>}
         </button>
         {notifOpen && (
-          <div className="absolute right-0 top-11 w-[min(380px,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900">
+          <div className="fixed left-2 right-2 top-16 rounded-xl sm:absolute sm:left-auto sm:right-0 sm:top-11 sm:w-[380px] border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-white/[0.07]">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">PRIVEX notifications</p>
               <button className="btn-ghost btn-sm" onClick={() => actions.markAllNotificationsRead()} disabled={!unread}>

@@ -33,6 +33,11 @@ export const REPORT_LIST: { id: ReportId; title: string; description: string }[]
   { id: 'risk', title: 'Security Risk Report', description: 'All risk findings with severity, status and remediation.' },
 ];
 
+/** Map an untrusted ?report= value to a known report (unknown values fall back to the first). */
+export function resolveReportId(value: string | null): ReportId {
+  return REPORT_LIST.some((r) => r.id === value) ? (value as ReportId) : 'effective';
+}
+
 export function buildReport(state: AppState, id: ReportId, now: Date): Report {
   const meta = REPORT_LIST.find((r) => r.id === id)!;
   const emp = (eid?: string) => state.employees.find((e) => e.id === eid);

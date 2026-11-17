@@ -29,7 +29,7 @@ Open http://localhost:5173, choose a persona on the sign-in screen, and continue
 | `npm run build` | Type-check (`tsc -b`) and build the production bundle into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | TypeScript type-check only |
-| `npm run verify` | Run the headless verification suite (77 business-logic checks) |
+| `npm run verify` | Run the headless verification suite (93 business-logic and security-regression checks) |
 
 To restore the original demo data at any time: **Settings → Reset demo data**.
 
@@ -146,8 +146,34 @@ PRIVEX/
 ## Testing summary
 - `npm run typecheck` — passes with strict TypeScript.
 - `npm run build` — production build succeeds with no warnings.
-- `npm run verify` — **77 / 77 checks pass**, covering seed integrity, inheritance, explainer output, request/approval/rejection/cancellation, expiry warnings and expiration under simulated time, SLA expiry, risk remediation and auto-resolution, recommendations, Joiner/Mover/Leaver, emergency access and review, access reviews, assistant intents, all eight reports, CSV escaping, JSON persistence, and authorisation rules (employees cannot approve, remediate or change memberships; data owners approve only their databases; nobody approves their own request).
+- `npm run verify` — **93 / 93 checks pass**, covering seed integrity, inheritance, explainer output, request/approval/rejection/cancellation, expiry warnings and expiration under simulated time, SLA expiry, risk remediation and auto-resolution, recommendations, Joiner/Mover/Leaver, emergency access and review, access reviews, assistant intents, all eight reports, CSV escaping, JSON persistence, and authorisation rules (employees cannot approve, remediate or change memberships; data owners approve only their databases; nobody approves their own request).
 - Manual browser testing of the main flows, all 26 routes, light/dark themes and 375px mobile layout is recorded in [DEMO_GUIDE.md](DEMO_GUIDE.md#verification-log).
 
+## Demo personas and permissions
+
+There are no passwords. The sign-in screen offers four personas; a fifth (Vikram Desai) and any other active employee can be selected from the profile menu or **Settings**.
+
+| Persona | Role in PRIVEX | Can |
+|---|---|---|
+| Ananya Iyer | Governance administrator | Everything: approve/reject any request (except her own), remediate risks, Joiner/Mover/Leaver, membership changes, recommendations, review campaigns, act on behalf of others, move the demo clock |
+| Priya Venkatesh | Data owner — payments-gateway, finance-ledger | Approve/reject requests and extensions, revoke grants and review break-glass sessions for **her** databases |
+| Sanjay Kulkarni | Data owner — hr-payroll; reviewer of the HR campaign | Same as above for hr-payroll; certify his assigned review campaign |
+| Vikram Desai | Data owner — core-banking-prod, product-events, qa-sandbox; reviewer of the Engineering campaign | Same as above for his databases and campaign |
+| Rahul Sharma | Employee | Request access for himself, cancel his own requests, request extensions for / relinquish his own grants, activate break-glass **for himself**; everything else is read-only |
+
+Nobody can approve their own request or review their own break-glass session.
+
+## Security model and limitations
+
+PRIVEX is a **client-side demonstration**. Its permission rules are real in the sense that every rule is enforced twice — the UI disables the control and explains why, and the store action refuses the change — but **nothing is enforced by a server**:
+
+- **Authentication is simulated.** Anyone with the page can pick any persona, including the governance administrator. The session flag is a LocalStorage value.
+- **All state lives in the browser's LocalStorage.** A user with developer tools can edit grants, findings or the audit trail directly. The audit trail is append-only in the application, but it is not cryptographically protected (no hash chain or signatures).
+- **Authorisation checks run in the browser** and can be bypassed by modifying the JavaScript.
+- **No real database is touched.** SQL shown is illustrative and never executed.
+- Mitigations that *are* implemented: React output escaping (no `innerHTML`/`eval` in the code base; XSS payloads in requests and the assistant were tested and render as text), CSV formula-injection neutralisation in every export, input length limits, store-level validation of requests and break-glass activations, and fallback to seed data when saved state is corrupt or malformed.
+
+A production deployment would need a backend that owns identity (SSO/OIDC), authorisation, the data model and a tamper-evident audit log, with the browser acting only as a client.
+
 ## Known limitations
-See [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#limitations).
+See [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#limitations) and the security section above.

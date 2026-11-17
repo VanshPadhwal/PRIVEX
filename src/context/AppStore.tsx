@@ -25,17 +25,24 @@ import { reconcileFindings } from '../services/risk';
 import { remediationOptions } from '../services/remediation';
 import { computeEffective, isAssignmentActive, scopeLabel, sortPrivileges } from '../services/permissions';
 import type { Recommendation } from '../services/recommendations';
-import { canDecideOnDatabase, canRevokeGrant, decisionBlockReason, isGovernanceAdmin } from '../services/authz';
+import { canDecideOnDatabase, canRevokeGrant, decisionBlockReason, isGovernanceAdmin, MAX_BREAK_GLASS_HOURS, requestValidationError } from '../services/authz';
 
 const STORAGE_KEY = 'privex.state';
 const REQUEST_SLA_DAYS = 7;
+
+/** Reject saved state with the wrong version or a missing/invalid structure (falls back to seed data). */
+export function isWellFormedState(parsed: unknown): parsed is AppState {
+  const p = parsed as Partial<AppState> | null;
+  const arrays: (keyof AppState)[] = ['departments', 'employees', 'groups', 'roles', 'databases', 'assignments', 'requests', 'findings', 'campaigns', 'emergencies', 'audit', 'notifications', 'activity', 'dismissedRecommendations'];
+  return !!p && p.version === STATE_VERSION && typeof p.currentUserId === 'string' && !!p.seq && arrays.every((k) => Array.isArray(p[k]));
+}
 
 function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as AppState;
-      if (parsed.version === STATE_VERSION) return parsed;
+      const parsed: unknown = JSON.parse(raw);
+      if (isWellFormedState(parsed)) return parsed;
     }
   } catch {
     /* storage unavailable or corrupt — fall back to seed */
@@ -239,6 +246,8 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
   return {
     submitRequest(input: RequestInput): string {
       return mutate((d) => {
+        if (input.requesterId !== d.currentUserId && !isGovernanceAdmin(d.currentUserId)) return '';
+        if (requestValidationError(d, input)) return '';
         d.seq.request += 1;
         const r: AccessRequest = { ...input, id: `REQ-${d.seq.request}`, status: 'Pending', createdAt: nowOf(d).toISOString(), privileges: sortPrivileges(input.privileges) };
         d.requests.push(r);
@@ -252,9 +261,10 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
       mutate((d) => {
         const r = d.requests.find((x) => x.id === id);
         if (!r || r.status !== 'Pending') return;
+        if (r.requesterId !== d.currentUserId && !isGovernanceAdmin(d.currentUserId)) return;
         r.status = 'Cancelled';
         r.decidedAt = nowOf(d).toISOString();
-        r.comment = 'Cancelled by requester.';
+        r.comment = r.requesterId === d.currentUserId ? 'Cancelled by requester.' : `Cancelled by ${nm(d, d.currentUserId)} (governance administrator).`;
         log(d, { action: 'REQUEST_CANCELLED', employeeId: r.requesterId, resource: scopeLabel(r, d.databases), databaseId: r.databaseId, previousState: 'Pending', newState: 'Cancelled', details: `${r.id} cancelled.` });
       });
     },
@@ -315,7 +325,9 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
     requestExtension(assignmentId: string, hours: number, reason: string) {
       mutate((d) => {
         const a = d.assignments.find((x) => x.id === assignmentId);
-        if (!a || a.status !== 'active') return;
+        if (!a || a.status !== 'active' || !a.isTemporary) return;
+        if (a.principalId !== d.currentUserId && !isGovernanceAdmin(d.currentUserId)) return;
+        if (!(hours > 0 && hours <= 168) || reason.trim().length < 10 || a.extensions.some((x) => x.status === 'Pending')) return;
         a.extensions.push({ id: `EXT-${a.extensions.length + 1}-${a.id}`, requestedHours: hours, reason, requestedAt: nowOf(d).toISOString(), status: 'Pending' });
         log(d, { action: 'EXTENSION_REQUESTED', employeeId: a.principalId, resource: scopeLabel(a, d.databases), databaseId: a.databaseId, previousState: `Expires ${a.expiresAt?.slice(0, 16).replace('T', ' ')}`, newState: `Extension +${hours}h requested`, details: reason });
         notify(d, { title: 'Extension requested', body: `${nm(d, a.principalId)} asked for +${hours}h on ${scopeLabel(a, d.databases)}.`, severity: 'info', link: '/temporary-access' });
@@ -342,6 +354,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     setTimeOffset(ms: number) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const prev = d.timeOffsetMs;
         d.timeOffsetMs = Math.max(0, ms);
         log(d, { action: 'SETTINGS_CHANGED', resource: 'Time simulation', previousState: `+${Math.round(prev / 3_600_000)}h`, newState: `+${Math.round(d.timeOffsetMs / 3_600_000)}h`, details: 'Demo clock adjusted. Time-based lifecycle events were processed.' });
@@ -373,7 +386,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
     addFindingNote(id: string, text: string) {
       mutate((d) => {
         const f = d.findings.find((x) => x.id === id);
-        if (!f) return;
+        if (!f || !isGovernanceAdmin(d.currentUserId) || !text.trim()) return;
         f.notes.push({ at: nowOf(d).toISOString(), by: d.currentUserId, text });
         if (f.status === 'Open') f.status = 'Investigating';
         f.updatedAt = nowOf(d).toISOString();
@@ -523,6 +536,12 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     activateEmergency(input: EmergencyInput) {
       return mutate((d) => {
+        // Break-glass is self-service: employees may only activate it for themselves; admins may act for others.
+        if (input.requesterId !== d.currentUserId && !isGovernanceAdmin(d.currentUserId)) return '';
+        if (!d.employees.some((e) => e.id === input.requesterId && e.status === 'active') || !d.databases.some((x) => x.id === input.databaseId)) return '';
+        if (!/^INC-\d{3,}$/.test(input.incidentRef.trim()) || input.reason.trim().length < 20 || !input.privileges.length) return '';
+        if (!(input.durationHours > 0 && input.durationHours <= MAX_BREAK_GLASS_HOURS)) return '';
+        if (d.emergencies.some((x) => x.status === 'Active' && x.requesterId === input.requesterId && x.databaseId === input.databaseId)) return '';
         d.seq.emergency += 1;
         const id = `EMG-${String(d.seq.emergency).padStart(3, '0')}`;
         const now = nowOf(d);

@@ -171,10 +171,10 @@ export function RiskCenter() {
                 {finding.notes.map((n, i) => <div key={i} className="rounded-xl bg-slate-50 p-3 text-[13px] dark:bg-white/5"><p>{n.text}</p><p className="mt-1 text-[11.5px] text-slate-400">{L.empName(n.by)} · {fmtDateTime(n.at)}</p></div>)}
                 {!finding.notes.length && <p className="text-[13px] text-slate-500">No notes yet.</p>}
               </div>
-              <div className="mt-2 flex gap-2">
+              {P.isAdmin && <div className="mt-2 flex gap-2">
                 <Textarea rows={1} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add an investigation note…" />
-                <button className="btn-secondary shrink-0" disabled={!note.trim()} onClick={() => { actions.addFindingNote(finding.id, note.trim()); setNote(''); toast('success', 'Note added'); }}><MessageSquarePlus className="h-4 w-4" /></button>
-              </div>
+                <button className="btn-secondary shrink-0" disabled={!note.trim()} onClick={() => { actions.addFindingNote(finding.id, note.trim()); setNote(''); toast('success', 'Note added'); }} aria-label="Add investigation note"><MessageSquarePlus className="h-4 w-4" /></button>
+              </div>}
             </div>
 
             {related.length > 0 && (

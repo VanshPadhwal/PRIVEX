@@ -144,4 +144,7 @@ Personas are switchable from the profile menu or Settings.
 | NF-6 | Strongly typed entities; permission logic in services; no duplicated business logic | ✅ |
 | NF-7 | PRIVEX branding in login, sidebar, dashboard, browser title, loading screen, notifications, docs, exports | ✅ |
 | NF-8 | No production database connection | ✅ |
-| NF-9 | Accessibility basics: keyboard shortcuts, Escape closes dialogs, labelled controls, focus rings | 🟡 not formally audited |
+| NF-9 | Accessibility basics: keyboard shortcuts, Escape closes dialogs, labelled controls, focus rings | 🟡 not formally audited (automated contrast scan passes) |
+| NF-10 | Role-based permissions (admin / data owner / employee), enforced in UI and store | ✅ client-side only |
+| NF-11 | Input validation, output escaping, CSV formula-injection protection | ✅ |
+| NF-12 | Server-side authentication, authorisation and tamper-evident audit log | ❌ out of scope (prototype) |

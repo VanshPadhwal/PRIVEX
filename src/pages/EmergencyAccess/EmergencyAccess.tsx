@@ -101,14 +101,15 @@ export function EmergencyAccessPage() {
 
       <Modal open={open} onClose={close} size="lg" title={<span className="flex items-center gap-2 text-critical-600"><Siren className="h-5 w-5" /> Activate break-glass access</span>} subtitle="Bypasses normal approval. Every field is mandatory and recorded."
         footer={step === 1 ? <><button className="btn-secondary" onClick={close}>Cancel</button><button className="btn-danger" onClick={() => validate() && setStep(2)}>Continue</button></> : <><button className="btn-secondary" onClick={() => setStep(1)}>Back</button><button className="btn-danger" disabled={typed.trim() !== form.incidentRef.trim()} onClick={() => {
-          const id = actions.activateEmergency({ requesterId: form.requesterId, databaseId: form.databaseId, schema: form.schema || undefined, privileges: form.privileges, reason: form.reason.trim(), incidentRef: form.incidentRef.trim(), durationHours: form.durationHours });
+          const id = actions.activateEmergency({ requesterId: isGovernanceAdmin(state.currentUserId) ? form.requesterId : state.currentUserId, databaseId: form.databaseId, schema: form.schema || undefined, privileges: form.privileges, reason: form.reason.trim(), incidentRef: form.incidentRef.trim(), durationHours: form.durationHours });
+          if (!id) { toast('error', 'Break-glass not activated', 'The request did not pass policy checks for your persona.'); return; }
           toast('warning', `${id} activated`, `Break-glass access is live for ${form.durationHours}h. Security has been notified.`);
           close();
           setForm({ ...form, reason: '', incidentRef: '' });
         }}>Activate now</button></>}>
         {step === 1 ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Requesting employee" required><Select value={form.requesterId} onChange={(e) => setForm({ ...form, requesterId: e.target.value })}>{state.employees.filter((e) => e.status === 'active' && e.accountType === 'human').map((e) => <option key={e.id} value={e.id}>{e.name} — {e.title}</option>)}</Select></Field>
+            <Field label="Requesting employee" required hint={isGovernanceAdmin(state.currentUserId) ? undefined : 'Break-glass is self-service: you can only activate it for yourself.'}><Select value={isGovernanceAdmin(state.currentUserId) ? form.requesterId : state.currentUserId} disabled={!isGovernanceAdmin(state.currentUserId)} onChange={(e) => setForm({ ...form, requesterId: e.target.value })}>{state.employees.filter((e) => e.status === 'active' && e.accountType === 'human').map((e) => <option key={e.id} value={e.id}>{e.name} — {e.title}</option>)}</Select></Field>
             <Field label="Incident reference" required error={errors.incidentRef}><Input value={form.incidentRef} onChange={(e) => setForm({ ...form, incidentRef: e.target.value.toUpperCase() })} placeholder="INC-4520" /></Field>
             <Field label="Database" required error={errors.databaseId}><Select value={form.databaseId} onChange={(e) => setForm({ ...form, databaseId: e.target.value, schema: '' })}>{state.databases.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.environment})</option>)}</Select></Field>
             <Field label="Schema"><Select value={form.schema} onChange={(e) => setForm({ ...form, schema: e.target.value })}><option value="">Entire database</option>{db.schemas.map((s) => <option key={s.name}>{s.name}</option>)}</Select></Field>

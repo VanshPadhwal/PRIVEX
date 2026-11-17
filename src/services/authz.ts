@@ -36,4 +36,21 @@ export function canRevokeGrant(state: AppState, userId: string, holderId: string
   return holderId === userId || canDecideOnDatabase(state, userId, databaseId);
 }
 
+/** Validation shared by the request form and the store (defence in depth). */
+export function requestValidationError(state: AppState, input: { requesterId: string; databaseId: string; schema?: string; table?: string; privileges: string[]; durationHours: number | null; justification: string }): string | null {
+  const db = state.databases.find((d) => d.id === input.databaseId);
+  if (!state.employees.some((e) => e.id === input.requesterId && e.status === 'active')) return 'Unknown or inactive requester.';
+  if (!db) return 'Select a database.';
+  const schema = input.schema ? db.schemas.find((s) => s.name === input.schema) : undefined;
+  if (input.schema && !schema) return 'Unknown schema.';
+  if (input.table && !schema?.tables.some((t) => t.name === input.table)) return 'Unknown table.';
+  if (!input.privileges.length) return 'Select at least one permission.';
+  if (input.justification.trim().length < 20) return 'Provide a business justification of at least 20 characters.';
+  if (input.durationHours !== null && (!Number.isFinite(input.durationHours) || input.durationHours <= 0)) return 'Invalid duration.';
+  if ((input.privileges.includes('ADMIN') || input.privileges.includes('DROP')) && (input.durationHours === null || input.durationHours > 72)) return 'Policy: administrative or DROP privileges are limited to 72 hours.';
+  return null;
+}
+
+export const MAX_BREAK_GLASS_HOURS = 8;
+
 export const ADMIN_ONLY_MESSAGE = 'Read-only: only a governance administrator can make this change. Switch persona from the profile menu to act as Ananya Iyer.';

@@ -79,4 +79,7 @@ Buttons and badges with white text use the 600/700 shades of the brand colours s
 9. **Accessibility** has basic support (labels, keyboard shortcuts, focus rings, Escape to close) but has not been formally audited.
 10. **Bundle size** — Recharts is the largest dependency (≈118 kB gzipped); it is split into its own chunk.
 11. **Simulated clock and event order** — events recorded while the demo clock is advanced carry future timestamps; after resetting the clock, new events sort below them in the audit trail.
-12. **Permission model is persona-based** — there is no real authentication, so switching persona is unrestricted by design for demonstrations.
+12. **Permission model is persona-based and client-side** — there is no real authentication, so switching persona (including to the administrator) is unrestricted by design, and all checks run in the browser. See the README security section.
+13. **Audit trail integrity** — append-only within the application, but stored in LocalStorage without signatures or hash chaining, so it is not tamper-evident against someone editing browser storage.
+14. **Storage quota** — if LocalStorage is full, saving fails silently and changes are lost on refresh.
+15. **No linter is configured**; code quality relies on strict TypeScript (`noUnusedLocals`, `noUnusedParameters`) and the verification suite.
