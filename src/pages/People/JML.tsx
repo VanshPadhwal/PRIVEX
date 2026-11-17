@@ -10,14 +10,18 @@ import { AccessDiffView } from '../../components/common/AccessDiffView';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
 import { aggregate, computeEffective, diffAccess, graphWithAssignments, isAssignmentActive, scopeLabel, withMemberships } from '../../services/permissions';
 import { cx } from '../../utils/format';
+import { usePermissions } from '../../hooks/usePermissions';
+import { ADMIN_ONLY_MESSAGE, isGovernanceAdmin } from '../../services/authz';
 
 type Mode = 'joiner' | 'mover' | 'leaver';
 
 export function JML() {
   const [params, setParams] = useSearchParams();
   const mode = (params.get('mode') as Mode) || 'joiner';
+  const P = usePermissions();
   return (
     <div className="space-y-5">
+      {!P.isAdmin && <Callout tone="amber" icon={AlertTriangle} title="Preview only">{ADMIN_ONLY_MESSAGE}</Callout>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           value={mode}
@@ -101,7 +105,7 @@ function Joiner() {
         <p className="mb-2 mt-5 text-[13px] font-semibold">Initial group memberships</p>
         <GroupPicker selected={groups} recommended={dept.baselineGroupIds} onToggle={(id) => setGroups((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]))} />
         {groups.some((g) => !dept.baselineGroupIds.includes(g)) && <Callout className="mt-3" tone="amber" icon={AlertTriangle}>Groups outside the {dept.name} baseline were selected. Prefer requesting extra access after day one so it is justified and approved.</Callout>}
-        <div className="mt-5 flex justify-end"><button className="btn-primary" onClick={() => validate() && setConfirm(true)}><UserPlus className="h-4 w-4" /> Review & onboard</button></div>
+        <div className="mt-5 flex justify-end"><button className="btn-primary" disabled={!isGovernanceAdmin(state.currentUserId)} onClick={() => validate() && setConfirm(true)}><UserPlus className="h-4 w-4" /> Review & onboard</button></div>
       </Card>
       <Card title="Day-one access preview" subtitle="Effective access the joiner will receive">
         <AccessDiffView diff={diff} dbs={state.databases} verb="grant" subject={form.name.split(' ')[0] || 'the joiner'} />
@@ -198,7 +202,7 @@ function Mover({ initial }: { initial: string | null }) {
             ))}
           </div>
         </div>
-        <div className="mt-5 flex justify-end"><button className="btn-primary" onClick={() => setConfirm(true)} disabled={!title.trim()}><ArrowLeftRight className="h-4 w-4" /> Apply transfer</button></div>
+        <div className="mt-5 flex justify-end"><button className="btn-primary" onClick={() => setConfirm(true)} disabled={!title.trim() || !isGovernanceAdmin(state.currentUserId)}><ArrowLeftRight className="h-4 w-4" /> Apply transfer</button></div>
       </Card>
       <div className="space-y-6">
         <Card title="Before vs after transfer" subtitle={`${emp.name}: ${L.deptName(emp.departmentId)} → ${newDept.name}`}>
@@ -260,11 +264,11 @@ function Leaver({ initial }: { initial: string | null }) {
         </div>
         {emp.status === 'terminated' && eff.length > 0 && <Callout className="mt-4" tone="red" icon={AlertTriangle} title="Orphaned access detected">{emp.name} is already terminated in HR but still holds {eff.length} effective permissions via group memberships.</Callout>}
         {eff.length === 0 && emp.status === 'terminated' && <Callout className="mt-4" tone="green" icon={CheckCircle2}>No remaining access — de-provisioning is complete.</Callout>}
-        <button className="btn-danger mt-5 w-full" disabled={eff.length === 0 && emp.status === 'terminated'} onClick={() => setConfirm(true)}><UserX className="h-4 w-4" /> Revoke all access & deactivate</button>
+        <button className="btn-danger mt-5 w-full" disabled={(eff.length === 0 && emp.status === 'terminated') || !isGovernanceAdmin(state.currentUserId)} onClick={() => setConfirm(true)}><UserX className="h-4 w-4" /> Revoke all access & deactivate</button>
       </Card>
       <Card title={`Permissions requiring revocation (${eff.length})`} subtitle="Direct grants are revoked; inherited access is removed by removing the membership that provides it." pad={false}>
         {eff.length === 0 ? <p className="p-6 text-center text-[13px] text-slate-500">Nothing to revoke.</p> : (
-          <table className="w-full">
+          <div className="overflow-x-auto"><table className="w-full min-w-[560px]">
             <thead><tr><th className="th">Resource</th><th className="th">Privileges</th><th className="th">Origin</th><th className="th">Removed by</th></tr></thead>
             <tbody>
               {eff.map((e) => (
@@ -276,7 +280,7 @@ function Leaver({ initial }: { initial: string | null }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
       <ConfirmDialog

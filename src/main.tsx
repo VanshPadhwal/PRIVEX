@@ -4,6 +4,7 @@ import App from './App';
 import { AppStoreProvider } from './context/AppStore';
 import { UiProvider } from './context/UiContext';
 import { LogoMark } from './components/layout/Logo';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import './styles/index.css';
 
 function LoadingScreen() {
@@ -36,7 +37,9 @@ function Root() {
     <UiProvider>
       <AppStoreProvider>
         {booting && <LoadingScreen />}
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </AppStoreProvider>
     </UiProvider>
   );

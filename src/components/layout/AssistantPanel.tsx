@@ -32,7 +32,10 @@ export function AssistantPanel() {
   useEffect(() => {
     if (assistantOpen) setTimeout(() => inputRef.current?.focus(), 50);
   }, [assistantOpen]);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), [msgs]);
+  useEffect(() => {
+    // Block body: scrollIntoView may return a Promise in newer browsers, which must not be returned to React as a cleanup.
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [msgs]);
 
   const ask = (q: string) => {
     if (!q.trim()) return;

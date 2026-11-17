@@ -31,7 +31,7 @@ The fictional company is **Veridian Finserv**: 20 people in 5 departments, 8 dat
 3. Submit → toast and new *Pending* request.
 4. **Approvals** → select the request. Walk through justification, *Existing vs requested access*, *Consequences of approving* (diff, SoD check, requester risks). Approve.
 5. **Temporary Access** shows the new grant with a countdown. **Audit Trail** shows `REQUEST_SUBMITTED`, `REQUEST_APPROVED`, `ACCESS_GRANTED`.
-6. Optional: switch persona (profile menu) to the requester and try to approve your own request — it is blocked.
+6. Optional: switch persona (profile menu) to the requester and try to approve your own request — it is blocked. Switch to Rahul Sharma (employee) and the Approve button is disabled with an explanation; switch to Priya Venkatesh and she can approve only payments-gateway and finance-ledger requests.
 
 ## Scenario 5 — Just-in-time expiry with time simulation (2 min) ★
 **Temporary Access.** In *JIT lifecycle trace* pick **A27 · Rohan Gupta** (expires in under 24h — the expiry warning has already fired; warnings fire when the lesser of 24 hours or half the grant's window remains). Click **+1d** in *Time simulation*:
@@ -83,7 +83,7 @@ Recorded during development on 17 Nov 2026 (Windows 11, Node 24, Chromium-based 
 |---|---|
 | `npm run typecheck` (strict TypeScript) | Pass |
 | `npm run build` | Pass, no warnings |
-| `npm run verify` — 69 business-logic checks | **69 passed, 0 failed** |
+| `npm run verify` — 77 business-logic checks | **77 passed, 0 failed** |
 
 The verification suite drives the real store actions with the same post-mutation pipeline as the UI. It covers seed integrity (counts, referential integrity, all request statuses, all nine risk types), inheritance paths, explainer output, cycle safety, Oracle grant expansion, request submit/approve/reject/cancel with audit events, expiry warning, extension, expiration after +25h, 7-day request SLA, remediation of former-employee and SoD findings, recommendations and automatic exposure resolution, Joiner/Mover/Leaver, emergency activation/revocation/review, review decisions and campaign creation, six assistant intents, all eight reports, CSV escaping, JSON persistence and unique event IDs.
 
@@ -111,5 +111,26 @@ The verification suite drives the real store actions with the same post-mutation
 | Themes | Light and dark | Pass |
 | Responsive | 17 pages at 375 × 812 — no horizontal page overflow | Pass (grid overflow fixed during testing) |
 
+### Phase 2 QA (17 Nov 2026)
+Every workflow was re-tested through the interface from a cleared browser profile, as three personas (governance admin, data owner, employee):
+
+| Area | Result |
+|---|---|
+| Sign-in, route protection, sign-out, re-sign-in | Pass |
+| Request: employee-locked requester, explainer, impact preview, duplicate detection, cancel | Pass |
+| Approvals: reject without comment blocked, reject, approve with shortened duration, "already covered" detection, owner-only decisions | Pass (authorisation bug fixed) |
+| Temporary access: extension validation, request and approve extension (+24h), early revoke, expiry via +1 day, expired grants stay expired after clock reset | Pass |
+| Joiner (validation incl. duplicate email), Mover (proposed removals, apply), Leaver (apply, dormant finding auto-resolved) | Pass |
+| Risk Center: SoD, shared credentials, unused permission, exposure remediation; investigation note; risk acceptance requires justification; score 44 → 16 | Pass |
+| Emergency: validation, typed confirmation, activate, log action, end early, post-incident review, self-review blocked | Pass (action auditing bug fixed) |
+| Access reviews: keep, modify (with preview), revoke inherited, campaign creation with validation | Pass (stale-item bug fixed) |
+| Audit trail: category/employee/date filters, event drawer, CSV, print | Pass |
+| Reports: all 8 reports exported (14 CSV exports inspected in total), department/database filters, print | Pass |
+| Notifications, global search with keyboard, assistant (all suggestions + unknown question + links), dashboard quick actions | Pass (assistant crash fixed) |
+| Explorer table view, drawers, what-if add/remove/apply; directory suspend/reinstate; group/role panels; inventory filters and catalogue tree; table sorting | Pass |
+| LocalStorage persistence across a real refresh (10 state fields compared) | Pass |
+| Themes: automated WCAG contrast scan of 16 pages in light and dark | Pass after fixes (only disabled controls remain below 3:1) |
+| Responsive: 27 routes at 375px and 20 at 768px | Pass after Leaver-table fix |
+
 ### Not manually exercised in the browser
-These paths are covered by the automated suite at the logic level but were not clicked through in the UI: Leaver submission, extension request dialog, campaign creation dialog, per-report CSV exports (only the audit-trail export was inspected), and the browser print dialogs (`window.print`).
+The browser print dialogs were triggered but their output was not inspected (print layout was not visually verified). Screenshots could not be used for visual review while the browser pane was hidden, so layout was verified by measurement (overflow and contrast scans) rather than by eye.

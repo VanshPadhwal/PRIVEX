@@ -4,6 +4,7 @@ import { Check, X, ShieldAlert, AlertTriangle, CheckCircle2, Info, Inbox, Timer,
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
 import { useLookup } from '../../hooks/useLookup';
+import { usePermissions } from '../../hooks/usePermissions';
 import { Avatar, Badge, Callout, Card, EmptyState, Field, KeyValue, PageHeader, Select, Tabs, Textarea } from '../../components/common/ui';
 import { CriticalityBadge, EnvBadge, PrivilegeChip, PrivilegeList, RequestStatusBadge, SensitivityBadge, SeverityBadge } from '../../components/common/badges';
 import { PermissionExplainer } from '../../components/common/PermissionExplainer';
@@ -49,7 +50,8 @@ export function Approvals() {
 
   const requester = req ? L.emp(req.requesterId) : undefined;
   const db = req ? L.db(req.databaseId) : undefined;
-  const selfApproval = req?.requesterId === state.currentUserId;
+  const P = usePermissions();
+  const block = req ? P.blockReason(req.requesterId, req.databaseId) : null;
   const requesterRisks = req ? state.findings.filter((f) => f.employeeId === req.requesterId && isOpenFinding(f)) : [];
   const effDuration = duration === undefined ? req?.durationHours ?? null : duration;
 
@@ -143,7 +145,7 @@ export function Approvals() {
               </Card>
 
               <Card title="Decision">
-                {selfApproval && <Callout className="mb-4" tone="red" icon={ShieldAlert} title="Self-approval blocked">You cannot approve your own request. Switch persona from the profile menu to act as another approver.</Callout>}
+                {block && <Callout className="mb-4" tone="red" icon={ShieldAlert} title="You cannot decide on this request">{block} Switch persona from the profile menu to act as an authorised approver.</Callout>}
                 <div className="grid gap-4 md:grid-cols-[220px_1fr]">
                   <Field label="Approved duration" hint="Approvers may shorten the requested duration.">
                     <Select value={effDuration === null ? 'perm' : String(effDuration)} onChange={(e) => setDuration(e.target.value === 'perm' ? null : Number(e.target.value))}>
@@ -155,8 +157,8 @@ export function Approvals() {
                   </Field>
                 </div>
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
-                  <button className="btn-secondary" disabled={selfApproval} onClick={() => decide(false)}><X className="h-4 w-4" /> Reject</button>
-                  <button className="btn-success" disabled={selfApproval} onClick={() => decide(true)}><Check className="h-4 w-4" /> Approve {effDuration !== null ? `for ${hoursLabel(effDuration)}` : 'permanently'}</button>
+                  <button className="btn-secondary" disabled={!!block} onClick={() => decide(false)}><X className="h-4 w-4" /> Reject</button>
+                  <button className="btn-success" disabled={!!block} onClick={() => decide(true)}><Check className="h-4 w-4" /> Approve {effDuration !== null ? `for ${hoursLabel(effDuration)}` : 'permanently'}</button>
                 </div>
               </Card>
             </div>
@@ -177,8 +179,8 @@ export function Approvals() {
                     <p className="mt-1 text-[13px] text-slate-700 dark:text-slate-300">“{x.reason}”</p>
                   </div>
                   <div className="flex gap-2">
-                    <button className="btn-secondary btn-sm" disabled={a.principalId === state.currentUserId} onClick={() => { actions.decideExtension(a.id, x.id, false); toast('info', 'Extension rejected'); }}>Reject</button>
-                    <button className="btn-success btn-sm" disabled={a.principalId === state.currentUserId} onClick={() => { actions.decideExtension(a.id, x.id, true); toast('success', 'Extension approved', `New expiry recorded for ${a.id}.`); }}>Approve</button>
+                    <button className="btn-secondary btn-sm" disabled={!!P.blockReason(a.principalId, a.databaseId, 'extension')} title={P.blockReason(a.principalId, a.databaseId, 'extension') ?? undefined} onClick={() => { actions.decideExtension(a.id, x.id, false); toast('info', 'Extension rejected'); }}>Reject</button>
+                    <button className="btn-success btn-sm" disabled={!!P.blockReason(a.principalId, a.databaseId, 'extension')} title={P.blockReason(a.principalId, a.databaseId, 'extension') ?? undefined} onClick={() => { actions.decideExtension(a.id, x.id, true); toast('success', 'Extension approved', `New expiry recorded for ${a.id}.`); }}>Approve</button>
                   </div>
                 </li>
               ))}

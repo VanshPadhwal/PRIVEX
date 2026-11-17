@@ -14,6 +14,7 @@ import { isOpenFinding } from '../../services/risk';
 import { fmtDate, relative } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
 import { JML } from './JML';
+import { isGovernanceAdmin } from '../../services/authz';
 import type { Employee } from '../../types';
 
 type Tab = 'directory' | 'departments' | 'groups' | 'roles' | 'jml';
@@ -189,8 +190,8 @@ export function People() {
         subtitle={profileEmp && `${profileEmp.title} · ${L.deptName(profileEmp.departmentId)}`}
         footer={profileEmp && (
           <>
-            {profileEmp.status !== 'terminated' && <button className="btn-secondary" onClick={() => setConfirmStatus(profileEmp)}>{profileEmp.status === 'active' ? <><UserMinus className="h-4 w-4" /> Suspend</> : <><UserCheck className="h-4 w-4" /> Reinstate</>}</button>}
-            <Link to={`/people?tab=jml&mode=mover&emp=${profileEmp.id}`} className="btn-secondary" onClick={() => setProfile(null)}>Transfer</Link>
+            {profileEmp.status !== 'terminated' && isGovernanceAdmin(state.currentUserId) && <button className="btn-secondary" onClick={() => setConfirmStatus(profileEmp)}>{profileEmp.status === 'active' ? <><UserMinus className="h-4 w-4" /> Suspend</> : <><UserCheck className="h-4 w-4" /> Reinstate</>}</button>}
+            {isGovernanceAdmin(state.currentUserId) && <Link to={`/people?tab=jml&mode=mover&emp=${profileEmp.id}`} className="btn-secondary" onClick={() => setProfile(null)}>Transfer</Link>}
             <Link to={`/access-explorer?person=${profileEmp.id}`} className="btn-primary">Open in Access Explorer</Link>
           </>
         )}

@@ -23,8 +23,9 @@ import { createSeedState, STATE_VERSION, buildCampaignItems } from '../data/mock
 import { addHoursIso, simNow } from '../utils/time';
 import { reconcileFindings } from '../services/risk';
 import { remediationOptions } from '../services/remediation';
-import { isAssignmentActive, scopeLabel, sortPrivileges } from '../services/permissions';
+import { computeEffective, isAssignmentActive, scopeLabel, sortPrivileges } from '../services/permissions';
 import type { Recommendation } from '../services/recommendations';
+import { canDecideOnDatabase, canRevokeGrant, decisionBlockReason, isGovernanceAdmin } from '../services/authz';
 
 const STORAGE_KEY = 'privex.state';
 const REQUEST_SLA_DAYS = 7;
@@ -262,6 +263,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
       return mutate((d) => {
         const r = d.requests.find((x) => x.id === id);
         if (!r || r.status !== 'Pending') return null;
+        if (decisionBlockReason(d, d.currentUserId, r.requesterId, r.databaseId)) return null;
         r.status = approve ? 'Approved' : 'Rejected';
         r.decidedAt = nowOf(d).toISOString();
         r.decidedBy = d.currentUserId;
@@ -292,14 +294,14 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
     revokeAssignment(id: string, reason: string) {
       mutate((d) => {
         const a = d.assignments.find((x) => x.id === id);
-        if (a) revoke(d, a, reason);
+        if (a && canRevokeGrant(d, d.currentUserId, a.principalType === 'employee' ? a.principalId : '', a.databaseId)) revoke(d, a, reason);
       });
     },
 
     modifyAssignment(id: string, privileges: Privilege[], reason: string, scope?: Pick<Scope, 'schema' | 'table'>) {
       mutate((d) => {
         const a = d.assignments.find((x) => x.id === id);
-        if (!a || a.status !== 'active') return;
+        if (!a || a.status !== 'active' || !isGovernanceAdmin(d.currentUserId)) return;
         const prev = `${a.privileges.join(', ')} on ${scopeLabel(a, d.databases)}`;
         a.privileges = sortPrivileges(privileges);
         if (scope) {
@@ -325,6 +327,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
         const a = d.assignments.find((x) => x.id === assignmentId);
         const ext = a?.extensions.find((x) => x.id === extId);
         if (!a || !ext || ext.status !== 'Pending') return;
+        if (decisionBlockReason(d, d.currentUserId, a.principalId, a.databaseId, 'extension')) return;
         ext.status = approve ? 'Approved' : 'Rejected';
         ext.decidedAt = nowOf(d).toISOString();
         ext.decidedBy = d.currentUserId;
@@ -351,6 +354,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     updateFindingStatus(id: string, status: FindingStatus, note: string) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const f = d.findings.find((x) => x.id === id);
         if (!f || f.status === status) return;
         const prev = f.status;
@@ -378,6 +382,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     remediateFinding(id: string, optionId: string) {
       return mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return false;
         const f = d.findings.find((x) => x.id === id);
         if (!f) return false;
         const opt = remediationOptions(d, f, nowOf(d)).find((o) => o.id === optionId);
@@ -451,6 +456,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
         const c = d.campaigns.find((x) => x.id === campaignId);
         const item = c?.items.find((i) => i.id === itemId);
         if (!c || !item || item.decision) return;
+        if (c.reviewerId !== d.currentUserId && !isGovernanceAdmin(d.currentUserId)) return;
         const emp = d.employees.find((e) => e.id === item.employeeId);
         item.decision = decision;
         item.comment = comment;
@@ -475,6 +481,17 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
             log(d, { action: 'ACCESS_GRANTED', employeeId: emp.id, resource: scopeLabel(na, d.databases), databaseId: na.databaseId, previousState: `Inherited via ${item.viaLabel}`, newState: `${na.privileges.join(', ')} (direct)`, details: reason });
           }
         }
+        // Close sibling items whose access disappeared with this decision (e.g. a removed group membership).
+        if (emp && decision !== 'keep') {
+          const eff = computeEffective(emp, d, nowOf(d));
+          for (const other of c.items) {
+            if (other.decision || other.employeeId !== emp.id) continue;
+            const stillHeld = eff.some((e) => e.assignment.id === other.assignmentId && e.origin === other.origin && (e.viaId ?? '') === (other.viaId ?? ''));
+            if (!stillHeld) {
+              Object.assign(other, { decision: 'revoke' as const, comment: `Closed automatically: access already removed by decision on ${item.id}.`, decidedAt: nowOf(d).toISOString(), decidedBy: d.currentUserId });
+            }
+          }
+        }
         if (c.items.every((i) => i.decision)) {
           c.status = 'Completed';
           notify(d, { title: 'Access review completed', body: `${c.name} is 100% complete.`, severity: 'success', link: '/access-reviews' });
@@ -484,6 +501,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     createCampaign(input: { name: string; description: string; reviewerId: string; employeeIds: string[]; databaseIds: string[] | null; deadlineDays: number }) {
       return mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return '';
         d.seq.campaign += 1;
         const id = `CMP-${String(d.seq.campaign).padStart(3, '0')}`;
         const c: ReviewCampaign = {
@@ -536,6 +554,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
       mutate((d) => {
         const em = d.emergencies.find((x) => x.id === id);
         if (!em || em.status !== 'Active') return;
+        if (em.requesterId !== d.currentUserId && !canDecideOnDatabase(d, d.currentUserId, em.databaseId)) return;
         em.status = 'Revoked';
         em.actions.push({ at: nowOf(d).toISOString(), text: `Revoked early by ${nm(d, d.currentUserId)}.` });
         const a = d.assignments.find((x) => x.id === em.assignmentId);
@@ -547,8 +566,11 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
     logEmergencyAction(id: string, text: string) {
       mutate((d) => {
         const em = d.emergencies.find((x) => x.id === id);
-        if (!em) return;
+        if (!em || em.status !== 'Active') return;
+        if (em.requesterId !== d.currentUserId && !isGovernanceAdmin(d.currentUserId)) return;
         em.actions.push({ at: nowOf(d).toISOString(), text });
+        // Break-glass sessions must record every action in the audit trail, not only on the session.
+        log(d, { action: 'EMERGENCY_ACTION_LOGGED', employeeId: em.requesterId, resource: `${em.id} · ${em.incidentRef}`, databaseId: em.databaseId, previousState: 'Break-glass active', newState: 'Action recorded', details: text });
       });
     },
 
@@ -556,6 +578,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
       mutate((d) => {
         const em = d.emergencies.find((x) => x.id === id);
         if (!em || em.review.status === 'Completed') return;
+        if (decisionBlockReason(d, d.currentUserId, em.requesterId, em.databaseId, 'break-glass session')) return;
         em.review = { status: 'Completed', reviewerId: d.currentUserId, completedAt: nowOf(d).toISOString(), outcome, notes };
         em.actions.push({ at: nowOf(d).toISOString(), text: `Post-incident review completed: ${outcome}.` });
         log(d, { action: 'EMERGENCY_REVIEWED', employeeId: em.requesterId, resource: `${em.id} · ${em.incidentRef}`, databaseId: em.databaseId, previousState: 'Review pending', newState: `Reviewed: ${outcome}`, details: notes });
@@ -564,6 +587,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     onboardEmployee(input: JoinerInput) {
       return mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return '';
         d.seq.employee += 1;
         const id = `E${String(d.seq.employee).padStart(3, '0')}`;
         const now = nowOf(d).toISOString();
@@ -579,6 +603,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     transferEmployee(input: MoverInput) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const emp = d.employees.find((e) => e.id === input.employeeId);
         if (!emp) return;
         const prevDept = d.departments.find((x) => x.id === emp.departmentId)?.name;
@@ -599,6 +624,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     offboardEmployee(employeeId: string) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const emp = d.employees.find((e) => e.id === employeeId);
         if (!emp) return;
         const prev = emp.status;
@@ -612,6 +638,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     setEmployeeStatus(employeeId: string, status: 'active' | 'suspended') {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const emp = d.employees.find((e) => e.id === employeeId);
         if (!emp || emp.status === 'terminated' || emp.status === status) return;
         const prev = emp.status;
@@ -623,6 +650,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     changeMembership(employeeId: string, kind: 'group' | 'role', id: string, add: boolean, reason: string) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const emp = d.employees.find((e) => e.id === employeeId);
         if (!emp) return;
         if (add) addMembership(d, emp, kind, id, reason);
@@ -632,6 +660,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     applyRecommendation(rec: Recommendation) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         const a = d.assignments.find((x) => x.id === rec.assignmentId);
         if (!a || !isAssignmentActive(a, nowOf(d))) return;
         const reason = `Least-privilege recommendation ${rec.id}: ${rec.title}.`;
@@ -650,6 +679,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
     dismissRecommendation(id: string) {
       mutate((d) => {
+        if (!isGovernanceAdmin(d.currentUserId)) return;
         d.dismissedRecommendations.push(id);
       });
     },
@@ -715,6 +745,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       ...a,
       resetDemo: () => {
         const s = createSeedState();
+        finalize(s); // process time-based events immediately, exactly as on first load
         ref.current = s;
         setState(s);
         saveState(s);
@@ -722,7 +753,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
   }, [mutate]);
 
-  useEffect(() => saveState(state), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    saveState(state);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lifecycle ticker: drives expiry warnings and automatic expiration.
   useEffect(() => {

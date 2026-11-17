@@ -18,6 +18,7 @@ export const ACTION_CATEGORY: Record<AuditAction, string> = {
   EMERGENCY_REVOKED: 'Emergency access',
   EMERGENCY_EXPIRED: 'Emergency access',
   EMERGENCY_REVIEWED: 'Emergency access',
+  EMERGENCY_ACTION_LOGGED: 'Emergency access',
   EMPLOYEE_ONBOARDED: 'Joiner / Mover / Leaver',
   EMPLOYEE_TRANSFERRED: 'Joiner / Mover / Leaver',
   EMPLOYEE_DEACTIVATED: 'Joiner / Mover / Leaver',

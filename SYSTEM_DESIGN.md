@@ -140,23 +140,32 @@ This makes remediation measurable: fixing access anywhere in PRIVEX (review, rec
 Remediation options per type live in `services/remediation.ts` as data (`kind` + payload); the store executes them.
 
 ### 5.5 Access reviews
-Campaigns snapshot effective permissions into review items. *Keep* certifies; *Revoke* revokes a direct grant or removes the membership providing inherited access; *Modify* narrows a direct grant or replaces an inherited path with a narrower direct grant. Decisions are previewed and audited; campaigns complete at 100%.
+Campaigns snapshot effective permissions into review items. *Keep* certifies; *Revoke* revokes a direct grant or removes the membership providing inherited access; *Modify* narrows a direct grant or replaces an inherited path with a narrower direct grant. Decisions are previewed and audited; when a revocation removes a membership, other pending items that depended on it are closed automatically with an explanatory comment; campaigns complete at 100%.
 
 ### 5.6 Emergency (break-glass) access
-Activation requires requester, `INC-` reference, reason (≥ 20 chars), privileges and expiry (≤ 8h) and typed confirmation. A temporary assignment with `source = emergency` is created immediately; actions can be logged; the session ends by expiry or early revocation; a post-incident review (outcome + notes) is mandatory and cannot be done by the requester.
+Activation requires requester, `INC-` reference, reason (≥ 20 chars), privileges and expiry (≤ 8h) and typed confirmation. A temporary assignment with `source = emergency` is created immediately; actions logged during the session are written both to the session and to the audit trail (`EMERGENCY_ACTION_LOGGED`); the session ends by expiry or early revocation; a post-incident review (outcome + notes) is mandatory and cannot be done by the requester.
 
-## 6. Audit model
+## 6. Authorisation model (`services/authz.ts`)
+| Persona type | Can do |
+|---|---|
+| Governance administrator (Ananya Iyer) | Everything, including remediation, Joiner/Mover/Leaver, membership changes, recommendations, review campaigns |
+| Data owner (e.g. Priya Venkatesh for payments-gateway and finance-ledger) | Approve/reject requests and extensions, revoke grants and review break-glass sessions **for databases they own**; certify reviews assigned to them |
+| Any employee | Request access, cancel own requests, request extensions for and relinquish own grants, activate break-glass |
+
+Nobody can approve their own request or review their own break-glass session. Rules are enforced twice: the UI disables the control and explains why, and the store action refuses the mutation.
+
+## 7. Audit model
 Every mutation writes `AuditEvent { id, timestamp, actorId, action, employeeId?, resource, databaseId?, previousState, newState, details }`. IDs are sequential (`EVT-10001…`). Events are never edited or deleted; the Audit Trail page groups actions into categories for filtering and exports CSV / print.
 
-## 7. State and persistence
+## 8. State and persistence
 - One `AppState` object; `mutate()` clones with `structuredClone`, applies the change, runs `finalize()`, then persists to `localStorage['privex.state']`.
 - `version` guards schema changes — an incompatible saved state is replaced by a fresh seed.
 - Theme (`privex.theme`) and session flag (`privex.session`) are stored separately.
 
-## 8. UI architecture
+## 9. UI architecture
 - `AppShell` = Sidebar + Topbar (breadcrumbs, global search, notifications, theme switch, profile/persona menu) + routed page inside an error boundary + Assistant panel.
 - Reusable components: `Card`, `StatCard`, `Badge`, `Tabs`, `Segmented`, `DataTable` (sorting, pagination), `Modal`, `Drawer`, `ConfirmDialog`, `PermissionExplainer`, `AccessDiffView`, `InheritanceGraph`.
 - Design tokens in `tailwind.config.js` (brand navy `#101828` / `#172B4D`, electric blue `#3B82F6`, success `#12B76A`, warning `#F79009`, critical `#F04438`, neutral `#667085`, canvas `#F8FAFC`); dark mode via the `dark` class.
 
-## 9. Verification
-`scripts/verify.ts` is bundled with esbuild and run in Node (`npm run verify`). It drives the real store actions against a fresh seed with the same `finalize()` pipeline as the UI and asserts 69 behaviours (see README).
+## 10. Verification
+`scripts/verify.ts` is bundled with esbuild and run in Node (`npm run verify`). It drives the real store actions against a fresh seed with the same `finalize()` pipeline as the UI and asserts 77 behaviours (see README).

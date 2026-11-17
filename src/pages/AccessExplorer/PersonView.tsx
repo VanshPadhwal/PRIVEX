@@ -16,6 +16,7 @@ import { privilegeRisk } from '../../services/explainer';
 import { isOpenFinding, RISK_TYPE_LABEL } from '../../services/risk';
 import { fmtDate, fmtDateTime, relative } from '../../utils/time';
 import { cx } from '../../utils/format';
+import { ADMIN_ONLY_MESSAGE, isGovernanceAdmin } from '../../services/authz';
 
 export function PersonView() {
   const { state, now, actions } = useStore();
@@ -252,7 +253,8 @@ export function PersonView() {
             <button className="btn-secondary" onClick={() => setWhatIf(null)}>Close preview</button>
             <button
               className={whatIf?.add ? 'btn-primary' : 'btn-danger'}
-              disabled={!whatIfDiff || isDiffEmpty(whatIfDiff)}
+              disabled={!whatIfDiff || isDiffEmpty(whatIfDiff) || !isGovernanceAdmin(state.currentUserId)}
+              title={!isGovernanceAdmin(state.currentUserId) ? ADMIN_ONLY_MESSAGE : undefined}
               onClick={() => {
                 if (!whatIf) return;
                 actions.changeMembership(emp.id, whatIf.kind, whatIf.id, whatIf.add, `Applied from Access Explorer what-if by ${L.empName(state.currentUserId)}.`);

@@ -29,7 +29,7 @@ Open http://localhost:5173, choose a persona on the sign-in screen, and continue
 | `npm run build` | Type-check (`tsc -b`) and build the production bundle into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | TypeScript type-check only |
-| `npm run verify` | Run the headless verification suite (69 business-logic checks) |
+| `npm run verify` | Run the headless verification suite (77 business-logic checks) |
 
 To restore the original demo data at any time: **Settings → Reset demo data**.
 
@@ -61,7 +61,7 @@ To restore the original demo data at any time: **Settings → Reset demo data**.
 - **PRIVEX Assistant** (Ctrl J) — answers questions such as *"Who can access salary_records?"* or *"What happens if I remove the Developer role?"* from local data. No API key or external AI service.
 
 ### Platform
-Light and dark themes · global search (Ctrl K) · notifications · persona switching · LocalStorage persistence · toasts, modals, confirmations, empty states · responsive down to 375px phones · error boundary per page.
+Light and dark themes · global search (Ctrl K) · notifications · persona switching with role-based permissions (governance admin, data owner, employee) · LocalStorage persistence · toasts, modals, confirmations, empty states · responsive down to 375px phones · error boundary per page.
 
 ---
 
@@ -146,7 +146,7 @@ PRIVEX/
 ## Testing summary
 - `npm run typecheck` — passes with strict TypeScript.
 - `npm run build` — production build succeeds with no warnings.
-- `npm run verify` — **69 / 69 checks pass**, covering seed integrity, inheritance, explainer output, request/approval/rejection/cancellation, expiry warnings and expiration under simulated time, SLA expiry, risk remediation and auto-resolution, recommendations, Joiner/Mover/Leaver, emergency access and review, access reviews, assistant intents, all eight reports, CSV escaping and JSON persistence.
+- `npm run verify` — **77 / 77 checks pass**, covering seed integrity, inheritance, explainer output, request/approval/rejection/cancellation, expiry warnings and expiration under simulated time, SLA expiry, risk remediation and auto-resolution, recommendations, Joiner/Mover/Leaver, emergency access and review, access reviews, assistant intents, all eight reports, CSV escaping, JSON persistence, and authorisation rules (employees cannot approve, remediate or change memberships; data owners approve only their databases; nobody approves their own request).
 - Manual browser testing of the main flows, all 26 routes, light/dark themes and 375px mobile layout is recorded in [DEMO_GUIDE.md](DEMO_GUIDE.md#verification-log).
 
 ## Known limitations

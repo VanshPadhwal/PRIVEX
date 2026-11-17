@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/dialogs/Modal';
 import { generateRecommendations, type Recommendation } from '../../services/recommendations';
 import { assignmentBeneficiaries, computeEffective, diffAccess, graphWithAssignments, scopeLabel } from '../../services/permissions';
 import { explainPermission } from '../../services/explainer';
+import { ADMIN_ONLY_MESSAGE, isGovernanceAdmin } from '../../services/authz';
 
 const KIND_LABEL: Record<Recommendation['kind'], string> = {
   downgrade_to_read: 'Downgrade to read-only',
@@ -22,6 +23,7 @@ export function RecommendationsView() {
   const { state, now, actions } = useStore();
   const { toast } = useUi();
   const recs = useMemo(() => generateRecommendations(state, now), [state, now]);
+  const admin = isGovernanceAdmin(state.currentUserId);
   const [confirm, setConfirm] = useState<Recommendation | null>(null);
 
   const impact = (r: Recommendation) => {
@@ -51,8 +53,8 @@ export function RecommendationsView() {
                 <p className="mt-1 max-w-3xl text-[13px] text-slate-600 dark:text-slate-300">{r.reason}</p>
               </div>
               <div className="flex gap-2">
-                <button className="btn-ghost btn-sm" onClick={() => { actions.dismissRecommendation(r.id); toast('info', 'Recommendation dismissed'); }}><X className="h-3.5 w-3.5" /> Dismiss</button>
-                <button className="btn-primary btn-sm" onClick={() => setConfirm(r)}><Check className="h-3.5 w-3.5" /> Apply</button>
+                <button className="btn-ghost btn-sm" disabled={!admin} title={admin ? undefined : ADMIN_ONLY_MESSAGE} onClick={() => { actions.dismissRecommendation(r.id); toast('info', 'Recommendation dismissed'); }}><X className="h-3.5 w-3.5" /> Dismiss</button>
+                <button className="btn-primary btn-sm" disabled={!admin} title={admin ? undefined : ADMIN_ONLY_MESSAGE} onClick={() => setConfirm(r)}><Check className="h-3.5 w-3.5" /> Apply</button>
               </div>
             </div>
             <div className="mt-4 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">

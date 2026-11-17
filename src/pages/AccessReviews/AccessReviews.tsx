@@ -14,6 +14,7 @@ import { explainPermission } from '../../services/explainer';
 import { fmtDate } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
 import { cx } from '../../utils/format';
+import { isGovernanceAdmin } from '../../services/authz';
 import type { Privilege, ReviewDecision, ReviewItem } from '../../types';
 
 export function AccessReviews() {
@@ -79,7 +80,7 @@ export function AccessReviews() {
         eyebrow="Access certification"
         title="Access Reviews"
         description="Periodic certification campaigns where accountable reviewers confirm, revoke or reduce each permission. Revocations and modifications are applied immediately."
-        actions={<button className="btn-primary" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New campaign</button>}
+        actions={<button className="btn-primary" disabled={!isGovernanceAdmin(state.currentUserId)} title={isGovernanceAdmin(state.currentUserId) ? undefined : 'Only a governance administrator can launch review campaigns.'} onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New campaign</button>}
       />
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -136,6 +137,7 @@ export function AccessReviews() {
                         <div className="text-right text-[12px]">
                           <Badge tone={i.decision === 'keep' ? 'green' : i.decision === 'revoke' ? 'red' : 'amber'}>{i.decision === 'keep' ? 'Kept' : i.decision === 'revoke' ? 'Revoked' : `Modified → ${i.modifiedPrivileges?.join(', ')}`}</Badge>
                           <p className="mt-1 text-slate-500">{L.empName(i.decidedBy)} · {fmtDate(i.decidedAt)}</p>
+                          {i.comment && <p className="mt-0.5 max-w-[260px] text-slate-500" title={i.comment}>“{i.comment}”</p>}
                         </div>
                       ) : (
                         <div className="flex shrink-0 gap-1.5">

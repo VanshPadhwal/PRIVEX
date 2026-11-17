@@ -157,6 +157,34 @@ check('REVIEW_DECISION audited', state.audit.some((e) => e.action === 'REVIEW_DE
 const cid = actions.createCampaign({ name: 'Verification campaign', description: 'x', reviewerId: 'E010', employeeIds: ['E010'], databaseIds: null, deadlineDays: 7 });
 check('campaign created with items', (state.campaigns.find((x) => x.id === cid)?.items.length ?? 0) > 0);
 
+section('Authorisation (QA regression)');
+const pendingId = actions.submitRequest({ requesterId: 'E006', databaseId: 'DB01', schema: 'public', table: 'accounts', privileges: ['SELECT'], durationHours: 24, justification: 'Authorisation regression test request.' });
+actions.setCurrentUser('E003'); // ordinary employee, not the DB01 owner
+actions.decideRequest(pendingId, true, 'should be blocked');
+check('employee cannot approve a request on a database they do not own', state.requests.find((r) => r.id === pendingId)!.status === 'Pending');
+check('employee cannot remediate a risk finding', actions.remediateFinding(state.findings.find((f) => f.status === 'Open')?.id ?? 'none', 'revoke') === false);
+const rohanGroupsBefore = emp('E009').groupIds.join();
+actions.changeMembership('E009', 'group', 'G04', false, 'should be blocked');
+check('employee cannot change memberships', emp('E009').groupIds.join() === rohanGroupsBefore);
+actions.setCurrentUser('E002'); // VP Engineering owns core-banking-prod (DB01)
+actions.decideRequest(pendingId, true, 'Owner approval');
+check('data owner can approve requests on their database', state.requests.find((r) => r.id === pendingId)!.status === 'Approved');
+const selfReq = actions.submitRequest({ requesterId: 'E002', databaseId: 'DB01', schema: 'public', table: 'customers', privileges: ['SELECT'], durationHours: 4, justification: 'Self-approval regression test.' });
+actions.decideRequest(selfReq, true, 'self');
+check('nobody can approve their own request', state.requests.find((r) => r.id === selfReq)!.status === 'Pending');
+actions.setCurrentUser('E001');
+
+section('Emergency action auditing & review hygiene (QA regression)');
+const emg2 = actions.activateEmergency({ requesterId: 'E004', databaseId: 'DB01', schema: 'public', privileges: ['SELECT'], reason: 'QA regression: logging emergency actions.', incidentRef: 'INC-9002', durationHours: 2 });
+actions.logEmergencyAction(emg2, 'SELECT count(*) FROM public.accounts');
+check('logged break-glass action appears in the audit trail', state.audit.some((e) => e.action === 'EMERGENCY_ACTION_LOGGED' && e.details.includes('public.accounts')));
+const camp = actions.createCampaign({ name: 'QA stale-items campaign', description: 'x', reviewerId: 'E001', employeeIds: ['E003'], databaseIds: null, deadlineDays: 7 });
+const cItems = () => state.campaigns.find((c) => c.id === camp)!.items;
+const viaG01 = cItems().filter((i) => i.viaId === 'G01');
+actions.reviewDecision(camp, viaG01[0]!.id, 'revoke', 'Remove Engineering Team');
+check('sibling items from the removed membership are closed automatically', viaG01.length > 1 && viaG01.every((i) => cItems().find((x) => x.id === i.id)!.decision === 'revoke'));
+check('items from other paths stay pending', cItems().some((i) => i.viaId !== 'G01' && !i.decision));
+
 section('Assistant, reports, CSV, persistence');
 check('assistant: who can access salary_records', answer(state, 'Who can access salary_records?', now()).intent === 'who');
 check('assistant: administrators', answer(state, 'Which users have administrator privileges?', now()).intent === 'admin');

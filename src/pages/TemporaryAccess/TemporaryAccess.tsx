@@ -11,6 +11,7 @@ import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { scopeLabel } from '../../services/permissions';
 import { durationLabel, fmtDateTime, hoursLabel, relative } from '../../utils/time';
 import { cx } from '../../utils/format';
+import { canRevokeGrant, isGovernanceAdmin } from '../../services/authz';
 import type { PermissionAssignment } from '../../types';
 
 const STAGES = [
@@ -146,8 +147,8 @@ export function TemporaryAccess() {
                 const pendingExt = a.extensions.find((x) => x.status === 'Pending');
                 return (
                   <span className="flex flex-col items-end gap-1.5">
-                    {pendingExt ? <Badge tone="amber"><FileClock className="h-3 w-3" /> +{hoursLabel(pendingExt.requestedHours)} pending</Badge> : <button className="btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); setExt(a); setExtReason(''); setExtErr(''); }}><CalendarPlus className="h-3.5 w-3.5" /> Extend</button>}
-                    <button className="btn-ghost btn-sm text-critical-600" onClick={(e) => { e.stopPropagation(); setRevoke(a); }}><Ban className="h-3.5 w-3.5" /> Revoke</button>
+                    {pendingExt ? <Badge tone="amber"><FileClock className="h-3 w-3" /> +{hoursLabel(pendingExt.requestedHours)} pending</Badge> : <button className="btn-secondary btn-sm" disabled={!(a.principalId === state.currentUserId || isGovernanceAdmin(state.currentUserId))} title={a.principalId === state.currentUserId || isGovernanceAdmin(state.currentUserId) ? undefined : 'Only the holder or a governance administrator can request an extension.'} onClick={(e) => { e.stopPropagation(); setExt(a); setExtReason(''); setExtErr(''); }}><CalendarPlus className="h-3.5 w-3.5" /> Extend</button>}
+                    <button className="btn-ghost btn-sm text-critical-600" disabled={!canRevokeGrant(state, state.currentUserId, a.principalId, a.databaseId)} title={canRevokeGrant(state, state.currentUserId, a.principalId, a.databaseId) ? undefined : 'Only the holder, the data owner or a governance administrator can revoke this grant.'} onClick={(e) => { e.stopPropagation(); setRevoke(a); }}><Ban className="h-3.5 w-3.5" /> Revoke</button>
                   </span>
                 );
               } },

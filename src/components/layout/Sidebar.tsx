@@ -10,11 +10,11 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
   const m = useMetrics();
   const { setAssistantOpen } = useUi();
   const badges: Record<NonNullable<NavItem['badgeKey']>, { n: number; tone: string }> = {
-    pendingApprovals: { n: m.pendingRequests + m.pendingExtensions, tone: 'bg-brand-500' },
-    openRisks: { n: m.highRisk, tone: 'bg-critical-500' },
+    pendingApprovals: { n: m.pendingRequests + m.pendingExtensions, tone: 'bg-brand-600' },
+    openRisks: { n: m.highRisk, tone: 'bg-critical-600' },
     pendingReviews: { n: m.reviewItemsPending, tone: 'bg-white/15' },
-    expiring: { n: m.expiring24, tone: 'bg-warning-500' },
-    emergencyReviews: { n: m.emergencyReviews + m.activeEmergencies, tone: 'bg-critical-500' },
+    expiring: { n: m.expiring24, tone: 'bg-warning-700' },
+    emergencyReviews: { n: m.emergencyReviews + m.activeEmergencies, tone: 'bg-critical-600' },
   };
 
   const item = (n: NavItem) => {

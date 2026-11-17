@@ -14,8 +14,8 @@ import { scopeLabel } from '../../services/permissions';
 import { fmtDateTime, hoursLabel, relative } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
 import type { AccessRequest, RequestStatus } from '../../types';
+import { isGovernanceAdmin } from '../../services/authz';
 
-const ADMIN_PERSONAS = ['E001'];
 
 export function Requests() {
   const { state, now, actions } = useStore();
@@ -30,7 +30,7 @@ export function Requests() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [detail, setDetail] = useState<AccessRequest | null>(null);
   const [cancel, setCancel] = useState<AccessRequest | null>(null);
-  const isAdmin = ADMIN_PERSONAS.includes(state.currentUserId);
+  const isAdmin = isGovernanceAdmin(state.currentUserId);
 
   useEffect(() => {
     if (params.get('new') === '1') {

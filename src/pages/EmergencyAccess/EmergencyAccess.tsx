@@ -11,6 +11,7 @@ import { PermissionExplainer } from '../../components/common/PermissionExplainer
 import { scopeLabel } from '../../services/permissions';
 import { durationLabel, fmtDateTime, relative } from '../../utils/time';
 import { cx } from '../../utils/format';
+import { canDecideOnDatabase, decisionBlockReason, isGovernanceAdmin } from '../../services/authz';
 import { ALL_PRIVILEGES, type EmergencyAccess, type Privilege } from '../../types';
 
 export function EmergencyAccessPage() {
@@ -76,7 +77,7 @@ export function EmergencyAccessPage() {
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {e.status === 'Active' && <button className="btn-secondary btn-sm" onClick={() => setRevoke(e)}><Ban className="h-3.5 w-3.5" /> End now</button>}
+                  {e.status === 'Active' && (e.requesterId === state.currentUserId || canDecideOnDatabase(state, state.currentUserId, e.databaseId)) && <button className="btn-secondary btn-sm" onClick={() => setRevoke(e)}><Ban className="h-3.5 w-3.5" /> End now</button>}
                   {e.status !== 'Active' && e.review.status === 'Pending' && <button className="btn-primary btn-sm" onClick={() => { setReview(e); setNotes(''); setOutcome('Justified'); }}><ClipboardCheck className="h-3.5 w-3.5" /> Complete review</button>}
                 </div>
               </div>
@@ -84,7 +85,7 @@ export function EmergencyAccessPage() {
                 <div>
                   <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Recorded actions</p>
                   <ol className="space-y-1.5">{e.actions.map((a, i) => <li key={i} className="flex gap-2 text-[12.5px]"><Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="text-slate-500">{fmtDateTime(a.at)}</span><span className="text-slate-700 dark:text-slate-300">{a.text}</span></li>)}</ol>
-                  {e.status === 'Active' && (
+                  {e.status === 'Active' && (e.requesterId === state.currentUserId || isGovernanceAdmin(state.currentUserId)) && (
                     <div className="mt-2 flex gap-2">
                       <input className="input h-8 text-[13px]" value={actionNote[e.id] ?? ''} onChange={(ev) => setActionNote({ ...actionNote, [e.id]: ev.target.value })} placeholder="Log an action taken (e.g. query executed)…" />
                       <button className="btn-secondary btn-sm" disabled={!actionNote[e.id]?.trim()} onClick={() => { actions.logEmergencyAction(e.id, actionNote[e.id]!.trim()); setActionNote({ ...actionNote, [e.id]: '' }); }}><NotebookPen className="h-3.5 w-3.5" /></button>
@@ -128,10 +129,10 @@ export function EmergencyAccessPage() {
         )}
       </Modal>
 
-      <Modal open={!!review} onClose={() => setReview(null)} title={`Post-incident review — ${review?.id}`} subtitle={review && `${review.incidentRef} · ${L.empName(review.requesterId)}`} footer={<><button className="btn-secondary" onClick={() => setReview(null)}>Cancel</button><button className="btn-primary" disabled={notes.trim().length < 15 || review?.requesterId === state.currentUserId} onClick={() => { if (review) { actions.completeEmergencyReview(review.id, outcome, notes.trim()); toast('success', 'Review completed', `${review.id} closed as “${outcome}”.`); setReview(null); } }}>Complete review</button></>}>
+      <Modal open={!!review} onClose={() => setReview(null)} title={`Post-incident review — ${review?.id}`} subtitle={review && `${review.incidentRef} · ${L.empName(review.requesterId)}`} footer={<><button className="btn-secondary" onClick={() => setReview(null)}>Cancel</button><button className="btn-primary" disabled={notes.trim().length < 15 || !!(review && decisionBlockReason(state, state.currentUserId, review.requesterId, review.databaseId, 'break-glass session'))} onClick={() => { if (review) { actions.completeEmergencyReview(review.id, outcome, notes.trim()); toast('success', 'Review completed', `${review.id} closed as “${outcome}”.`); setReview(null); } }}>Complete review</button></>}>
         {review && (
           <div className="space-y-4">
-            {review.requesterId === state.currentUserId && <Callout tone="red" icon={ShieldAlert}>The person who used break-glass access cannot review it. Switch persona.</Callout>}
+            {decisionBlockReason(state, state.currentUserId, review.requesterId, review.databaseId, 'break-glass session') && <Callout tone="red" icon={ShieldAlert}>{review.requesterId === state.currentUserId ? 'The person who used break-glass access cannot review it.' : decisionBlockReason(state, state.currentUserId, review.requesterId, review.databaseId, 'break-glass session')} Switch persona.</Callout>}
             <div className="rounded-xl bg-slate-50 p-3 text-[13px] dark:bg-white/5"><p className="font-medium">Stated reason</p><p className="mt-1 text-slate-600 dark:text-slate-300">{review.reason}</p></div>
             <div><p className="label">Actions recorded during the session</p><ul className="space-y-1 text-[12.5px]">{review.actions.map((a, i) => <li key={i}>• {fmtDateTime(a.at)} — {a.text}</li>)}</ul></div>
             <Field label="Outcome" required><Select value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}><option>Justified</option><option>Needs follow-up</option><option>Not justified</option></Select></Field>

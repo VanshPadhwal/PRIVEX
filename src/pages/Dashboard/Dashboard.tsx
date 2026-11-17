@@ -23,7 +23,7 @@ const CAT_COLORS: Record<string, string> = { Read: '#0EA5E9', Write: '#F59E0B', 
 
 export function Dashboard() {
   const { state, now, actions } = useStore();
-  const { toast, setAssistantOpen } = useUi();
+  const { toast, setAssistantOpen, theme } = useUi();
   const m = useMetrics();
   const L = useLookup();
   const nav = useNavigate();
@@ -96,7 +96,7 @@ export function Dashboard() {
                 <Tooltip />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
                 <Area yAxisId="l" type="monotone" dataKey="sessions" name="DB sessions" stroke="#3B82F6" strokeWidth={2} fill="url(#sess)" />
-                <Bar yAxisId="r" dataKey="events" name="Governance events" fill="#101828" radius={[3, 3, 0, 0]} barSize={10} className="dark:fill-slate-400" />
+                <Bar yAxisId="r" dataKey="events" name="Governance events" fill={theme === 'dark' ? '#94A3B8' : '#101828'} radius={[3, 3, 0, 0]} barSize={10} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

@@ -1,0 +1,19 @@
+import { useMemo } from 'react';
+import { useStore } from '../context/AppStore';
+import { canDecideOnDatabase, canRevokeGrant, decisionBlockReason, isGovernanceAdmin } from '../services/authz';
+
+/** What the signed-in persona is allowed to do (mirrors the guards in AppStore). */
+export function usePermissions() {
+  const { state } = useStore();
+  const me = state.currentUserId;
+  return useMemo(
+    () => ({
+      me,
+      isAdmin: isGovernanceAdmin(me),
+      canDecideDb: (databaseId: string) => canDecideOnDatabase(state, me, databaseId),
+      blockReason: (subjectId: string, databaseId: string, noun?: string) => decisionBlockReason(state, me, subjectId, databaseId, noun),
+      canRevoke: (holderId: string, databaseId: string) => canRevokeGrant(state, me, holderId, databaseId),
+    }),
+    [state, me],
+  );
+}

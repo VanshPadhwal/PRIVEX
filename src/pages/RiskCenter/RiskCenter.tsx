@@ -5,6 +5,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
 import { useLookup } from '../../hooks/useLookup';
+import { usePermissions } from '../../hooks/usePermissions';
+import { ADMIN_ONLY_MESSAGE } from '../../services/authz';
 import { Badge, Callout, Card, EmptyState, Field, KeyValue, PageHeader, SearchInput, Select, StatCard, Textarea } from '../../components/common/ui';
 import { FindingStatusBadge, SeverityBadge } from '../../components/common/badges';
 import { DataTable } from '../../components/tables/DataTable';
@@ -29,6 +31,7 @@ export function RiskCenter() {
   const [newStatus, setNewStatus] = useState<FindingStatus>('Investigating');
   const [confirm, setConfirm] = useState<RemediationOption | null>(null);
   const finding = state.findings.find((f) => f.id === params.get('finding'));
+  const P = usePermissions();
 
   const rows = useMemo(() => state.findings
     .filter((f) => (status === 'all' || (status === 'open' ? isOpenFinding(f) : !isOpenFinding(f))) && (!type || f.type === type) && (!sev || f.severity === sev))
@@ -137,7 +140,8 @@ export function RiskCenter() {
             <Callout tone="green" icon={Wrench} title="Recommended remediation">{finding.remediation}</Callout>
             {finding.resolution && <Callout tone="slate" title="Resolution">{finding.resolution}</Callout>}
 
-            {isOpenFinding(finding) && (
+            {isOpenFinding(finding) && !P.isAdmin && <Callout tone="amber" title="Read-only">{ADMIN_ONLY_MESSAGE}</Callout>}
+            {isOpenFinding(finding) && P.isAdmin && (
               <Card title="Remediate" subtitle="Each action is simulated, applied to PRIVEX state and recorded in the audit trail.">
                 {options.length === 0 ? <p className="text-[13px] text-slate-500">No automated remediation is available; use the status controls below.</p> : (
                   <div className="space-y-2.5">

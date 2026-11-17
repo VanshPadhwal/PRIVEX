@@ -88,7 +88,7 @@ export function EmptyState({ icon: Icon = Inbox, title, body, action }: { icon?:
 }
 
 export function Avatar({ name, size = 32, tone }: { name: string; size?: number; tone?: string }) {
-  const palette = ['#3B82F6', '#6366F1', '#0EA5E9', '#14B8A6', '#F59E0B', '#EC4899', '#8B5CF6', '#10B981', '#F97316'];
+  const palette = ['#2563EB', '#4F46E5', '#0369A1', '#0F766E', '#B45309', '#BE185D', '#7C3AED', '#047857', '#C2410C'];
   const h = [...name].reduce((s, c) => s + c.charCodeAt(0), 0);
   return (
     <span className="grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.38, background: tone ?? palette[h % palette.length] }}>

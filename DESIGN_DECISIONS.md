@@ -58,7 +58,16 @@ Each decision records the context, the choice, and its trade-off.
 **Decision:** a persona picker with simulated SSO instead of username/password.
 **Why:** demonstrations need fast switching between administrator, approver and employee views, and the prototype should not collect credentials.
 
+## D13. Role-based permissions over a persona model
+**Context:** QA found that any persona could approve any request.
+**Decision:** three capability levels — governance administrator, data owner (per database), employee — implemented in `services/authz.ts`, enforced in store actions and reflected in the UI with an explanation instead of silent no-ops.
+**Why:** an access-governance tool that lets requesters' peers approve each other's access would undermine the controls it demonstrates. Seed decisions already follow the rule (every approved request was decided by the database owner).
+
+## D14. Accessible colour usage
+Buttons and badges with white text use the 600/700 shades of the brand colours so text reaches WCAG AA; the brand hues (#3B82F6, #12B76A, #F79009, #F04438) remain as accents, chart colours and icons.
+
 ## Limitations
+
 1. **No real integrations** — no database connections, identity provider, ticketing or notification delivery.
 2. **Single user / single browser** — state lives in LocalStorage; clearing site data resets it.
 3. **Mock telemetry** — usage counts, last-used dates and off-hours activity are seeded, not observed; they do not change as you use PRIVEX.
@@ -69,3 +78,5 @@ Each decision records the context, the choice, and its trade-off.
 8. **Detection thresholds** are fixed in code (shown read-only in Settings).
 9. **Accessibility** has basic support (labels, keyboard shortcuts, focus rings, Escape to close) but has not been formally audited.
 10. **Bundle size** — Recharts is the largest dependency (≈118 kB gzipped); it is split into its own chunk.
+11. **Simulated clock and event order** — events recorded while the demo clock is advanced carry future timestamps; after resetting the clock, new events sort below them in the audit trail.
+12. **Permission model is persona-based** — there is no real authentication, so switching persona is unrestricted by design for demonstrations.
