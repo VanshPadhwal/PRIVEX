@@ -84,8 +84,8 @@ export function TemporaryAccess() {
                   const done = stage.done.has(s.id);
                   const current = !done && (i === 0 || stage.done.has(STAGES[i - 1]!.id));
                   return (
-                    <li key={s.id} className="relative">
-                      <div className={cx('flex flex-col items-center rounded-xl border p-3 text-center transition', done ? 'border-success-500/40 bg-success-50/60 dark:bg-success-500/[0.07]' : current ? 'border-brand-500 bg-brand-50/60 ring-4 ring-brand-500/10 dark:bg-brand-500/10' : 'border-slate-200 dark:border-white/10')}>
+                    <li key={s.id} className="relative h-full">
+                      <div className={cx('flex h-full flex-col items-center rounded-xl border p-3 text-center transition', done ? 'border-success-500/40 bg-success-50/60 dark:bg-success-500/[0.07]' : current ? 'border-brand-500 bg-brand-50/60 ring-4 ring-brand-500/10 dark:bg-brand-500/10' : 'border-slate-200 dark:border-white/10')}>
                         <span className={cx('grid h-9 w-9 place-items-center rounded-full', done ? 'bg-success-500 text-white' : current ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-400 dark:bg-white/10')}><s.icon className="h-4 w-4" /></span>
                         <span className="mt-2 text-[12.5px] font-semibold">{s.label}</span>
                         <span className="mt-0.5 text-[11px] text-slate-500">{stage.events[s.id] ? fmtDateTime(stage.events[s.id]) : current ? 'Next' : 'Pending'}</span>

@@ -126,8 +126,8 @@ export function InheritanceGraph({ entries, dbs, onSelectScope, selectedScope }:
             >
               <rect width={COL_W} height={NODE_H} rx={9} fill={fill} stroke={stroke} strokeWidth={sel ? 2.5 : 1} className="dark:opacity-95" />
               <rect width={4} height={NODE_H - 16} x={0} y={8} rx={2} fill={stroke} opacity={n.kind === 'employee' ? 0 : 1} />
-              <text x={12} y={17} fontSize={12} fontWeight={600} fill={n.kind === 'employee' ? '#fff' : '#101828'}>{trunc(n.label, 24)}</text>
-              <text x={12} y={31} fontSize={10.5} fill={n.kind === 'employee' ? '#98A2B3' : '#667085'} fontFamily={isScope ? 'JetBrains Mono, monospace' : undefined}>{trunc(n.sub, isScope ? 28 : 26)}</text>
+              <text x={12} y={17} fontSize={12} fontWeight={600} fill={n.kind === 'employee' ? '#fff' : '#101828'}>{trunc(n.label, 23)}</text>
+              <text x={12} y={31} fontSize={10.5} fill={n.kind === 'employee' ? '#98A2B3' : '#667085'} fontFamily={isScope ? 'JetBrains Mono, monospace' : undefined}>{trunc(n.sub, 26)}</text>
               <title>{`${n.label} — ${n.sub}`}</title>
             </g>
           );

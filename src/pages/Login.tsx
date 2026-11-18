@@ -86,7 +86,7 @@ export function Login() {
                   <Avatar name={e.name} size={38} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-slate-900 dark:text-white">{e.name}</span>
-                    <span className="block truncate text-xs text-slate-500">{e.title} · {p.role}</span>
+                    <span className="block text-xs text-slate-500">{e.title} · {p.role}</span>
                   </span>
                   <span className={cx('h-4 w-4 rounded-full border-2', persona === p.id ? 'border-brand-500 bg-brand-500 shadow-[inset_0_0_0_2px_white] dark:shadow-[inset_0_0_0_2px_#101828]' : 'border-slate-300 dark:border-white/20')} />
                 </button>

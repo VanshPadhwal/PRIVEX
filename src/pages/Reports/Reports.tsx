@@ -58,6 +58,7 @@ export function Reports() {
             </div>
             <div className="no-print">
               <DataTable<ReportRow & { idx: number }>
+                minWidth={Math.max(720, report.columns.length * 140)}
                 key={report.id}
                 rows={rows}
                 rowKey={(r) => String(r.idx)}

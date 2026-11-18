@@ -37,6 +37,13 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   useOutside(profileRef, () => setProfileOpen(false));
 
   const me = state.employees.find((e) => e.id === state.currentUserId)!;
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const h = () => setNarrow(mq.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, []);
   const results = useMemo(() => globalSearch(state, q), [state, q]);
   const unread = state.notifications.filter((n) => !n.read).length;
 
@@ -65,7 +72,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <Menu className="h-5 w-5" />
       </button>
 
-      <nav className="hidden min-w-0 items-center gap-1.5 text-[13px] md:flex" aria-label="Breadcrumb">
+      <nav className="hidden min-w-0 items-center gap-1.5 text-[13px] lg:flex" aria-label="Breadcrumb">
         <Link to="/" className="font-semibold tracking-wider text-slate-900 dark:text-white">PRIVEX</Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
         <span className={cx('truncate', current && current.path !== '/' ? 'text-slate-500' : 'font-medium text-slate-800 dark:text-slate-200')}>{current?.path === '/' || !current ? 'Overview' : 'Governance'}</span>
@@ -94,7 +101,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             if (e.key === 'Enter' && results[active]) go(results[active]!.to);
             if (e.key === 'Escape') setSearchOpen(false);
           }}
-          placeholder="Search people, databases, tables, roles, risks…"
+          placeholder={narrow ? 'Search…' : 'Search people, databases, tables, roles, risks…'}
           className="input h-9 rounded-full bg-slate-50 pl-9 pr-14 dark:bg-white/5"
           aria-label="Global search"
         />

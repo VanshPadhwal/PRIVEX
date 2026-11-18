@@ -153,5 +153,10 @@ Re-tested from a cleared browser profile as all five personas, after an independ
 | Layout: 29 routes incl. dialogs at 375 px and 768 px, 23 routes at 1440 px | Pass after notifications-dropdown fix |
 | Contrast: 16 pages × 2 themes (~4,600 text nodes) | Pass |
 
+### Visual QA (18 Nov 2026)
+Real rendered screenshots were captured with headless Chrome (DevTools Protocol) for 20 views — login, dashboard, employee request dialog, owner approval, Access Explorer graph, Mover, emergency page and dialog, risk list and drawer, audit trail and drawer, reports, assistant, notifications with toast, profile menu, mobile navigation — at 1440, 768 and 375 px in light and dark themes (≈ 120 screenshots before and after fixes), then inspected visually and zoomed where needed.
+
+Confirmed defects fixed: keyboard-shortcut badge wrapping; truncated persona roles on sign-in; truncated table names and half-width "Gained" column in impact previews; stray scrollbar on tab rows (white square in dark mode); graph labels overflowing their nodes; cramped Reports and Risk Center tables; uneven lifecycle-card heights; unreadable tablet breadcrumbs; card headers squeezing subtitles on phones; search placeholder cut mid-word on phones; missing logo gradient on phones (duplicate SVG id).
+
 ### Not manually exercised in the browser
 The browser print dialogs were triggered but their output was not inspected (print layout was not visually verified). Screenshots could not be used for visual review while the browser pane was hidden, so layout was verified by measurement (overflow and contrast scans) rather than by eye.

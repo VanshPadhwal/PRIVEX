@@ -20,8 +20,8 @@ export function Card({ children, className, title, subtitle, actions, pad = true
   return (
     <section className={cx('card', className)}>
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/[0.06]">
-          <div className="min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/[0.06]">
+          <div className="min-w-0 flex-1 basis-60">
             {title && <h2 className="card-title">{title}</h2>}
             {subtitle && <p className="card-sub mt-0.5">{subtitle}</p>}
           </div>
@@ -137,7 +137,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
 
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { id: T; label: ReactNode; count?: number }[]; value: T; onChange: (v: T) => void; className?: string }) {
   return (
-    <div className={cx('flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-white/[0.07]', className)} role="tablist">
+    <div className={cx('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-white/[0.07]', className)} role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}

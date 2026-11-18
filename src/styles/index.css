@@ -41,7 +41,7 @@
   .link { @apply font-medium text-brand-600 hover:text-brand-700 hover:underline dark:text-brand-400; }
   .muted { @apply text-slate-500 dark:text-slate-400; }
   .divider { @apply border-slate-200 dark:border-white/[0.07]; }
-  .kbd { @apply rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-400; }
+  .kbd { @apply whitespace-nowrap rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-400; }
 }
 
 @media print {

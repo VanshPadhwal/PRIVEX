@@ -102,6 +102,7 @@ export function RiskCenter() {
           <Select value={status} onChange={(e) => setStatus(e.target.value as 'open' | 'all' | 'closed')} className="lg:w-44"><option value="open">Open & investigating</option><option value="closed">Closed</option><option value="all">All statuses</option></Select>
         </div>
         <DataTable
+          minWidth={920}
           rows={rows}
           rowKey={(f) => f.id}
           onRowClick={(f) => setParams({ finding: f.id })}

@@ -23,6 +23,7 @@ export function DataTable<T>({
   initialSort,
   dense,
   selectedKey,
+  minWidth = 640,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -32,6 +33,8 @@ export function DataTable<T>({
   pageSize?: number;
   initialSort?: { key: string; dir: 'asc' | 'desc' };
   dense?: boolean;
+  /** Minimum table width in px before horizontal scrolling kicks in (default 640). */
+  minWidth?: number;
   selectedKey?: string | null;
 }) {
   const [sort, setSort] = useState(initialSort ?? null);
@@ -59,7 +62,7 @@ export function DataTable<T>({
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-separate border-spacing-0">
+        <table className="w-full border-separate border-spacing-0" style={{ minWidth }}>
           <thead>
             <tr>
               {columns.map((c) => {
