@@ -1,80 +1,154 @@
 import { NavLink } from 'react-router-dom';
-import { Sparkles, X } from 'lucide-react';
-import { Logo } from './Logo';
+import { m as motion } from 'motion/react';
+import { PanelLeftClose, PanelLeftOpen, Sparkles, X, ChevronRight } from 'lucide-react';
+import { Logo, LogoMark } from './Logo';
 import { bottomNav, mainNav, type NavItem } from './nav';
 import { useMetrics } from '../../hooks/useMetrics';
+import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
+import { Avatar } from '../common/ui';
+import { Tooltip } from '../common/Tooltip';
 import { cx } from '../../utils/format';
+
+const GROUPS = ['Workspace', 'Access', 'Security'] as const;
 
 export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
   const m = useMetrics();
-  const { setAssistantOpen } = useUi();
-  const badges: Record<NonNullable<NavItem['badgeKey']>, { n: number; tone: string }> = {
-    pendingApprovals: { n: m.pendingRequests + m.pendingExtensions, tone: 'bg-brand-600' },
-    openRisks: { n: m.highRisk, tone: 'bg-critical-600' },
-    pendingReviews: { n: m.reviewItemsPending, tone: 'bg-white/15' },
-    expiring: { n: m.expiring24, tone: 'bg-warning-700' },
-    emergencyReviews: { n: m.emergencyReviews + m.activeEmergencies, tone: 'bg-critical-600' },
+  const { state } = useStore();
+  const { setAssistantOpen, sidebarCollapsed, setSidebarCollapsed } = useUi();
+  const me = state.employees.find((e) => e.id === state.currentUserId);
+  // The drawer on small screens is always full width; collapsing applies to the docked desktop sidebar.
+  const collapsed = sidebarCollapsed && !mobileOpen;
+
+  const badges: Record<NonNullable<NavItem['badgeKey']>, { n: number; tone: string; label: string }> = {
+    pendingApprovals: { n: m.pendingRequests + m.pendingExtensions, tone: 'bg-brand-600 text-white', label: 'awaiting decision' },
+    openRisks: { n: m.highRisk, tone: 'bg-critical-600 text-white', label: 'high-risk findings' },
+    pendingReviews: { n: m.reviewItemsPending, tone: 'bg-nav-hover text-nav-text', label: 'items to review' },
+    expiring: { n: m.expiring24, tone: 'bg-warning-600 text-white', label: 'expiring within 24h' },
+    emergencyReviews: { n: m.emergencyReviews + m.activeEmergencies, tone: 'bg-critical-600 text-white', label: 'need attention' },
   };
 
   const item = (n: NavItem) => {
     const b = n.badgeKey ? badges[n.badgeKey] : null;
+    const count = b && b.n > 0 ? b.n : 0;
     return (
-      <NavLink
-        key={n.path}
-        to={n.path}
-        end={n.path === '/'}
-        onClick={onClose}
-        className={({ isActive }) =>
-          cx(
-            'group relative flex items-center gap-3 rounded-lg px-3 py-[7px] text-[13.5px] font-medium transition',
-            isActive ? 'bg-white/[0.09] text-white' : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-100',
-          )
-        }
-      >
-        {({ isActive }) => (
-          <>
-            {isActive && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-brand-500" />}
-            <n.icon className={cx('h-[17px] w-[17px] shrink-0', isActive ? 'text-brand-400' : 'text-slate-500 group-hover:text-slate-300')} />
-            <span className="flex-1 truncate">{n.label}</span>
-            {b && b.n > 0 && <span className={cx('min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-semibold leading-5 text-white', b.tone)}>{b.n}</span>}
-          </>
-        )}
-      </NavLink>
+      <Tooltip key={n.path} label={count ? `${n.label} · ${count} ${b!.label}` : n.label} side="right" disabled={!collapsed}>
+        <NavLink
+          to={n.path}
+          end={n.path === '/'}
+          onClick={onClose}
+          aria-label={collapsed ? n.label : undefined}
+          className={({ isActive }) =>
+            cx(
+              'group relative flex h-[34px] items-center rounded-lg text-[13px] font-medium outline-none transition-colors duration-150',
+              collapsed ? 'justify-center px-0' : 'gap-3 px-2.5',
+              isActive ? 'text-nav-active' : 'text-nav-muted hover:bg-nav-hover/70 hover:text-nav-text',
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span layoutId="nav-active" className="absolute inset-0 rounded-lg bg-nav-elev ring-1 ring-inset ring-nav-border" transition={{ type: 'tween', duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
+                  <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-400" />
+                </motion.span>
+              )}
+              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-colors duration-150', isActive ? 'text-brand-400' : 'text-nav-muted group-hover:text-nav-text')} />
+              {!collapsed && <span className="relative flex-1 truncate">{n.label}</span>}
+              {count > 0 && !collapsed && <span className={cx('relative min-w-[20px] rounded-md px-1.5 text-center text-[10.5px] font-semibold leading-[18px] tabular-nums', b!.tone)}>{count}</span>}
+              {count > 0 && collapsed && <span className={cx('absolute right-2.5 top-1.5 h-1.5 w-1.5 rounded-full', b!.tone.split(' ')[0])} />}
+            </>
+          )}
+        </NavLink>
+      </Tooltip>
     );
   };
 
   return (
     <>
-      {mobileOpen && <div className="fixed inset-0 z-40 bg-navy-950/60 lg:hidden" onClick={onClose} />}
+      <div
+        className={cx('fixed inset-0 z-40 bg-navy-950/50 backdrop-blur-[1px] transition-opacity duration-200 lg:hidden', mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0')}
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <aside
         className={cx(
-          'fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col bg-navy-900 transition-transform dark:bg-[#0A101C] lg:static lg:z-auto lg:translate-x-0',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full',
+          'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-nav-border bg-nav-bg transition-[transform,width] duration-200 ease-out lg:static lg:z-auto lg:translate-x-0',
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[248px]',
+          mobileOpen ? 'translate-x-0 shadow-pop' : '-translate-x-full',
         )}
-        style={{ backgroundImage: 'radial-gradient(120% 60% at 0% 0%, rgba(59,130,246,0.10), transparent 60%)' }}
+        aria-label="Primary"
       >
-        <div className="flex h-16 items-center justify-between border-b border-white/[0.06] px-5">
-          <Logo light />
-          <button className="text-slate-400 lg:hidden" onClick={onClose} aria-label="Close navigation">
+        <div className={cx('flex h-14 shrink-0 items-center border-b border-nav-border', collapsed ? 'justify-center px-0' : 'justify-between px-4')}>
+          {collapsed ? <LogoMark size={28} /> : <Logo onNav />}
+          <button className="rounded-md p-1 text-nav-muted transition-colors hover:bg-nav-hover hover:text-nav-text lg:hidden" onClick={onClose} aria-label="Close navigation">
             <X className="h-5 w-5" />
           </button>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Main">
-          <p className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-500">Governance</p>
-          {mainNav.map(item)}
+
+        <nav className={cx('flex-1 overflow-y-auto overflow-x-hidden py-3', collapsed ? 'px-2.5' : 'px-3')} aria-label="Main">
+          {GROUPS.map((g, gi) => (
+            <div key={g} className={cx(gi > 0 && 'mt-4')}>
+              {collapsed ? (
+                gi > 0 && <div className="mx-2 mb-3 border-t border-nav-border" />
+              ) : (
+                <p className="px-2.5 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-nav-muted/80">{g}</p>
+              )}
+              <div className="space-y-px">{mainNav.filter((n) => n.group === g).map(item)}</div>
+            </div>
+          ))}
         </nav>
-        <div className="border-t border-white/[0.06] px-3 py-3">
-          <button
-            onClick={() => setAssistantOpen(true)}
-            className="mb-2 flex w-full items-center gap-3 rounded-lg border border-brand-500/30 bg-gradient-to-r from-brand-500/20 to-indigo-500/10 px-3 py-2 text-left text-[13.5px] font-medium text-white transition hover:from-brand-500/30"
-          >
-            <Sparkles className="h-[17px] w-[17px] text-brand-400" />
-            PRIVEX Assistant
-            <span className="ml-auto kbd border-white/15 bg-white/5 text-slate-400">Ctrl J</span>
-          </button>
-          <div className="space-y-0.5">{bottomNav.map(item)}</div>
+
+        <div className={cx('shrink-0 space-y-px border-t border-nav-border py-3', collapsed ? 'px-2.5' : 'px-3')}>
+          <Tooltip label="PRIVEX Assistant (Ctrl J)" side="right" disabled={!collapsed}>
+            <button
+              onClick={() => setAssistantOpen(true)}
+              aria-label={collapsed ? 'PRIVEX Assistant' : undefined}
+              className={cx(
+                'mb-2 flex h-[34px] w-full items-center rounded-lg border border-nav-border bg-nav-elev text-[13px] font-medium text-nav-text transition-colors duration-150 hover:border-brand-500/50 hover:bg-nav-hover',
+                collapsed ? 'justify-center' : 'gap-3 px-2.5 text-left',
+              )}
+            >
+              <Sparkles className="h-[16px] w-[16px] shrink-0 text-brand-400" />
+              {!collapsed && <><span className="flex-1">PRIVEX Assistant</span><span className="kbd border-nav-border bg-transparent text-nav-muted dark:border-nav-border dark:bg-transparent">Ctrl J</span></>}
+            </button>
+          </Tooltip>
+          {bottomNav.filter((n) => n.path !== '/profile').map(item)}
+          <Tooltip label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="right">
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className={cx('hidden h-[34px] w-full items-center rounded-lg text-[13px] font-medium text-nav-muted transition-colors duration-150 hover:bg-nav-hover/70 hover:text-nav-text lg:flex', collapsed ? 'justify-center' : 'gap-3 px-2.5')}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
+            >
+              {collapsed ? <PanelLeftOpen className="h-[17px] w-[17px]" /> : <><PanelLeftClose className="h-[17px] w-[17px]" /> Collapse</>}
+            </button>
+          </Tooltip>
         </div>
+
+        {me && (
+          <div className={cx('shrink-0 border-t border-nav-border p-2.5')}>
+            <Tooltip label={`${me.name} · My profile`} side="right" disabled={!collapsed}>
+              <NavLink
+                to="/profile"
+                onClick={onClose}
+                aria-label={collapsed ? 'My profile' : undefined}
+                className={({ isActive }) => cx('group flex items-center rounded-lg p-1.5 transition-colors duration-150 hover:bg-nav-hover/70', collapsed ? 'justify-center' : 'gap-2.5', isActive && 'bg-nav-elev')}
+              >
+                <Avatar name={me.name} size={30} />
+                {!collapsed && (
+                  <>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate text-[13px] font-medium text-nav-active">{me.name}</span>
+                      <span className="block truncate text-[11.5px] text-nav-muted">{me.title}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-nav-muted transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </>
+                )}
+              </NavLink>
+            </Tooltip>
+          </div>
+        )}
       </aside>
     </>
   );

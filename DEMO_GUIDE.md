@@ -158,5 +158,22 @@ Real rendered screenshots were captured with headless Chrome (DevTools Protocol)
 
 Confirmed defects fixed: keyboard-shortcut badge wrapping; truncated persona roles on sign-in; truncated table names and half-width "Gained" column in impact previews; stray scrollbar on tab rows (white square in dark mode); graph labels overflowing their nodes; cramped Reports and Risk Center tables; uneven lifecycle-card heights; unreadable tablet breadcrumbs; card headers squeezing subtitles on phones; search placeholder cut mid-word on phones; missing logo gradient on phones (duplicate SVG id).
 
+### Hybrid UI redesign QA (28 Nov 2026)
+After the hybrid light + dark redesign (DESIGN_DECISIONS D11, D15, D16), headless Chrome captured 30 views (every module, the key dialogs and drawers, notifications, the profile and appearance menus, the collapsed sidebar and the mobile drawer) in each theme mode (hybrid, light, dark) at 1440, 768 and 375 px: 270 screenshots, reviewed as contact sheets and at full size.
+
+| Check | Result |
+|---|---|
+| Automated layout scan on every capture (page or main overflow, dialogs off-screen) | Pass (no issues) |
+| Theme mode applied and persisted (`data-theme` checked on every capture) | Pass |
+| Dashboard security-overview tiles cramped at 375 px | Fixed |
+| Risk Center rule chart hid every other label | Fixed |
+| "At risk" status text too pale in light mode | Fixed |
+| Inheritance graph kept light node fills in dark mode | Fixed |
+| Help scenario list cramped at 375 px | Fixed |
+| Database hosts wrapping mid-name in the inventory table | Fixed (truncated, full host on hover) |
+| Typecheck, production build, `npm run verify` (93 checks) | Pass |
+
+Animations were checked as end states only; the screenshots show the settled state, not the motion itself.
+
 ### Not manually exercised in the browser
 The browser print dialogs were triggered but their output was not inspected (print layout was not visually verified). Screenshots could not be used for visual review while the browser pane was hidden, so layout was verified by measurement (overflow and contrast scans) rather than by eye.

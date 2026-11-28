@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 import App from './App';
 import { AppStoreProvider } from './context/AppStore';
 import { UiProvider } from './context/UiContext';
@@ -9,12 +10,12 @@ import './styles/index.css';
 
 function LoadingScreen() {
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-navy-900 text-white">
-      <div className="animate-pulse"><LogoMark size={64} /></div>
-      <p className="mt-5 text-xl font-extrabold tracking-[0.2em]">PRIVEX</p>
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#101820] text-white">
+      <div className="animate-pulse"><LogoMark size={56} /></div>
+      <p className="mt-5 text-lg font-semibold tracking-[0.2em]">PRIVEX</p>
       <p className="mt-1.5 text-xs uppercase tracking-[0.18em] text-slate-400">Intelligent Database Access Governance</p>
-      <div className="mt-6 h-1 w-40 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full w-1/2 animate-loadbar rounded-full bg-brand-500" />
+      <div className="mt-6 h-[3px] w-36 overflow-hidden rounded-full bg-white/10">
+        <div className="h-full w-1/2 animate-loadbar rounded-full bg-brand-400" />
       </div>
     </div>
   );
@@ -34,14 +35,19 @@ function Root() {
     return () => clearTimeout(t);
   }, [booting]);
   return (
-    <UiProvider>
-      <AppStoreProvider>
-        {booting && <LoadingScreen />}
-        <ErrorBoundary>
-          <App />
-        </ErrorBoundary>
-      </AppStoreProvider>
-    </UiProvider>
+    // reducedMotion="user": every motion animation honours prefers-reduced-motion.
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domMax} strict>
+      <UiProvider>
+        <AppStoreProvider>
+          {booting && <LoadingScreen />}
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
+        </AppStoreProvider>
+      </UiProvider>
+      </LazyMotion>
+    </MotionConfig>
   );
 }
 

@@ -48,11 +48,16 @@ Each decision records the context, the choice, and its trade-off.
 - Admin/DROP requests are capped at 72 hours; break-glass at 8 hours.
 - Destructive actions use confirmation dialogs that restate the impact.
 
-## D11. Visual design
-- Navy sidebar + light canvas evokes a security console while keeping data surfaces bright; a matching dark theme uses the same tokens.
-- Colour is semantic only: red = critical/destructive, amber = warning/direct grant, blue = inherited/primary, green = success/standard. Privilege chips are coloured by category (read, write, structure, admin).
-- The inheritance graph uses dashed amber edges for direct grants and solid blue for inherited paths; it scales to fit and highlights paths on hover.
-- Logo: a shield (security) containing a "P" formed like an access path, with a green "granted" node.
+## D11. Visual design — hybrid light + dark
+**Principle:** dark where identity and focus matter, light where reading and productivity matter, teal where action and attention matter.
+- **Dark (navigation and focus):** the sidebar (`#101820`), the dashboard's security overview, the profile identity panel, the simulated-clock panel, the assistant header and the break-glass dialog header. Only one dark "focus" panel appears per page, so contrast stays meaningful.
+- **Light (workspace):** canvas `#F5F7F9`, white surfaces, `#E5E9EE` borders, primary text `#18232D`, secondary `#697586`, muted `#98A2B3`. Tables, forms, management pages, reports and settings stay light.
+- **Accent:** deep teal `#0F766E` (hover `#115E59`, soft `#E6F4F1`) is reserved for primary actions, the active navigation item, focus rings and links. Decorative card icons are neutral.
+- **Semantic colour only:** success `#15803D`, warning `#B7791F`, danger `#DC4444`, information `#2563EB`. Privilege chips keep their category colours (read, write, execute, structure, admin). No gradients, glow or glass effects.
+- **Typography:** Inter; page titles 22–24 px semibold with tight tracking, card titles 14.5 px, body 13–13.5 px, tabular figures for numbers. Heavy and extra-bold weights were removed.
+- **Shape:** 12 px card radius, 8 px controls, 6 px badges (no pill-shaped buttons). Shadows are a single hairline on cards and a soft drop shadow only on floating layers.
+- The inheritance graph uses dashed amber edges for direct grants and solid teal for inherited paths; it scales to fit and highlights paths on hover.
+- Logo: a flat teal shield containing a "P" formed like an access path, with a light "granted" node; it reads on both dark and light surfaces.
 
 ## D12. Persona-based sign-in
 **Decision:** a persona picker with simulated SSO instead of username/password.
@@ -64,7 +69,15 @@ Each decision records the context, the choice, and its trade-off.
 **Why:** an access-governance tool that lets requesters' peers approve each other's access would undermine the controls it demonstrates. Seed decisions already follow the rule (every approved request was decided by the database owner).
 
 ## D14. Accessible colour usage
-Buttons and badges with white text use the 600/700 shades of the brand colours so text reaches WCAG AA; the brand hues (#3B82F6, #12B76A, #F79009, #F04438) remain as accents, chart colours and icons.
+Buttons and badges with white text use the 600/700 shades (teal `#0F766E`, success `#15803D`, danger `#C93636`) so text reaches WCAG AA. Badge text uses the 700 shade on the 50 tint. Muted grey (`#98A2B3`) is used only for placeholders and large or decorative text; small secondary text on white uses `#697586`.
+
+## D15. Three theme modes
+**Decision:** `hybrid` (default), `light` and `dark`, chosen from the top-bar Appearance menu or Settings and stored in `localStorage['privex.themeMode']`. An inline script in `index.html` applies the mode before first paint.
+**How:** the workspace uses Tailwind `dark:` variants (the `dark` class is set only in dark mode). The sidebar and focus panels read CSS variables (`--nav-*`, `--ink-*`) defined per `data-theme`, so the same markup is dark in hybrid and dark mode and light in light mode. A previously saved `privex.theme = dark` is honoured once; everything else starts in hybrid.
+
+## D16. Motion
+**Decision:** short, functional transitions (150–250 ms, ease-out) for the sidebar collapse and active indicator, tab underline, menus, dialogs and drawers (enter and exit), toasts, button press, table-row hover, theme change and page entry. No bounce, glow or looping decoration.
+**How:** CSS transitions for hover/press; `motion` (already a project dependency) for enter/exit and shared-layout indicators. `MotionConfig reducedMotion="user"` plus a `prefers-reduced-motion` CSS rule turn animation off for users who ask for it. Cost: `motion` is a separate cached chunk of about 55 KB gzipped.
 
 ## Limitations
 

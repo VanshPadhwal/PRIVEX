@@ -46,32 +46,32 @@ export function AssistantPanel() {
 
   if (!assistantOpen) return null;
   return (
-    <div className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[440px] animate-slideIn flex-col border-l border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900">
-      <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-navy-900 to-navy-800 px-5 py-4 text-white dark:border-white/[0.07]">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-500/20 ring-1 ring-brand-400/40">
-          <Sparkles className="h-[18px] w-[18px] text-brand-400" />
+    <div className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[440px] animate-slideIn flex-col border-l border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900" role="dialog" aria-label="PRIVEX Assistant">
+      <div className="flex items-center gap-3 border-b border-ink-border bg-ink-bg px-5 py-3.5 text-ink-text">
+        <span className="grid h-8 w-8 place-items-center rounded-lg border border-ink-border bg-ink-elev">
+          <Sparkles className="h-4 w-4 text-brand-400" />
         </span>
         <div className="flex-1">
           <p className="text-sm font-semibold">PRIVEX Assistant</p>
-          <p className="text-xs text-slate-400">Answers from local governance data</p>
+          <p className="text-xs text-ink-muted">Answers from local governance data</p>
         </div>
-        <button onClick={() => setAssistantOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" aria-label="Close assistant">
+        <button onClick={() => setAssistantOpen(false)} className="rounded-md p-1.5 text-ink-muted transition-colors hover:bg-ink-elev hover:text-ink-text" aria-label="Close assistant">
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
-        <div className="flex gap-2 rounded-xl bg-violet-50 p-3 text-[12.5px] text-violet-800 dark:bg-violet-500/10 dark:text-violet-200">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[12.5px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>Deterministic local analysis — no external AI service and no API key. Recommendations are simulated from the prototype's mock usage data.</span>
         </div>
         {msgs.length === 0 && (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Try asking</p>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">Try asking</p>
             <div className="flex flex-col gap-1.5">
               {SUGGESTED_QUESTIONS.map((s) => (
-                <button key={s} onClick={() => ask(s)} className="group flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-[13px] text-slate-700 transition hover:border-brand-300 hover:bg-brand-50/50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
+                <button key={s} onClick={() => ask(s)} className="group flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left text-[13px] text-slate-700 transition-colors duration-150 hover:border-brand-200 hover:bg-brand-50/60 dark:border-white/10 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-white/[0.04]">
                   {s}
-                  <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-brand-500" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
                 </button>
               ))}
             </div>
@@ -79,7 +79,7 @@ export function AssistantPanel() {
         )}
         {msgs.map((m, i) => (
           <div key={i} className={cx('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-            <div className={cx('max-w-[92%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed', m.role === 'user' ? 'rounded-br-md bg-brand-500 text-white' : 'rounded-bl-md bg-slate-100 text-slate-800 dark:bg-white/[0.06] dark:text-slate-200')}>
+            <div className={cx('max-w-[92%] animate-slideUp rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed', m.role === 'user' ? 'rounded-br-sm bg-brand-600 text-white' : 'rounded-bl-sm border border-slate-200 bg-slate-50 text-slate-800 dark:border-white/[0.06] dark:bg-white/[0.06] dark:text-slate-200')}>
               {m.answer?.simulated && <div className="mb-1.5"><SimulatedTag label="Simulated recommendation" /></div>}
               <p>{m.text}</p>
               {m.answer?.bullets && m.answer.bullets.length > 0 && (
@@ -96,7 +96,7 @@ export function AssistantPanel() {
                 </ul>
               )}
               {m.answer?.links?.map((l) => (
-                <Link key={l.to} to={l.to} onClick={() => setAssistantOpen(false)} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline dark:text-brand-400">
+                <Link key={l.to} to={l.to} onClick={() => setAssistantOpen(false)} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-brand-600 hover:underline dark:text-brand-300">
                   {l.label} <ArrowRight className="h-3 w-3" />
                 </Link>
               ))}

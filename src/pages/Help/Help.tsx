@@ -32,29 +32,29 @@ export function Help() {
       <PageHeader eyebrow="Help & documentation" title="Using PRIVEX" description="Concepts, guided demonstration scenarios and answers to common questions." />
       <Callout tone="blue" icon={FlaskConical} title="Simulated features">PRIVEX demonstrates governance workflows against a fictional organisation (Veridian Finserv). Grants, revocations and remediations change PRIVEX's own state only. <SimulatedTag /></Callout>
       <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><PlayCircle className="h-4 w-4 text-brand-500" /> Demonstration scenarios</span>}>
+        <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><PlayCircle className="h-4 w-4 text-slate-400" /> Demonstration scenarios</span>}>
           <ol className="space-y-3">
             {SCENARIOS.map((s, i) => (
-              <li key={s.t} className="flex gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-white/10">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-500 text-[12px] font-bold text-white">{i + 1}</span>
-                <div className="min-w-0 flex-1"><p className="text-[13.5px] font-semibold">{s.t}</p><p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">{s.s}</p></div>
+              <li key={s.t} className="flex flex-wrap gap-3 rounded-lg border border-slate-200 p-3.5 transition-colors duration-150 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/20">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-slate-200 bg-slate-50 text-[12px] font-medium tabular-nums text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">{i + 1}</span>
+                <div className="min-w-[12rem] flex-1"><p className="text-[13.5px] font-semibold">{s.t}</p><p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">{s.s}</p></div>
                 <Link to={s.to} className="btn-secondary btn-sm shrink-0 self-start">Open</Link>
               </li>
             ))}
           </ol>
         </Card>
         <div className="space-y-6">
-          <Card title={<span className="flex items-center gap-2"><GitBranch className="h-4 w-4 text-brand-500" /> Core concepts</span>}>
+          <Card title={<span className="flex items-center gap-2"><GitBranch className="h-4 w-4 text-slate-400" /> Core concepts</span>}>
             <dl className="space-y-3 text-[13px]">
               {[['Grant', 'A set of privileges on a scope (database, schema or table) given to a person, group or role.'], ['Role', 'A named bundle of grants. Roles can inherit other roles (nesting).'], ['Group', 'A team of people. Groups receive roles and occasionally direct grants.'], ['Effective access', 'Everything a person can actually do once all paths are resolved.'], ['JIT access', 'Temporary grants that expire automatically.'], ['Break-glass', 'Emergency access without approval, always reviewed afterwards.']].map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="text-slate-600 dark:text-slate-300">{v}</dd></div>)}
             </dl>
           </Card>
-          <Card title={<span className="flex items-center gap-2"><Keyboard className="h-4 w-4 text-brand-500" /> Shortcuts</span>}>
+          <Card title={<span className="flex items-center gap-2"><Keyboard className="h-4 w-4 text-slate-400" /> Shortcuts</span>}>
             <ul className="space-y-2 text-[13px]"><li className="flex justify-between"><span>Global search</span><span className="kbd">Ctrl K</span></li><li className="flex justify-between"><span>PRIVEX Assistant</span><span className="kbd">Ctrl J</span></li><li className="flex justify-between"><span>Close dialog</span><span className="kbd">Esc</span></li></ul>
           </Card>
         </div>
       </div>
-      <Card title={<span className="flex items-center gap-2"><HelpCircle className="h-4 w-4 text-brand-500" /> Frequently asked questions</span>} pad={false}>
+      <Card title={<span className="flex items-center gap-2"><HelpCircle className="h-4 w-4 text-slate-400" /> Frequently asked questions</span>} pad={false}>
         <ul className="divide-y divide-slate-100 dark:divide-white/[0.05]">
           {FAQ.map((f, i) => (
             <li key={f.q}>

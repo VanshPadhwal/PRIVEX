@@ -55,7 +55,7 @@ export function Databases() {
             rowKey={(d) => d.id}
             onRowClick={(d) => setParams({ db: d.id })}
             columns={[
-              { key: 'n', header: 'Database', sortValue: (d) => d.name, render: (d) => <span><span className="block font-medium text-slate-900 dark:text-white">{d.name}</span><span className="block font-mono text-[11px] text-slate-500">{d.host}</span></span> },
+              { key: 'n', header: 'Database', sortValue: (d) => d.name, render: (d) => <span><span className="block font-medium text-slate-900 dark:text-white">{d.name}</span><span className="block max-w-[230px] truncate font-mono text-[11px] text-slate-500" title={d.host}>{d.host}</span></span> },
               { key: 'e', header: 'Engine', sortValue: (d) => d.engine, render: (d) => <EngineBadge engine={d.engine} version={d.version} /> },
               { key: 'env', header: 'Environment', sortValue: (d) => d.environment, render: (d) => <EnvBadge env={d.environment} /> },
               { key: 'o', header: 'Owner', sortValue: (d) => L.empName(d.ownerId), render: (d) => <span className="text-[13px]">{L.empName(d.ownerId)}</span> },
@@ -88,7 +88,7 @@ function DatabaseDetail({ db, users, roles }: { db: DatabaseAsset; users: number
       <div>
         <p className="mb-2 text-[13px] font-semibold">Catalogue: {h.database} → {h.schema} → {h.table} → {h.column}</p>
         <div className="rounded-xl border border-slate-200 p-2 text-[13px] dark:border-white/10">
-          <div className="flex items-center gap-2 px-2 py-1.5 font-semibold"><DbIcon className="h-4 w-4 text-brand-500" /> {db.name}</div>
+          <div className="flex items-center gap-2 px-2 py-1.5 font-semibold"><DbIcon className="h-4 w-4 text-slate-400" /> {db.name}</div>
           {db.schemas.map((s) => (
             <div key={s.name} className="ml-3 border-l border-slate-200 pl-2 dark:border-white/10">
               <button className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-white/5" onClick={() => setOpen((o) => ({ ...o, [s.name]: !o[s.name] }))}>

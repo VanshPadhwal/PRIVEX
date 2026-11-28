@@ -70,7 +70,7 @@ export function DatabaseView() {
           </div>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{tableObj ? `${schema}.${table}` : schema ? `${h.schema}: ${schema}` : db.name}</h2>
+              <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{tableObj ? `${schema}.${table}` : schema ? `${h.schema}: ${schema}` : db.name}</h2>
               <p className="mt-1 text-sm text-slate-500">{tableObj?.description ?? db.description}</p>
             </div>
             <div className="flex flex-wrap gap-1.5"><EngineBadge engine={db.engine} version={db.version} /><EnvBadge env={db.environment} /><SensitivityBadge s={db.sensitivity} /><CriticalityBadge c={db.criticality} /></div>

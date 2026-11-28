@@ -104,10 +104,10 @@ export function TemporaryAccess() {
         </Card>
 
         <Card title={<span className="flex items-center gap-2">Time simulation <SimulatedTag label="Demo control" /></span>} subtitle="Advance the PRIVEX clock to demonstrate warnings and expirations using real date calculations.">
-          <div className="rounded-xl bg-navy-900 p-4 text-white">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-slate-400"><Clock className="h-3.5 w-3.5" /> Simulated now</p>
+          <div className="ink p-4">
+            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-ink-muted"><Clock className="h-3.5 w-3.5" /> Simulated now</p>
             <p className="mt-1 font-mono text-xl font-semibold">{fmtDateTime(now.toISOString())}</p>
-            <p className="mt-1 text-[12px] text-slate-400">{state.timeOffsetMs ? `+${durationLabel(new Date(now.getTime() - state.timeOffsetMs).toISOString(), now.toISOString())} ahead of real time` : 'Synchronised with real time'}</p>
+            <p className="mt-1 text-[12px] text-ink-muted">{state.timeOffsetMs ? `+${durationLabel(new Date(now.getTime() - state.timeOffsetMs).toISOString(), now.toISOString())} ahead of real time` : 'Synchronised with real time'}</p>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[1, 6, 12, 24, 72, 168].map((h) => (
@@ -115,7 +115,7 @@ export function TemporaryAccess() {
             ))}
           </div>
           <button className="btn-ghost btn-sm mt-2 w-full" disabled={!state.timeOffsetMs || !isGovernanceAdmin(state.currentUserId)} onClick={() => { actions.setTimeOffset(0); toast('info', 'Clock reset to real time'); }}><RotateCcw className="h-3.5 w-3.5" /> Reset to real time</button>
-          {!isGovernanceAdmin(state.currentUserId) && <p className="mt-3 text-[11.5px] font-medium text-amber-700 dark:text-amber-300">Only a governance administrator can move the demo clock.</p>}
+          {!isGovernanceAdmin(state.currentUserId) && <p className="mt-3 text-[11.5px] font-medium text-warning-700 dark:text-warning-500">Only a governance administrator can move the demo clock.</p>}
           <p className="mt-3 text-[11.5px] text-slate-500">Expired grants are not re-activated when the clock is reset — just as in production, expiry is permanent.</p>
         </Card>
       </div>
@@ -179,7 +179,7 @@ export function TemporaryAccess() {
         setExt(null);
       }}>Submit extension</button></>}>
         <div className="space-y-4">
-          {ext && ext.extensions.filter((x) => x.status === 'Approved').length >= 1 && <p className="rounded-lg bg-warning-50 p-3 text-[13px] text-amber-800 dark:bg-warning-500/10 dark:text-amber-200">This grant has already been extended {ext.extensions.filter((x) => x.status === 'Approved').length} time(s). Repeated extensions are flagged as long-running temporary access.</p>}
+          {ext && ext.extensions.filter((x) => x.status === 'Approved').length >= 1 && <p className="rounded-lg bg-warning-50 p-3 text-[13px] text-warning-700 dark:bg-warning-500/10 dark:text-warning-500">This grant has already been extended {ext.extensions.filter((x) => x.status === 'Approved').length} time(s). Repeated extensions are flagged as long-running temporary access.</p>}
           <Field label="Additional time"><Select value={extHours} onChange={(e) => setExtHours(Number(e.target.value))}>{[4, 8, 24, 72, 168].map((h) => <option key={h} value={h}>+{hoursLabel(h)}</option>)}</Select></Field>
           <Field label="Reason" required error={extErr}><Textarea rows={3} value={extReason} onChange={(e) => setExtReason(e.target.value)} /></Field>
         </div>

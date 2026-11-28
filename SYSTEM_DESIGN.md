@@ -160,12 +160,12 @@ Every mutation writes `AuditEvent { id, timestamp, actorId, action, employeeId?,
 ## 8. State and persistence
 - One `AppState` object; `mutate()` clones with `structuredClone`, applies the change, runs `finalize()`, then persists to `localStorage['privex.state']`.
 - `version` guards schema changes — an incompatible saved state is replaced by a fresh seed.
-- Theme (`privex.theme`) and session flag (`privex.session`) are stored separately.
+- Theme mode (`privex.themeMode`: hybrid, light or dark), sidebar state (`privex.sidebar`) and session flag (`privex.session`) are stored separately.
 
 ## 9. UI architecture
-- `AppShell` = Sidebar + Topbar (breadcrumbs, global search, notifications, theme switch, profile/persona menu) + routed page inside an error boundary + Assistant panel.
-- Reusable components: `Card`, `StatCard`, `Badge`, `Tabs`, `Segmented`, `DataTable` (sorting, pagination), `Modal`, `Drawer`, `ConfirmDialog`, `PermissionExplainer`, `AccessDiffView`, `InheritanceGraph`.
-- Design tokens in `tailwind.config.js` (brand navy `#101828` / `#172B4D`, electric blue `#3B82F6`, success `#12B76A`, warning `#F79009`, critical `#F04438`, neutral `#667085`, canvas `#F8FAFC`); dark mode via the `dark` class.
+- `AppShell` = collapsible Sidebar (grouped navigation, assistant, settings, profile) + Topbar (breadcrumbs, global search, notifications, Appearance menu, profile/persona menu) + routed page inside an error boundary + Assistant panel.
+- Reusable components: `Card`, `StatCard`, `Badge`, `Tabs`, `Segmented`, `Tooltip`, `DataTable` (sorting, pagination), `Modal` (optional dark focus header), `Drawer`, `ConfirmDialog`, `PermissionExplainer`, `AccessDiffView`, `InheritanceGraph`.
+- Design tokens in `tailwind.config.js`: neutral `slate` scale (canvas `#F5F7F9`, border `#E5E9EE`, text `#18232D` / `#697586` / `#98A2B3`), teal `brand` accent (`#0F766E`), semantic `success` / `warning` / `critical` / `info`, dark surfaces `navy`, and CSS-variable colours `nav-*` (sidebar) and `ink-*` (dark focus panels) that change with `data-theme`. Component classes (`.btn-*`, `.card`, `.input`, `.menu`, `.ink`) live in `src/styles/index.css`. See DESIGN_DECISIONS D11, D15, D16.
 
 ## 10. Verification
 `scripts/verify.ts` is bundled with esbuild and run in Node (`npm run verify`). It drives the real store actions against a fresh seed with the same `finalize()` pipeline as the UI and asserts 93 behaviours (see README).

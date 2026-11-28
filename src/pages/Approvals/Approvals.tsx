@@ -95,7 +95,7 @@ export function Approvals() {
                   <div className="flex items-center gap-3">
                     <Avatar name={requester.name} size={46} />
                     <div>
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">{requester.name} <span className="mono ml-1 text-[12px] font-normal text-slate-400">{req.id}</span></h2>
+                      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{requester.name} <span className="mono ml-1 text-[12px] font-normal text-slate-400">{req.id}</span></h2>
                       <p className="text-[13px] text-slate-500">{requester.title} · {L.deptName(requester.departmentId)} · manager {L.empName(requester.managerId)}</p>
                     </div>
                   </div>
@@ -111,7 +111,7 @@ export function Approvals() {
                 <Card title="What is being requested" subtitle="PRIVEX Permission Explainer">
                   <PermissionExplainer privileges={req.privileges} scope={req} dbs={state.databases} principal={requester.name} subject={requester.name.split(' ')[0]} />
                 </Card>
-                <Card title={<span className="flex items-center gap-2"><Scale className="h-4 w-4 text-brand-500" /> Existing vs requested access</span>} subtitle={`On ${scopeLabel(req, state.databases)}`}>
+                <Card title={<span className="flex items-center gap-2"><Scale className="h-4 w-4 text-slate-400" /> Existing vs requested access</span>} subtitle={`On ${scopeLabel(req, state.databases)}`}>
                   <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/10">
                     <table className="w-full">
                       <thead><tr><th className="th">Privilege</th><th className="th">Current</th><th className="th">If approved</th></tr></thead>

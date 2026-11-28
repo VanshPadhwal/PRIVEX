@@ -81,7 +81,7 @@ export function PersonView() {
             <div className="flex items-center gap-4">
               <Avatar name={emp.name} size={56} />
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">{emp.name}</h2>
+                <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{emp.name}</h2>
                 <p className="text-sm text-slate-500">{emp.title} · {L.deptName(emp.departmentId)}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <Badge tone={emp.status === 'active' ? 'green' : emp.status === 'suspended' ? 'amber' : 'red'} dot>{emp.status}</Badge>
@@ -100,7 +100,7 @@ export function PersonView() {
               ].map((s) => (
                 <div key={s.l} className="rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/[0.03]">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-400"><s.i className="h-3 w-3" />{s.l}</div>
-                  <div className="mt-0.5 text-xl font-bold text-slate-900 dark:text-white">{s.v}</div>
+                  <div className="mt-0.5 text-xl font-semibold text-slate-900 dark:text-white">{s.v}</div>
                 </div>
               ))}
             </div>
@@ -218,7 +218,7 @@ export function PersonView() {
                     <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
                       {e.path.map((p, i) => (
                         <span key={p.id + i} className="flex items-center gap-1.5">
-                          <span className={cx('rounded-md px-2 py-0.5 font-medium', p.type === 'employee' ? 'bg-navy-900 text-white' : p.type === 'group' ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300' : 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300')}>{p.label}</span>
+                          <span className={cx('rounded-md px-2 py-0.5 font-medium', p.type === 'employee' ? 'bg-slate-900 text-white dark:bg-white/10' : p.type === 'group' ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300' : 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300')}>{p.label}</span>
                           <ArrowRight className="h-3 w-3 text-slate-400" />
                         </span>
                       ))}

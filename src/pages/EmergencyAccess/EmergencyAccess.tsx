@@ -99,7 +99,7 @@ export function EmergencyAccessPage() {
         </div>
       )}
 
-      <Modal open={open} onClose={close} size="lg" title={<span className="flex items-center gap-2 text-critical-600"><Siren className="h-5 w-5" /> Activate break-glass access</span>} subtitle="Bypasses normal approval. Every field is mandatory and recorded."
+      <Modal focus open={open} onClose={close} size="lg" title={<span className="flex items-center gap-2"><Siren className="h-[18px] w-[18px] text-critical-500" /> Activate break-glass access</span>} subtitle="Bypasses normal approval. Every field is mandatory and recorded."
         footer={step === 1 ? <><button className="btn-secondary" onClick={close}>Cancel</button><button className="btn-danger" onClick={() => validate() && setStep(2)}>Continue</button></> : <><button className="btn-secondary" onClick={() => setStep(1)}>Back</button><button className="btn-danger" disabled={typed.trim() !== form.incidentRef.trim()} onClick={() => {
           const id = actions.activateEmergency({ requesterId: isGovernanceAdmin(state.currentUserId) ? form.requesterId : state.currentUserId, databaseId: form.databaseId, schema: form.schema || undefined, privileges: form.privileges, reason: form.reason.trim(), incidentRef: form.incidentRef.trim(), durationHours: form.durationHours });
           if (!id) { toast('error', 'Break-glass not activated', 'The request did not pass policy checks for your persona.'); return; }

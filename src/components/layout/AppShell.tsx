@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { m } from 'motion/react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { AssistantPanel } from './AssistantPanel';
@@ -26,12 +27,18 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenu={() => setMobileOpen(true)} />
         <main ref={mainRef} className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <m.div
+            key={loc.pathname}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7"
+          >
             <ErrorBoundary resetKey={loc.pathname + loc.search}>
               <Outlet />
             </ErrorBoundary>
-          </div>
-          <footer className="no-print mx-auto max-w-[1480px] px-4 pb-6 text-[11.5px] text-slate-400 sm:px-6 lg:px-8">
+          </m.div>
+          <footer className="no-print mx-auto max-w-[1440px] border-t border-slate-200/70 px-4 py-4 text-[11.5px] text-slate-400 dark:border-white/[0.05] sm:px-6 lg:px-8">
             PRIVEX · Intelligent Database Access Governance — academic prototype. All data and database operations are simulated; no real database is connected or modified.
           </footer>
         </main>

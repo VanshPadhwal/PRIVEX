@@ -61,14 +61,14 @@ To restore the original demo data at any time: **Settings → Reset demo data**.
 - **PRIVEX Assistant** (Ctrl J) — answers questions such as *"Who can access salary_records?"* or *"What happens if I remove the Developer role?"* from local data. No API key or external AI service.
 
 ### Platform
-Light and dark themes · global search (Ctrl K) · notifications · persona switching with role-based permissions (governance admin, data owner, employee) · LocalStorage persistence · toasts, modals, confirmations, empty states · responsive down to 375px phones · error boundary per page.
+Hybrid (dark navigation, light workspace), light and dark theme modes · collapsible sidebar · global search (Ctrl K) · notifications · persona switching with role-based permissions (governance admin, data owner, employee) · LocalStorage persistence · toasts, modals, confirmations, empty states · responsive down to 375px phones · error boundary per page.
 
 ---
 
 ## Technology stack
-React 18 · TypeScript 5 (strict) · Vite 5 · Tailwind CSS 3 · React Router 6 · Recharts 2 · Lucide React · date-fns 4 · LocalStorage.
+React 18 · TypeScript 5 (strict) · Vite 5 · Tailwind CSS 3 · React Router 6 · Recharts 2 · Lucide React · Motion · date-fns 4 · LocalStorage.
 
-No backend, no external API, no additional runtime dependencies.
+No backend and no external API. Motion is used only for interface transitions.
 
 ---
 
@@ -95,7 +95,7 @@ PRIVEX/
 │   │   ├── assistant.ts         PRIVEX Assistant
 │   │   ├── reports.ts           Report builders
 │   │   └── search.ts            Global search
-│   ├── context/               AppStore (state + actions), UI context (theme, toasts)
+│   ├── context/               AppStore (state + actions), UI context (theme mode, sidebar, toasts)
 │   ├── hooks/                 useMetrics, useLookup
 │   ├── components/
 │   │   ├── layout/              Shell, sidebar, top bar, assistant, logo

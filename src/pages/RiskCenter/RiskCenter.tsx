@@ -67,14 +67,14 @@ export function RiskCenter() {
       <div className="mb-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card title="Open findings by detection rule" subtitle="Each bar is a rule PRIVEX evaluates on every access change">
           {byType.length ? (
-            <div className="h-[230px]">
+            <div style={{ height: Math.max(200, byType.length * 30 + 40) }}>
               <ResponsiveContainer>
                 <BarChart data={byType} layout="vertical" margin={{ left: 12, right: 16 }}>
                   <CartesianGrid horizontal={false} />
                   <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="name" width={200} tickLine={false} axisLine={false} />
-                  <Tooltip cursor={{ fill: 'rgba(148,163,184,.1)' }} />
-                  <Bar dataKey="value" name="Open findings" radius={[0, 4, 4, 0]} barSize={14} fill="#3B82F6" />
+                  <YAxis type="category" dataKey="name" width={190} interval={0} tickLine={false} axisLine={false} />
+                  <Tooltip cursor={{ fill: 'rgba(152,162,179,.1)' }} />
+                  <Bar dataKey="value" name="Open findings" radius={[0, 3, 3, 0]} barSize={12} fill="#0F766E" animationDuration={500} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
