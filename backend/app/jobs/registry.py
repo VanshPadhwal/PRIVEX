@@ -1,5 +1,41 @@
-"""Registered background jobs. Populated as features land (expiry, emergency, reviews, risk)."""
+"""Registered background jobs. Each takes a session, returns the number of rows it changed, and is
+idempotent: it selects work by state and changes it with that state as a predicate, so a retry (or a
+second runner) finds nothing left to do. The scheduler commits each job in its own transaction."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from sqlalchemy import delete, or_
+from sqlalchemy.orm import Session
 
 from app.jobs.scheduler import JobFn
+from app.services import lifecycle
+from app.services.clock import utcnow
 
-JOBS: dict[str, JobFn] = {}
+
+def _risk_reassessment(db: Session) -> int:
+    from app.services.risk import reconcile_hook
+
+    return reconcile_hook(db)
+
+
+def _housekeeping(db: Session) -> int:
+    """Prune authentication bookkeeping (never audit events)."""
+    from app.models import AuthSession, AuthToken, LoginAttempt
+
+    now = utcnow()
+    n = db.execute(delete(LoginAttempt).where(LoginAttempt.at < now - timedelta(days=30))).rowcount or 0
+    n += db.execute(delete(AuthSession).where(or_(AuthSession.expires_at < now - timedelta(days=7), AuthSession.revoked_at < now - timedelta(days=7)))).rowcount or 0
+    n += db.execute(delete(AuthToken).where(or_(AuthToken.expires_at < now - timedelta(days=7), AuthToken.used_at < now - timedelta(days=7)))).rowcount or 0
+    return n
+
+
+JOBS: dict[str, JobFn] = {
+    "grant_expiry": lifecycle.process_expiry,
+    "emergency_expiry": lifecycle.process_emergency_expiry,
+    "request_sla": lifecycle.process_request_sla,
+    "review_deadlines": lifecycle.process_review_deadlines,
+    "risk_reassessment": _risk_reassessment,
+    "housekeeping": _housekeeping,
+}

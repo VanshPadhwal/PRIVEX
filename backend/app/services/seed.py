@@ -45,6 +45,7 @@ from app.models import (
     RiskFindingGrant,
     RiskFindingNote,
     RoleParent,
+    SystemSetting,
     UserAccount,
 )
 from app.services import audit
@@ -178,7 +179,8 @@ def load_demo(db: Session, *, create_accounts: bool = True) -> dict[str, str]:
         rv = em.get("review", {})
         row = EmergencySession(
             id=em["id"], requester_id=em["requesterId"], activated_by=em["requesterId"], database_id=em["databaseId"], schema_name=em.get("schema"), privileges=em["privileges"],
-            reason=em["reason"], incident_ref=em["incidentRef"], duration_hours=em["durationHours"], activated_at=_dt(em["activatedAt"]), expires_at=_dt(em["expiresAt"]),
+            reason=em["reason"], incident_ref=em["incidentRef"], duration_hours=em["durationHours"], requested_at=_dt(em["activatedAt"]), activation_mode="break_glass",
+            activated_at=_dt(em["activatedAt"]), expires_at=_dt(em["expiresAt"]),
             ended_at=_dt(em["expiresAt"]) if em["status"] != "Active" else None, status=em["status"], review_status=rv.get("status", "Pending"),
             review_reviewer_id=rv.get("reviewerId"), review_completed_at=_dt(rv.get("completedAt")), review_outcome=rv.get("outcome"), review_notes=rv.get("notes"),
         )
@@ -260,6 +262,9 @@ def load_demo(db: Session, *, create_accounts: bool = True) -> dict[str, str]:
     setval("seq_employee", seq["employee"])
     setval("seq_extension", max((int(x["id"].split("-")[1]) for a in s["assignments"] for x in a.get("extensions", []) if x["id"].split("-")[1].isdigit()), default=0))
     setval("seq_notification", 0)
+
+    # Break-glass without prior approval: DBAs and the platform on-call rota (demo policy; admins can change it).
+    db.add(SystemSetting(key="break_glass_groups", value={"groups": [g for g in ("G02", "G03") if any(x["id"] == g for x in s["groups"])]}, updated_by="system"))
 
     credentials: dict[str, str] = {}
     if create_accounts:

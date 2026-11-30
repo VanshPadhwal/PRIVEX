@@ -334,7 +334,7 @@ def detect_risks(g: OrgGraph, now: datetime, *, approved_extensions: dict[str, i
 
     # 12. Break-glass review overdue (server rule)
     for em in emergencies or []:
-        if em.status == "Active" or em.review_status == "Completed":
+        if em.status in ("Active", "Requested", "Rejected") or em.review_status == "Completed" or em.activated_at is None:
             continue
         ended = em.ended_at or em.expires_at
         hours = (now - ended).total_seconds() / 3600

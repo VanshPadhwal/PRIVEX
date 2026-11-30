@@ -25,13 +25,31 @@ The frontend hides or disables controls only for convenience.
 | Demo clock | `PUT /api/system/demo-clock` | ✔ (demo mode only) | ✖ | ✖ |
 | Notifications read | `/api/notifications/…` | own + admin broadcasts | own | own |
 | Account administration | `/api/admin/accounts/…` | ✔ (not own role/status; keeps ≥1 admin) | ✖ | ✖ |
-| Risk, emergency, connector operations | see Phases 5–7 | | | |
+| Run risk scan, change finding status, add notes, remediate | `/api/risks/…` | ✔ | ✖ | ✖ |
+| View finding history | `GET /api/risks/{id}/history` | ✔ | findings on owned DBs or about self | about self |
+| Recommendations list / apply / dismiss | `/api/recommendations…` | ✔ | ✖ | ✖ |
+| Audit events | `GET /api/audit` | all (incl. client IP) | own + owned DBs | own |
+| Verify audit chain | `GET /api/audit/verify` | ✔ | ✖ | ✖ |
+| Break-glass activation (immediate) | `POST /api/emergency` | ✔ (also for others) | on owned DBs, *own* | *own*, only if in an eligible on-call group |
+| Emergency request (needs approval) | `POST /api/emergency` | — | *own* on other DBs | *own* when not eligible |
+| Approve / reject emergency request | `POST /api/emergency/{id}/decision` | ✔ except own | *owned DB*, except own | ✖ |
+| End session early | `POST /api/emergency/{id}/revoke` | ✔ | *owned DB* or *own* | *own* |
+| Record action during session | `POST /api/emergency/{id}/actions` | ✔ | *own* | *own* |
+| Post-incident review | `POST /api/emergency/{id}/review` | ✔ except own | *owned DB*, except own | ✖ |
+| Break-glass eligible groups | `PUT /api/emergency/policy/groups` | ✔ (audited as security setting) | ✖ | ✖ |
+| Job history | `GET /api/system/jobs` | ✔ | ✖ | ✖ |
+| Connector operations | see Phase 7 | | | |
 
 ## Policy rules enforced in services and by database constraints
 - **No self-approval.** No one decides their own request, extension or break-glass review, governance administrators included. The service refuses, and a database `CHECK` constraint also blocks it on `access_requests`, `emergency_sessions` and `connector_operations`.
 - **Approvers can only shorten** the requested duration.
 - **ADMIN and DROP privileges** are limited to 72 hours: on request, on approval, on extension (total lifetime) and on grant modification (never permanent).
 - **Break-glass** sessions last at most 8 hours, enforced by the service and by `CHECK` constraints on duration and expiry.
+  - ADMIN and DROP are never available.
+  - One open session per person per database.
+  - The incident reference must match `INC-<digits>` and a justification of at least 20 characters is required.
+  - Sessions expire automatically (job `grant_expiry`, with `emergency_expiry` as a safety net).
+  - The mandatory post-incident review is done by someone other than the requester. Reviews still pending 72 hours after the session ends raise an `emergency_review_overdue` risk finding.
 - **Extensions:** 1–168 hours, one pending at a time, a reason is required, and break-glass grants can't be extended.
 - **Reviewers** cannot certify their own access, and a campaign's reviewer cannot be in its own scope.
 - **Rejections** and review decisions to revoke or modify require a written reason.

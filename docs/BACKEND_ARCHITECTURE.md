@@ -122,3 +122,23 @@ docker-compose.yml         postgres, backend, frontend (dev) ; prod override
 8. Frontend integration: typed API client, real sign-in, API-backed store, loading/error/session-expiry states.
 9. Adapter designs for MySQL, SQL Server, Oracle and MongoDB with a capability matrix; unsupported operations refused explicitly.
 10. Security review, negative tests, documentation and deployment configuration.
+
+## 6. Background jobs (Phase 6)
+The API process starts a scheduler (`PRIVEX_JOBS_ENABLED`, every `PRIVEX_JOB_INTERVAL_SECONDS`).
+- A PostgreSQL advisory lock ensures only one replica runs jobs at a time.
+- Each job runs in its own transaction and is recorded in `job_runs`.
+- A failing job is logged and retried on the next tick without blocking the others.
+
+| Job | What it does | Idempotency |
+|---|---|---|
+| `grant_expiry` | Expiry warnings and expirations of temporary grants; ends break-glass sessions whose grant expired | Selects `status='active'` rows; notifications use dedupe keys |
+| `emergency_expiry` | Safety net: closes active sessions past `expires_at` | Selects `status='Active' AND expires_at <= now` |
+| `request_sla` | Expires access requests pending longer than 7 days | Selects `status='Pending'` |
+| `review_deadlines` | Due-soon and overdue reminders for review campaigns | `deadline_notified` flag plus dedupe keys |
+| `risk_reassessment` | Re-runs all risk rules and reconciles findings | Reconciliation is a no-op when nothing changed |
+| `housekeeping` | Prunes old login attempts, sessions and tokens (never audit events) | Deletes by age |
+
+Run every job once from the command line:
+```bash
+uv run privex run-jobs
+```

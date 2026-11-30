@@ -137,13 +137,15 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
         for c in db.scalars(cq)
     ]
 
-    eq = select(EmergencySession).options(selectinload(EmergencySession.actions)).order_by(EmergencySession.activated_at.desc())
+    eq = select(EmergencySession).options(selectinload(EmergencySession.actions)).order_by(EmergencySession.requested_at.desc())
     if not p.is_admin:
         eq = eq.where(or_(EmergencySession.requester_id == me, EmergencySession.database_id.in_(owned) if owned else False))
     emergencies = [
         _opt({
             "id": em.id, "requesterId": em.requester_id, "databaseId": em.database_id, "schema": em.schema_name, "privileges": list(em.privileges), "reason": em.reason,
             "incidentRef": em.incident_ref, "durationHours": em.duration_hours, "activatedAt": iso(em.activated_at), "expiresAt": iso(em.expires_at), "status": em.status,
+            "requestedAt": iso(em.requested_at), "activationMode": em.activation_mode, "approvedBy": em.approved_by, "approvedAt": iso(em.approved_at),
+            "decisionComment": em.decision_comment, "endedAt": iso(em.ended_at),
             "assignmentId": em.grant_id or "", "actions": [{"at": iso(a.at), "text": a.text} for a in em.actions],
             "review": _opt({"status": em.review_status, "reviewerId": em.review_reviewer_id, "completedAt": iso(em.review_completed_at), "outcome": em.review_outcome, "notes": em.review_notes}),
         })

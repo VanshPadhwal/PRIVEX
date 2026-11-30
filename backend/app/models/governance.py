@@ -29,7 +29,7 @@ SEVERITIES = ("Critical", "High", "Medium", "Low")
 FINDING_STATUSES = ("Open", "Investigating", "Remediated", "Risk Accepted", "False Positive")
 REVIEW_DECISIONS = ("keep", "revoke", "modify")
 REVIEW_ORIGINS = ("direct", "group", "role")
-EMERGENCY_STATUSES = ("Active", "Expired", "Revoked")
+EMERGENCY_STATUSES = ("Requested", "Active", "Expired", "Revoked", "Rejected")
 EMERGENCY_REVIEW = ("Pending", "Completed")
 EMERGENCY_OUTCOMES = ("Justified", "Not justified", "Needs follow-up")
 NOTIFICATION_SEVERITIES = ("info", "success", "warning", "critical")
@@ -162,6 +162,10 @@ class EmergencySession(TimestampMixin, Base):
         CheckConstraint("expires_at <= activated_at + interval '8 hours'", name="expiry_within_8h"),
         CheckConstraint("char_length(reason) >= 20", name="reason_length"),
         CheckConstraint("review_reviewer_id IS NULL OR review_reviewer_id <> requester_id", name="no_self_review"),
+        CheckConstraint("approved_by IS NULL OR approved_by <> requester_id", name="no_self_approval"),
+        in_check("activation_mode", ("break_glass", "approved"), "activation_mode_valid"),
+        # Once a session has been active it must have an activation and an expiry time.
+        CheckConstraint("status IN ('Requested', 'Rejected') OR (activated_at IS NOT NULL AND expires_at IS NOT NULL)", name="active_has_times"),
     )
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
     requester_id: Mapped[str] = mapped_column(IdStr, ForeignKey("employees.id", ondelete="RESTRICT"), index=True)
@@ -172,8 +176,14 @@ class EmergencySession(TimestampMixin, Base):
     reason: Mapped[str] = mapped_column(Text)
     incident_ref: Mapped[str] = mapped_column(String(64))
     duration_hours: Mapped[int] = mapped_column(Integer)
-    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # "break_glass" = eligible responder activated immediately; "approved" = activated after an approval.
+    activation_mode: Mapped[str] = mapped_column(String(16), default="break_glass", server_default="break_glass")
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    approved_by: Mapped[str | None] = mapped_column(String(32))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_comment: Mapped[str | None] = mapped_column(Text)
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(16), default="Active", server_default="Active")
     grant_id: Mapped[str | None] = mapped_column(IdStr, ForeignKey("access_grants.id", ondelete="SET NULL"))
