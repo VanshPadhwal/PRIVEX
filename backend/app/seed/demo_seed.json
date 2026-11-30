@@ -1,0 +1,4774 @@
+{
+ "exportedAt": "2026-11-30T15:14:01.226Z",
+ "note": "Demo data exported from src/data/mock/seed.ts. Fictional organisation; usage telemetry is synthetic.",
+ "state": {
+  "version": 3,
+  "currentUserId": "E001",
+  "timeOffsetMs": 0,
+  "seq": {
+   "event": 15,
+   "request": 1010,
+   "assignment": 31,
+   "risk": 9,
+   "emergency": 1,
+   "notification": 0,
+   "campaign": 2,
+   "employee": 20
+  },
+  "departments": [
+   {
+    "id": "ENG",
+    "name": "Engineering",
+    "code": "ENG",
+    "headId": "E002",
+    "costCenter": "CC-1100",
+    "description": "Product engineering, platform, DevOps and security.",
+    "baselineGroupIds": [
+     "G01"
+    ]
+   },
+   {
+    "id": "DATA",
+    "name": "Data & Analytics",
+    "code": "DATA",
+    "headId": "E007",
+    "costCenter": "CC-1400",
+    "description": "Warehouse, BI and data engineering.",
+    "baselineGroupIds": [
+     "G04"
+    ]
+   },
+   {
+    "id": "FIN",
+    "name": "Finance",
+    "code": "FIN",
+    "headId": "E010",
+    "costCenter": "CC-2100",
+    "description": "Accounting, treasury and vendor payments.",
+    "baselineGroupIds": [
+     "G06"
+    ]
+   },
+   {
+    "id": "HR",
+    "name": "Human Resources",
+    "code": "HR",
+    "headId": "E013",
+    "costCenter": "CC-3100",
+    "description": "People operations and payroll.",
+    "baselineGroupIds": [
+     "G09"
+    ]
+   },
+   {
+    "id": "OPS",
+    "name": "Customer Operations",
+    "code": "OPS",
+    "headId": "E016",
+    "costCenter": "CC-4100",
+    "description": "Customer support and service operations.",
+    "baselineGroupIds": [
+     "G10"
+    ]
+   }
+  ],
+  "employees": [
+   {
+    "id": "E001",
+    "name": "Ananya Iyer",
+    "email": "ananya.iyer@veridian.example",
+    "title": "Head of Security & Access Governance",
+    "departmentId": "ENG",
+    "managerId": "E002",
+    "status": "active",
+    "accountType": "human",
+    "location": "Bengaluru",
+    "groupIds": [],
+    "roleIds": [],
+    "hireDate": "2022-12-01T03:50:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 44,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 1200,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E002",
+    "name": "Vikram Desai",
+    "email": "vikram.desai@veridian.example",
+    "title": "VP Engineering",
+    "departmentId": "ENG",
+    "managerId": null,
+    "status": "active",
+    "accountType": "human",
+    "location": "Bengaluru",
+    "groupIds": [
+     "G01"
+    ],
+    "roleIds": [],
+    "hireDate": "2020-12-01T04:00:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-27T03:51:00.000Z",
+     "loginCount30d": 12,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 4800,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E003",
+    "name": "Rahul Sharma",
+    "email": "rahul.sharma@veridian.example",
+    "title": "Senior Backend Developer",
+    "departmentId": "ENG",
+    "managerId": "E002",
+    "status": "active",
+    "accountType": "human",
+    "location": "Pune",
+    "groupIds": [
+     "G01",
+     "G03"
+    ],
+    "roleIds": [],
+    "hireDate": "2024-03-25T03:50:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 61,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 182000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E004",
+    "name": "Meera Nair",
+    "email": "meera.nair@veridian.example",
+    "title": "Lead Database Administrator",
+    "departmentId": "ENG",
+    "managerId": "E002",
+    "status": "active",
+    "accountType": "human",
+    "location": "Bengaluru",
+    "groupIds": [
+     "G01",
+     "G02"
+    ],
+    "roleIds": [],
+    "hireDate": "2022-03-16T04:10:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 77,
+     "offHoursSessions30d": 6,
+     "rowsRead30d": 410000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E005",
+    "name": "Arjun Mehta",
+    "email": "arjun.mehta@veridian.example",
+    "title": "DevOps Engineer",
+    "departmentId": "ENG",
+    "managerId": "E002",
+    "status": "active",
+    "accountType": "human",
+    "location": "Pune",
+    "groupIds": [
+     "G01",
+     "G03"
+    ],
+    "roleIds": [],
+    "hireDate": "2025-03-30T03:40:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-29T03:37:00.000Z",
+     "loginCount30d": 39,
+     "offHoursSessions30d": 4,
+     "rowsRead30d": 22000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E006",
+    "name": "Sneha Kapoor",
+    "email": "sneha.kapoor@veridian.example",
+    "title": "QA Engineer",
+    "departmentId": "ENG",
+    "managerId": "E002",
+    "status": "active",
+    "accountType": "human",
+    "location": "Hyderabad",
+    "groupIds": [
+     "G01"
+    ],
+    "roleIds": [],
+    "hireDate": "2025-10-26T04:10:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-28T03:44:00.000Z",
+     "loginCount30d": 25,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 9400,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E007",
+    "name": "Karthik Rao",
+    "email": "karthik.rao@veridian.example",
+    "title": "Head of Data & Analytics",
+    "departmentId": "DATA",
+    "managerId": null,
+    "status": "active",
+    "accountType": "human",
+    "location": "Bengaluru",
+    "groupIds": [
+     "G04"
+    ],
+    "roleIds": [],
+    "hireDate": "2023-05-10T04:10:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-29T03:37:00.000Z",
+     "loginCount30d": 20,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 60000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E008",
+    "name": "Divya Menon",
+    "email": "divya.menon@veridian.example",
+    "title": "Senior Data Analyst",
+    "departmentId": "DATA",
+    "managerId": "E007",
+    "status": "active",
+    "accountType": "human",
+    "location": "Chennai",
+    "groupIds": [
+     "G04"
+    ],
+    "roleIds": [],
+    "hireDate": "2024-12-10T03:30:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 52,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 640000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E009",
+    "name": "Rohan Gupta",
+    "email": "rohan.gupta@veridian.example",
+    "title": "Data Engineer",
+    "departmentId": "DATA",
+    "managerId": "E007",
+    "status": "active",
+    "accountType": "human",
+    "location": "Bengaluru",
+    "groupIds": [
+     "G04",
+     "G05"
+    ],
+    "roleIds": [],
+    "hireDate": "2025-06-18T04:20:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 58,
+     "offHoursSessions30d": 19,
+     "rowsRead30d": 4200000,
+     "failedLogins30d": 3
+    }
+   },
+   {
+    "id": "E010",
+    "name": "Priya Venkatesh",
+    "email": "priya.venkatesh@veridian.example",
+    "title": "Finance Director",
+    "departmentId": "FIN",
+    "managerId": null,
+    "status": "active",
+    "accountType": "human",
+    "location": "Mumbai",
+    "groupIds": [
+     "G07"
+    ],
+    "roleIds": [],
+    "hireDate": "2020-05-05T03:30:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-28T03:44:00.000Z",
+     "loginCount30d": 15,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 2100,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E011",
+    "name": "Amit Patel",
+    "email": "amit.patel@veridian.example",
+    "title": "Senior Accountant",
+    "departmentId": "FIN",
+    "managerId": "E010",
+    "status": "active",
+    "accountType": "human",
+    "location": "Mumbai",
+    "groupIds": [
+     "G06",
+     "G07"
+    ],
+    "roleIds": [],
+    "hireDate": "2023-11-26T03:50:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 47,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 38000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E012",
+    "name": "Neha Joshi",
+    "email": "neha.joshi@veridian.example",
+    "title": "Financial Analyst",
+    "departmentId": "FIN",
+    "managerId": "E010",
+    "status": "active",
+    "accountType": "human",
+    "location": "Mumbai",
+    "groupIds": [
+     "G06"
+    ],
+    "roleIds": [],
+    "hireDate": "2025-02-28T04:10:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-29T03:37:00.000Z",
+     "loginCount30d": 33,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 51000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E013",
+    "name": "Sanjay Kulkarni",
+    "email": "sanjay.kulkarni@veridian.example",
+    "title": "HR Director",
+    "departmentId": "HR",
+    "managerId": null,
+    "status": "active",
+    "accountType": "human",
+    "location": "Pune",
+    "groupIds": [
+     "G08",
+     "G09"
+    ],
+    "roleIds": [],
+    "hireDate": "2021-09-17T04:10:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-26T03:58:00.000Z",
+     "loginCount30d": 9,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 900,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E014",
+    "name": "Kavya Reddy",
+    "email": "kavya.reddy@veridian.example",
+    "title": "Payroll Specialist",
+    "departmentId": "HR",
+    "managerId": "E013",
+    "status": "active",
+    "accountType": "human",
+    "location": "Hyderabad",
+    "groupIds": [
+     "G08",
+     "G09"
+    ],
+    "roleIds": [],
+    "hireDate": "2024-07-13T04:00:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 41,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 12500,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E015",
+    "name": "Farhan Qureshi",
+    "email": "farhan.qureshi@veridian.example",
+    "title": "HR Generalist",
+    "departmentId": "HR",
+    "managerId": "E013",
+    "status": "active",
+    "accountType": "human",
+    "location": "Delhi",
+    "groupIds": [
+     "G09"
+    ],
+    "roleIds": [],
+    "hireDate": "2024-10-31T04:10:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-07-29T03:58:00.000Z",
+     "loginCount30d": 0,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 0,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E016",
+    "name": "Lakshmi Pillai",
+    "email": "lakshmi.pillai@veridian.example",
+    "title": "Head of Customer Operations",
+    "departmentId": "OPS",
+    "managerId": null,
+    "status": "active",
+    "accountType": "human",
+    "location": "Chennai",
+    "groupIds": [
+     "G10"
+    ],
+    "roleIds": [],
+    "hireDate": "2022-10-22T03:30:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-28T03:44:00.000Z",
+     "loginCount30d": 14,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 3300,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E017",
+    "name": "Deepak Verma",
+    "email": "deepak.verma@veridian.example",
+    "title": "Support Team Lead",
+    "departmentId": "OPS",
+    "managerId": "E016",
+    "status": "active",
+    "accountType": "human",
+    "location": "Chennai",
+    "groupIds": [
+     "G10"
+    ],
+    "roleIds": [],
+    "hireDate": "2024-03-25T03:50:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 49,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 28000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E018",
+    "name": "Pooja Bhat",
+    "email": "pooja.bhat@veridian.example",
+    "title": "Customer Support Specialist",
+    "departmentId": "OPS",
+    "managerId": "E017",
+    "status": "active",
+    "accountType": "human",
+    "location": "Chennai",
+    "groupIds": [
+     "G10"
+    ],
+    "roleIds": [],
+    "hireDate": "2026-05-04T04:00:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 55,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 19000,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E019",
+    "name": "Suresh Iyengar",
+    "email": "suresh.iyengar@veridian.example",
+    "title": "Data Engineer (former)",
+    "departmentId": "DATA",
+    "managerId": "E007",
+    "status": "terminated",
+    "accountType": "human",
+    "location": "Bengaluru",
+    "groupIds": [
+     "G04",
+     "G05"
+    ],
+    "roleIds": [],
+    "hireDate": "2023-07-09T04:10:00.000Z",
+    "terminationDate": "2026-10-15T11:52:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-10-12T04:13:00.000Z",
+     "loginCount30d": 0,
+     "offHoursSessions30d": 0,
+     "rowsRead30d": 0,
+     "failedLogins30d": 0
+    }
+   },
+   {
+    "id": "E020",
+    "name": "BI Reporting (shared login)",
+    "email": "bi-reporting@veridian.example",
+    "title": "Shared BI service login",
+    "departmentId": "DATA",
+    "managerId": "E007",
+    "status": "active",
+    "accountType": "shared",
+    "location": "Bengaluru",
+    "groupIds": [],
+    "roleIds": [],
+    "ownerId": "E007",
+    "hireDate": "2024-06-13T03:30:00.000Z",
+    "activity": {
+     "lastLoginAt": "2026-11-30T03:30:00.000Z",
+     "loginCount30d": 412,
+     "offHoursSessions30d": 9,
+     "rowsRead30d": 2600000,
+     "failedLogins30d": 0
+    }
+   }
+  ],
+  "groups": [
+   {
+    "id": "G01",
+    "name": "Engineering Team",
+    "description": "All product and platform engineers.",
+    "departmentId": "ENG",
+    "roleIds": [
+     "R01"
+    ],
+    "ownerId": "E002"
+   },
+   {
+    "id": "G02",
+    "name": "Database Administrators",
+    "description": "Production DBA rota.",
+    "departmentId": "ENG",
+    "roleIds": [
+     "R04"
+    ],
+    "ownerId": "E001"
+   },
+   {
+    "id": "G03",
+    "name": "Platform On-Call",
+    "description": "Engineers on the production on-call rota.",
+    "departmentId": "ENG",
+    "roleIds": [
+     "R03"
+    ],
+    "ownerId": "E002"
+   },
+   {
+    "id": "G04",
+    "name": "Data Team",
+    "description": "Analysts and data engineers.",
+    "departmentId": "DATA",
+    "roleIds": [
+     "R08"
+    ],
+    "ownerId": "E007"
+   },
+   {
+    "id": "G05",
+    "name": "Data Engineering",
+    "description": "Pipeline and warehouse engineers.",
+    "departmentId": "DATA",
+    "roleIds": [
+     "R11"
+    ],
+    "ownerId": "E007"
+   },
+   {
+    "id": "G06",
+    "name": "Finance Operations",
+    "description": "Accounting and payment operations staff.",
+    "departmentId": "FIN",
+    "roleIds": [
+     "R05",
+     "R15"
+    ],
+    "ownerId": "E010"
+   },
+   {
+    "id": "G07",
+    "name": "Payment Approvers",
+    "description": "Authorised payment approvers (dual control).",
+    "departmentId": "FIN",
+    "roleIds": [
+     "R06"
+    ],
+    "ownerId": "E010"
+   },
+   {
+    "id": "G08",
+    "name": "HR & Payroll",
+    "description": "Payroll processing team.",
+    "departmentId": "HR",
+    "roleIds": [
+     "R12"
+    ],
+    "ownerId": "E013"
+   },
+   {
+    "id": "G09",
+    "name": "HR Team",
+    "description": "All HR staff.",
+    "departmentId": "HR",
+    "roleIds": [
+     "R13"
+    ],
+    "ownerId": "E013"
+   },
+   {
+    "id": "G10",
+    "name": "Customer Support",
+    "description": "Customer support agents and leads.",
+    "departmentId": "OPS",
+    "roleIds": [
+     "R14"
+    ],
+    "ownerId": "E016"
+   }
+  ],
+  "roles": [
+   {
+    "id": "R01",
+    "name": "Developer",
+    "kind": "business",
+    "description": "Standard application developer access across core banking and the QA sandbox.",
+    "parentRoleIds": [
+     "R02",
+     "R09"
+    ]
+   },
+   {
+    "id": "R02",
+    "name": "core_banking_app_rw",
+    "kind": "database",
+    "description": "Application read/write role on core banking tables.",
+    "parentRoleIds": [
+     "R03"
+    ],
+    "nativeName": "core_banking_app_rw",
+    "databaseId": "DB01"
+   },
+   {
+    "id": "R03",
+    "name": "core_banking_readonly",
+    "kind": "database",
+    "description": "Read-only access to the core banking public schema.",
+    "parentRoleIds": [],
+    "nativeName": "core_banking_readonly",
+    "databaseId": "DB01"
+   },
+   {
+    "id": "R04",
+    "name": "DBA Administrator",
+    "kind": "administrative",
+    "description": "Full administrative control over production relational databases.",
+    "parentRoleIds": []
+   },
+   {
+    "id": "R05",
+    "name": "payments_operator",
+    "kind": "database",
+    "description": "Creates vendor payment requests.",
+    "parentRoleIds": [],
+    "nativeName": "PAY_OPERATOR",
+    "databaseId": "DB02"
+   },
+   {
+    "id": "R06",
+    "name": "payments_approver",
+    "kind": "database",
+    "description": "Approves or rejects vendor payment requests.",
+    "parentRoleIds": [
+     "R07"
+    ],
+    "nativeName": "PAY_APPROVER",
+    "databaseId": "DB02"
+   },
+   {
+    "id": "R07",
+    "name": "payments_viewer",
+    "kind": "database",
+    "description": "Read-only view of the payments schema.",
+    "parentRoleIds": [],
+    "nativeName": "PAY_VIEWER",
+    "databaseId": "DB02"
+   },
+   {
+    "id": "R08",
+    "name": "Data Analyst",
+    "kind": "business",
+    "description": "Analytical read access to curated warehouse marts.",
+    "parentRoleIds": [
+     "R10"
+    ]
+   },
+   {
+    "id": "R09",
+    "name": "qa_sandbox_full",
+    "kind": "database",
+    "description": "Full DML and DDL in the QA sandbox.",
+    "parentRoleIds": [],
+    "nativeName": "qa_full",
+    "databaseId": "DB08"
+   },
+   {
+    "id": "R10",
+    "name": "warehouse_reader",
+    "kind": "database",
+    "description": "Read curated marts in the analytics warehouse.",
+    "parentRoleIds": [],
+    "nativeName": "dwh_reader",
+    "databaseId": "DB06"
+   },
+   {
+    "id": "R11",
+    "name": "warehouse_engineer",
+    "kind": "database",
+    "description": "Builds and maintains warehouse pipelines.",
+    "parentRoleIds": [
+     "R10"
+    ],
+    "nativeName": "dwh_engineer",
+    "databaseId": "DB06"
+   },
+   {
+    "id": "R12",
+    "name": "payroll_admin",
+    "kind": "database",
+    "description": "Maintains salary records and runs payroll.",
+    "parentRoleIds": [
+     "R13"
+    ],
+    "nativeName": "payroll_admin",
+    "databaseId": "DB03"
+   },
+   {
+    "id": "R13",
+    "name": "hr_records_reader",
+    "kind": "database",
+    "description": "Reads employee master records.",
+    "parentRoleIds": [],
+    "nativeName": "hr_reader",
+    "databaseId": "DB03"
+   },
+   {
+    "id": "R14",
+    "name": "crm_support_agent",
+    "kind": "database",
+    "description": "Reads CRM and updates support tickets.",
+    "parentRoleIds": [],
+    "nativeName": "crm_agent",
+    "databaseId": "DB05"
+   },
+   {
+    "id": "R15",
+    "name": "ledger_accountant",
+    "kind": "database",
+    "description": "Posts and maintains general ledger entries.",
+    "parentRoleIds": [],
+    "nativeName": "ledger_accountant",
+    "databaseId": "DB04"
+   }
+  ],
+  "databases": [
+   {
+    "id": "DB01",
+    "name": "core-banking-prod",
+    "engine": "PostgreSQL",
+    "version": "15.4",
+    "environment": "Production",
+    "ownerId": "E002",
+    "criticality": "Critical",
+    "sensitivity": "Restricted",
+    "host": "pg-core-01.prod.veridian.internal:5432",
+    "description": "System of record for customer accounts, balances and transactions.",
+    "departmentId": "ENG",
+    "schemas": [
+     {
+      "name": "public",
+      "description": "Core banking entities",
+      "tables": [
+       {
+        "name": "customers",
+        "description": "Retail and business customer master data",
+        "noun": "customer records",
+        "rowCount": 1284330,
+        "columns": [
+         {
+          "name": "customer_id",
+          "type": "uuid"
+         },
+         {
+          "name": "full_name",
+          "type": "varchar(160)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "email",
+          "type": "varchar(255)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "phone",
+          "type": "varchar(32)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "pan_number",
+          "type": "char(10)",
+          "dataClass": "PII",
+          "description": "Tax identifier"
+         },
+         {
+          "name": "kyc_status",
+          "type": "varchar(20)"
+         },
+         {
+          "name": "created_at",
+          "type": "timestamptz"
+         }
+        ]
+       },
+       {
+        "name": "accounts",
+        "description": "Deposit and loan accounts with live balances",
+        "noun": "bank accounts and balances",
+        "rowCount": 2031118,
+        "columns": [
+         {
+          "name": "account_id",
+          "type": "uuid"
+         },
+         {
+          "name": "customer_id",
+          "type": "uuid"
+         },
+         {
+          "name": "account_number",
+          "type": "varchar(20)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "product_code",
+          "type": "varchar(12)"
+         },
+         {
+          "name": "balance",
+          "type": "numeric(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "status",
+          "type": "varchar(16)"
+         }
+        ]
+       },
+       {
+        "name": "transactions",
+        "description": "Posted debit and credit transactions",
+        "noun": "transaction history",
+        "rowCount": 96442870,
+        "columns": [
+         {
+          "name": "txn_id",
+          "type": "bigint"
+         },
+         {
+          "name": "account_id",
+          "type": "uuid"
+         },
+         {
+          "name": "amount",
+          "type": "numeric(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "currency",
+          "type": "char(3)"
+         },
+         {
+          "name": "counterparty",
+          "type": "varchar(160)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "posted_at",
+          "type": "timestamptz"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "audit",
+      "description": "Tamper-evident application audit log",
+      "tables": [
+       {
+        "name": "audit_log",
+        "description": "Application-level change log",
+        "noun": "audit log entries",
+        "rowCount": 412009221,
+        "columns": [
+         {
+          "name": "event_id",
+          "type": "bigint"
+         },
+         {
+          "name": "actor",
+          "type": "varchar(80)"
+         },
+         {
+          "name": "entity",
+          "type": "varchar(80)"
+         },
+         {
+          "name": "payload",
+          "type": "jsonb"
+         },
+         {
+          "name": "recorded_at",
+          "type": "timestamptz"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB02",
+    "name": "payments-gateway",
+    "engine": "Oracle",
+    "version": "19c (19.21)",
+    "environment": "Production",
+    "ownerId": "E010",
+    "criticality": "Critical",
+    "sensitivity": "Restricted",
+    "host": "ora-pay-01.prod.veridian.internal:1521/PAYPDB",
+    "description": "Outbound vendor payments, approvals and settlement batches.",
+    "departmentId": "FIN",
+    "schemas": [
+     {
+      "name": "PAYMENTS",
+      "description": "Payment lifecycle",
+      "tables": [
+       {
+        "name": "PAYMENT_REQUESTS",
+        "description": "Vendor payment instructions awaiting approval",
+        "noun": "payment requests",
+        "rowCount": 184220,
+        "columns": [
+         {
+          "name": "REQUEST_ID",
+          "type": "NUMBER(12)"
+         },
+         {
+          "name": "VENDOR_ID",
+          "type": "NUMBER(10)"
+         },
+         {
+          "name": "AMOUNT",
+          "type": "NUMBER(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "BENEFICIARY_IBAN",
+          "type": "VARCHAR2(34)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "CREATED_BY",
+          "type": "VARCHAR2(60)"
+         }
+        ]
+       },
+       {
+        "name": "PAYMENT_APPROVALS",
+        "description": "Approval decisions on payment requests",
+        "noun": "payment approval decisions",
+        "rowCount": 181904,
+        "columns": [
+         {
+          "name": "APPROVAL_ID",
+          "type": "NUMBER(12)"
+         },
+         {
+          "name": "REQUEST_ID",
+          "type": "NUMBER(12)"
+         },
+         {
+          "name": "APPROVER",
+          "type": "VARCHAR2(60)"
+         },
+         {
+          "name": "DECISION",
+          "type": "VARCHAR2(10)"
+         },
+         {
+          "name": "DECIDED_AT",
+          "type": "TIMESTAMP"
+         }
+        ]
+       },
+       {
+        "name": "SETTLEMENTS",
+        "description": "Settlement batches sent to the clearing bank",
+        "noun": "settlement batches",
+        "rowCount": 9830,
+        "columns": [
+         {
+          "name": "BATCH_ID",
+          "type": "NUMBER(10)"
+         },
+         {
+          "name": "TOTAL_AMOUNT",
+          "type": "NUMBER(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "STATUS",
+          "type": "VARCHAR2(12)"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "VENDOR",
+      "description": "Vendor master data",
+      "tables": [
+       {
+        "name": "VENDORS",
+        "description": "Approved suppliers and bank details",
+        "noun": "vendor records",
+        "rowCount": 3412,
+        "columns": [
+         {
+          "name": "VENDOR_ID",
+          "type": "NUMBER(10)"
+         },
+         {
+          "name": "LEGAL_NAME",
+          "type": "VARCHAR2(200)"
+         },
+         {
+          "name": "TAX_ID",
+          "type": "VARCHAR2(20)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "BANK_ACCOUNT",
+          "type": "VARCHAR2(34)",
+          "dataClass": "Financial"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB03",
+    "name": "hr-payroll",
+    "engine": "SQL Server",
+    "version": "2022 (16.0)",
+    "environment": "Production",
+    "ownerId": "E013",
+    "criticality": "High",
+    "sensitivity": "Restricted",
+    "host": "mssql-hr-01.prod.veridian.internal:1433",
+    "description": "Employee records, compensation and monthly payroll processing.",
+    "departmentId": "HR",
+    "schemas": [
+     {
+      "name": "dbo",
+      "description": "People records",
+      "tables": [
+       {
+        "name": "employees",
+        "description": "Employee master records",
+        "noun": "employee records",
+        "rowCount": 1842,
+        "columns": [
+         {
+          "name": "employee_id",
+          "type": "int"
+         },
+         {
+          "name": "full_name",
+          "type": "nvarchar(160)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "date_of_birth",
+          "type": "date",
+          "dataClass": "PII"
+         },
+         {
+          "name": "department",
+          "type": "nvarchar(60)"
+         },
+         {
+          "name": "manager_id",
+          "type": "int"
+         }
+        ]
+       },
+       {
+        "name": "salary_records",
+        "description": "Current and historical compensation",
+        "noun": "salary records",
+        "rowCount": 22118,
+        "columns": [
+         {
+          "name": "employee_id",
+          "type": "int"
+         },
+         {
+          "name": "base_salary",
+          "type": "decimal(12,2)",
+          "dataClass": "Compensation"
+         },
+         {
+          "name": "bonus",
+          "type": "decimal(12,2)",
+          "dataClass": "Compensation"
+         },
+         {
+          "name": "effective_from",
+          "type": "date"
+         }
+        ]
+       },
+       {
+        "name": "bank_details",
+        "description": "Employee salary bank accounts",
+        "noun": "employee bank details",
+        "rowCount": 1842,
+        "columns": [
+         {
+          "name": "employee_id",
+          "type": "int"
+         },
+         {
+          "name": "account_number",
+          "type": "nvarchar(20)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "ifsc_code",
+          "type": "nvarchar(11)",
+          "dataClass": "Financial"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "payroll",
+      "description": "Payroll processing",
+      "tables": [
+       {
+        "name": "payroll_runs",
+        "description": "Monthly payroll batches",
+        "noun": "payroll runs",
+        "rowCount": 96,
+        "columns": [
+         {
+          "name": "run_id",
+          "type": "int"
+         },
+         {
+          "name": "period",
+          "type": "char(7)"
+         },
+         {
+          "name": "gross_total",
+          "type": "decimal(14,2)",
+          "dataClass": "Compensation"
+         },
+         {
+          "name": "status",
+          "type": "nvarchar(16)"
+         }
+        ]
+       },
+       {
+        "name": "deductions",
+        "description": "Statutory and voluntary deductions",
+        "noun": "payroll deductions",
+        "rowCount": 41220,
+        "columns": [
+         {
+          "name": "employee_id",
+          "type": "int"
+         },
+         {
+          "name": "deduction_type",
+          "type": "nvarchar(30)"
+         },
+         {
+          "name": "amount",
+          "type": "decimal(12,2)",
+          "dataClass": "Compensation"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB04",
+    "name": "finance-ledger",
+    "engine": "SQL Server",
+    "version": "2019 (15.0)",
+    "environment": "Production",
+    "ownerId": "E010",
+    "criticality": "High",
+    "sensitivity": "Confidential",
+    "host": "mssql-fin-02.prod.veridian.internal:1433",
+    "description": "General ledger, chart of accounts and month-end close reporting.",
+    "departmentId": "FIN",
+    "schemas": [
+     {
+      "name": "ledger",
+      "description": "General ledger",
+      "tables": [
+       {
+        "name": "journal_entries",
+        "description": "Double-entry journal postings",
+        "noun": "journal entries",
+        "rowCount": 5204771,
+        "columns": [
+         {
+          "name": "entry_id",
+          "type": "bigint"
+         },
+         {
+          "name": "account_code",
+          "type": "nvarchar(12)"
+         },
+         {
+          "name": "debit",
+          "type": "decimal(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "credit",
+          "type": "decimal(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "posted_by",
+          "type": "nvarchar(60)"
+         }
+        ]
+       },
+       {
+        "name": "chart_of_accounts",
+        "description": "Ledger account hierarchy",
+        "noun": "ledger account definitions",
+        "rowCount": 1208,
+        "columns": [
+         {
+          "name": "account_code",
+          "type": "nvarchar(12)"
+         },
+         {
+          "name": "account_name",
+          "type": "nvarchar(120)"
+         },
+         {
+          "name": "category",
+          "type": "nvarchar(30)"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "reporting",
+      "description": "Close and management reporting",
+      "tables": [
+       {
+        "name": "monthly_close",
+        "description": "Month-end close summaries",
+        "noun": "month-end close reports",
+        "rowCount": 72,
+        "columns": [
+         {
+          "name": "period",
+          "type": "char(7)"
+         },
+         {
+          "name": "revenue",
+          "type": "decimal(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "opex",
+          "type": "decimal(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "signed_off_by",
+          "type": "nvarchar(60)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB05",
+    "name": "customer-crm",
+    "engine": "MySQL",
+    "version": "8.0.36",
+    "environment": "Production",
+    "ownerId": "E016",
+    "criticality": "High",
+    "sensitivity": "Confidential",
+    "host": "mysql-crm-01.prod.veridian.internal:3306",
+    "description": "Customer contacts, support tickets and interaction history.",
+    "departmentId": "OPS",
+    "schemas": [
+     {
+      "name": "crm",
+      "description": "CRM application schema",
+      "tables": [
+       {
+        "name": "contacts",
+        "description": "Customer contact details",
+        "noun": "customer contact details",
+        "rowCount": 864012,
+        "columns": [
+         {
+          "name": "contact_id",
+          "type": "int unsigned"
+         },
+         {
+          "name": "name",
+          "type": "varchar(160)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "email",
+          "type": "varchar(255)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "phone",
+          "type": "varchar(32)",
+          "dataClass": "PII"
+         },
+         {
+          "name": "segment",
+          "type": "varchar(20)"
+         }
+        ]
+       },
+       {
+        "name": "tickets",
+        "description": "Support tickets",
+        "noun": "support tickets",
+        "rowCount": 1402551,
+        "columns": [
+         {
+          "name": "ticket_id",
+          "type": "int unsigned"
+         },
+         {
+          "name": "contact_id",
+          "type": "int unsigned"
+         },
+         {
+          "name": "subject",
+          "type": "varchar(200)"
+         },
+         {
+          "name": "priority",
+          "type": "enum"
+         },
+         {
+          "name": "status",
+          "type": "enum"
+         }
+        ]
+       },
+       {
+        "name": "interactions",
+        "description": "Calls, chats and emails with customers",
+        "noun": "customer interaction logs",
+        "rowCount": 7220004,
+        "columns": [
+         {
+          "name": "interaction_id",
+          "type": "bigint"
+         },
+         {
+          "name": "contact_id",
+          "type": "int unsigned"
+         },
+         {
+          "name": "channel",
+          "type": "varchar(12)"
+         },
+         {
+          "name": "transcript",
+          "type": "text",
+          "dataClass": "PII"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB06",
+    "name": "analytics-warehouse",
+    "engine": "PostgreSQL",
+    "version": "16.1",
+    "environment": "Analytics",
+    "ownerId": "E007",
+    "criticality": "Medium",
+    "sensitivity": "Confidential",
+    "host": "pg-dwh-01.analytics.veridian.internal:5432",
+    "description": "Dimensional warehouse feeding BI dashboards and finance analytics.",
+    "departmentId": "DATA",
+    "schemas": [
+     {
+      "name": "marts",
+      "description": "Curated reporting marts",
+      "tables": [
+       {
+        "name": "fct_transactions",
+        "description": "Transaction fact table (daily refresh)",
+        "noun": "transaction facts",
+        "rowCount": 96100442,
+        "columns": [
+         {
+          "name": "txn_key",
+          "type": "bigint"
+         },
+         {
+          "name": "customer_key",
+          "type": "bigint"
+         },
+         {
+          "name": "amount",
+          "type": "numeric(18,2)",
+          "dataClass": "Financial"
+         },
+         {
+          "name": "txn_date",
+          "type": "date"
+         }
+        ]
+       },
+       {
+        "name": "dim_customers",
+        "description": "Customer dimension (pseudonymised)",
+        "noun": "customer profiles",
+        "rowCount": 1280004,
+        "columns": [
+         {
+          "name": "customer_key",
+          "type": "bigint"
+         },
+         {
+          "name": "segment",
+          "type": "varchar(20)"
+         },
+         {
+          "name": "region",
+          "type": "varchar(40)"
+         },
+         {
+          "name": "email_hash",
+          "type": "char(64)"
+         }
+        ]
+       },
+       {
+        "name": "revenue_daily",
+        "description": "Daily revenue by product line",
+        "noun": "daily revenue figures",
+        "rowCount": 21900,
+        "columns": [
+         {
+          "name": "day",
+          "type": "date"
+         },
+         {
+          "name": "product_line",
+          "type": "varchar(40)"
+         },
+         {
+          "name": "revenue",
+          "type": "numeric(18,2)",
+          "dataClass": "Financial"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "staging",
+      "description": "Raw ingestion layer",
+      "tables": [
+       {
+        "name": "stg_events",
+        "description": "Raw product events landed from MongoDB",
+        "noun": "raw event records",
+        "rowCount": 310400118,
+        "columns": [
+         {
+          "name": "event_id",
+          "type": "uuid"
+         },
+         {
+          "name": "payload",
+          "type": "jsonb"
+         },
+         {
+          "name": "loaded_at",
+          "type": "timestamptz"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB07",
+    "name": "product-events",
+    "engine": "MongoDB",
+    "version": "7.0.12",
+    "environment": "Production",
+    "ownerId": "E002",
+    "criticality": "Medium",
+    "sensitivity": "Internal",
+    "host": "mongo-events-rs0.prod.veridian.internal:27017",
+    "description": "Clickstream, session telemetry and feature-flag state for the mobile app.",
+    "departmentId": "ENG",
+    "schemas": [
+     {
+      "name": "events",
+      "description": "MongoDB database: events",
+      "tables": [
+       {
+        "name": "clickstream",
+        "description": "User interaction events",
+        "noun": "clickstream events",
+        "rowCount": 820441002,
+        "columns": [
+         {
+          "name": "_id",
+          "type": "ObjectId"
+         },
+         {
+          "name": "userId",
+          "type": "string"
+         },
+         {
+          "name": "event",
+          "type": "string"
+         },
+         {
+          "name": "device.ip",
+          "type": "string",
+          "dataClass": "PII"
+         },
+         {
+          "name": "ts",
+          "type": "date"
+         }
+        ]
+       },
+       {
+        "name": "sessions",
+        "description": "App session documents",
+        "noun": "app sessions",
+        "rowCount": 44120330,
+        "columns": [
+         {
+          "name": "_id",
+          "type": "ObjectId"
+         },
+         {
+          "name": "userId",
+          "type": "string"
+         },
+         {
+          "name": "durationSec",
+          "type": "int"
+         }
+        ]
+       },
+       {
+        "name": "feature_flags",
+        "description": "Feature flag configuration",
+        "noun": "feature flag settings",
+        "rowCount": 214,
+        "columns": [
+         {
+          "name": "_id",
+          "type": "string"
+         },
+         {
+          "name": "enabled",
+          "type": "bool"
+         },
+         {
+          "name": "rollout",
+          "type": "double"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DB08",
+    "name": "qa-sandbox",
+    "engine": "MySQL",
+    "version": "8.0.36",
+    "environment": "Development",
+    "ownerId": "E002",
+    "criticality": "Low",
+    "sensitivity": "Internal",
+    "host": "mysql-qa-01.dev.veridian.internal:3306",
+    "description": "Synthetic test data used by QA and developers.",
+    "departmentId": "ENG",
+    "schemas": [
+     {
+      "name": "app",
+      "description": "Test fixtures",
+      "tables": [
+       {
+        "name": "test_accounts",
+        "description": "Synthetic bank accounts",
+        "noun": "synthetic test accounts",
+        "rowCount": 25000,
+        "columns": [
+         {
+          "name": "id",
+          "type": "int"
+         },
+         {
+          "name": "label",
+          "type": "varchar(60)"
+         },
+         {
+          "name": "balance",
+          "type": "decimal(12,2)"
+         }
+        ]
+       },
+       {
+        "name": "fixtures",
+        "description": "Regression fixtures",
+        "noun": "test fixtures",
+        "rowCount": 1320,
+        "columns": [
+         {
+          "name": "id",
+          "type": "int"
+         },
+         {
+          "name": "suite",
+          "type": "varchar(60)"
+         },
+         {
+          "name": "payload",
+          "type": "json"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "assignments": [
+   {
+    "id": "A01",
+    "principalType": "role",
+    "principalId": "R02",
+    "databaseId": "DB01",
+    "schema": "public",
+    "privileges": [
+     "SELECT",
+     "INSERT",
+     "UPDATE"
+    ],
+    "grantedBy": "E004",
+    "source": "baseline",
+    "usageCount30d": 18420,
+    "grantedAt": "2024-12-30T05:10:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A02",
+    "principalType": "role",
+    "principalId": "R03",
+    "databaseId": "DB01",
+    "schema": "public",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E004",
+    "source": "baseline",
+    "usageCount30d": 6210,
+    "grantedAt": "2024-12-30T05:10:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A03",
+    "principalType": "role",
+    "principalId": "R04",
+    "databaseId": "DB01",
+    "privileges": [
+     "ADMIN"
+    ],
+    "grantedBy": "E001",
+    "source": "baseline",
+    "usageCount30d": 140,
+    "grantedAt": "2024-06-13T04:30:00.000Z",
+    "lastUsedAt": "2026-11-29T08:37:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A04",
+    "principalType": "role",
+    "principalId": "R04",
+    "databaseId": "DB03",
+    "privileges": [
+     "ADMIN"
+    ],
+    "grantedBy": "E001",
+    "source": "baseline",
+    "usageCount30d": 22,
+    "grantedAt": "2024-06-13T04:30:00.000Z",
+    "lastUsedAt": "2026-11-24T09:12:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A05",
+    "principalType": "role",
+    "principalId": "R04",
+    "databaseId": "DB04",
+    "privileges": [
+     "ADMIN"
+    ],
+    "grantedBy": "E001",
+    "source": "baseline",
+    "usageCount30d": 31,
+    "grantedAt": "2024-06-13T04:30:00.000Z",
+    "lastUsedAt": "2026-11-27T08:51:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A06",
+    "principalType": "role",
+    "principalId": "R04",
+    "databaseId": "DB06",
+    "privileges": [
+     "ADMIN"
+    ],
+    "grantedBy": "E001",
+    "source": "baseline",
+    "usageCount30d": 57,
+    "grantedAt": "2025-04-09T04:30:00.000Z",
+    "lastUsedAt": "2026-11-28T08:44:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A07",
+    "principalType": "role",
+    "principalId": "R05",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "table": "PAYMENT_REQUESTS",
+    "privileges": [
+     "SELECT",
+     "INSERT"
+    ],
+    "grantedBy": "E010",
+    "source": "baseline",
+    "usageCount30d": 2140,
+    "grantedAt": "2024-09-21T04:50:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A08",
+    "principalType": "role",
+    "principalId": "R05",
+    "databaseId": "DB02",
+    "schema": "VENDOR",
+    "table": "VENDORS",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E010",
+    "source": "baseline",
+    "usageCount30d": 910,
+    "grantedAt": "2024-09-21T04:50:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A09",
+    "principalType": "role",
+    "principalId": "R06",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "table": "PAYMENT_APPROVALS",
+    "privileges": [
+     "SELECT",
+     "UPDATE"
+    ],
+    "grantedBy": "E010",
+    "source": "baseline",
+    "usageCount30d": 430,
+    "grantedAt": "2024-09-21T04:50:00.000Z",
+    "lastUsedAt": "2026-11-29T08:37:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A10",
+    "principalType": "role",
+    "principalId": "R07",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E010",
+    "source": "baseline",
+    "usageCount30d": 3020,
+    "grantedAt": "2024-09-21T04:50:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A11",
+    "principalType": "role",
+    "principalId": "R09",
+    "databaseId": "DB08",
+    "schema": "app",
+    "privileges": [
+     "SELECT",
+     "INSERT",
+     "UPDATE",
+     "DELETE",
+     "CREATE",
+     "ALTER"
+    ],
+    "grantedBy": "E002",
+    "source": "baseline",
+    "usageCount30d": 9800,
+    "grantedAt": "2025-07-18T04:50:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A12",
+    "principalType": "role",
+    "principalId": "R10",
+    "databaseId": "DB06",
+    "schema": "marts",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E007",
+    "source": "baseline",
+    "usageCount30d": 22100,
+    "grantedAt": "2025-04-09T04:30:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A13",
+    "principalType": "role",
+    "principalId": "R11",
+    "databaseId": "DB06",
+    "schema": "staging",
+    "privileges": [
+     "SELECT",
+     "INSERT",
+     "UPDATE",
+     "DELETE",
+     "CREATE"
+    ],
+    "grantedBy": "E007",
+    "source": "baseline",
+    "usageCount30d": 41000,
+    "grantedAt": "2025-04-09T04:30:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A14",
+    "principalType": "role",
+    "principalId": "R11",
+    "databaseId": "DB06",
+    "schema": "marts",
+    "privileges": [
+     "INSERT",
+     "UPDATE",
+     "DELETE",
+     "CREATE"
+    ],
+    "grantedBy": "E007",
+    "source": "baseline",
+    "usageCount30d": 3300,
+    "grantedAt": "2025-04-09T04:30:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A15",
+    "principalType": "role",
+    "principalId": "R11",
+    "databaseId": "DB07",
+    "schema": "events",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E002",
+    "source": "baseline",
+    "usageCount30d": 12000,
+    "grantedAt": "2025-09-06T05:00:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A16",
+    "principalType": "role",
+    "principalId": "R12",
+    "databaseId": "DB03",
+    "schema": "dbo",
+    "table": "salary_records",
+    "privileges": [
+     "SELECT",
+     "INSERT",
+     "UPDATE"
+    ],
+    "grantedBy": "E013",
+    "source": "baseline",
+    "usageCount30d": 610,
+    "grantedAt": "2024-07-13T05:00:00.000Z",
+    "lastUsedAt": "2026-11-28T08:44:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A17",
+    "principalType": "role",
+    "principalId": "R12",
+    "databaseId": "DB03",
+    "schema": "payroll",
+    "privileges": [
+     "SELECT",
+     "INSERT",
+     "UPDATE"
+    ],
+    "grantedBy": "E013",
+    "source": "baseline",
+    "usageCount30d": 480,
+    "grantedAt": "2024-07-13T05:00:00.000Z",
+    "lastUsedAt": "2026-11-28T08:44:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A18",
+    "principalType": "role",
+    "principalId": "R13",
+    "databaseId": "DB03",
+    "schema": "dbo",
+    "table": "employees",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E013",
+    "source": "baseline",
+    "usageCount30d": 1350,
+    "grantedAt": "2024-07-13T05:00:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A19",
+    "principalType": "role",
+    "principalId": "R14",
+    "databaseId": "DB05",
+    "schema": "crm",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E016",
+    "source": "baseline",
+    "usageCount30d": 31400,
+    "grantedAt": "2024-06-13T04:30:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A20",
+    "principalType": "role",
+    "principalId": "R14",
+    "databaseId": "DB05",
+    "schema": "crm",
+    "table": "tickets",
+    "privileges": [
+     "INSERT",
+     "UPDATE"
+    ],
+    "grantedBy": "E016",
+    "source": "baseline",
+    "usageCount30d": 12800,
+    "grantedAt": "2024-06-13T04:30:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A21",
+    "principalType": "role",
+    "principalId": "R15",
+    "databaseId": "DB04",
+    "schema": "ledger",
+    "privileges": [
+     "SELECT",
+     "INSERT",
+     "UPDATE"
+    ],
+    "grantedBy": "E010",
+    "source": "baseline",
+    "usageCount30d": 5600,
+    "grantedAt": "2024-04-24T05:20:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A22",
+    "principalType": "role",
+    "principalId": "R01",
+    "databaseId": "DB07",
+    "schema": "events",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E002",
+    "source": "baseline",
+    "usageCount30d": 2200,
+    "grantedAt": "2025-09-06T05:00:00.000Z",
+    "lastUsedAt": "2026-11-29T08:37:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A23",
+    "principalType": "group",
+    "principalId": "G04",
+    "databaseId": "DB01",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E004",
+    "source": "manual",
+    "usageCount30d": 4100,
+    "note": "Granted during 2025 data-migration project; never narrowed.",
+    "grantedAt": "2025-10-16T05:20:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A24",
+    "principalType": "group",
+    "principalId": "G03",
+    "databaseId": "DB05",
+    "schema": "crm",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E016",
+    "source": "manual",
+    "usageCount30d": 88,
+    "note": "On-call engineers investigate CRM incidents.",
+    "grantedAt": "2026-02-03T04:30:00.000Z",
+    "lastUsedAt": "2026-11-26T08:58:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A25",
+    "principalType": "employee",
+    "principalId": "E003",
+    "databaseId": "DB01",
+    "schema": "public",
+    "table": "customers",
+    "privileges": [
+     "DELETE"
+    ],
+    "grantedBy": "E004",
+    "source": "migration",
+    "usageCount30d": 0,
+    "note": "GDPR erasure backlog clean-up (completed).",
+    "grantedAt": "2026-07-13T04:50:00.000Z",
+    "lastUsedAt": "2026-09-16T09:15:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A26",
+    "principalType": "employee",
+    "principalId": "E005",
+    "databaseId": "DB01",
+    "privileges": [
+     "CREATE",
+     "ALTER"
+    ],
+    "grantedBy": "E004",
+    "source": "manual",
+    "usageCount30d": 3,
+    "note": "Granted to unblock release 4.2 migrations.",
+    "grantedAt": "2026-05-04T05:00:00.000Z",
+    "lastUsedAt": "2026-11-21T08:33:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A27",
+    "principalType": "employee",
+    "principalId": "E009",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E010",
+    "source": "request",
+    "requestId": "REQ-1005",
+    "usageCount30d": 37,
+    "grantedAt": "2026-11-28T04:44:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": true,
+    "expiresAt": "2026-12-01T11:14:01.036Z",
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A28",
+    "principalType": "employee",
+    "principalId": "E008",
+    "databaseId": "DB03",
+    "schema": "dbo",
+    "table": "salary_records",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E013",
+    "source": "request",
+    "requestId": "REQ-1006",
+    "usageCount30d": 64,
+    "grantedAt": "2026-10-11T05:20:00.000Z",
+    "lastUsedAt": "2026-11-29T08:37:00.000Z",
+    "isTemporary": true,
+    "expiresAt": "2026-12-10T15:14:01.036Z",
+    "status": "active",
+    "extensions": [
+     {
+      "id": "EXT-1",
+      "requestedHours": 360,
+      "reason": "Study scope enlarged to include bonus history.",
+      "requestedAt": "2026-10-30T05:07:00.000Z",
+      "status": "Approved",
+      "decidedBy": "E013",
+      "decidedAt": "2026-10-31T05:00:00.000Z"
+     },
+     {
+      "id": "EXT-2",
+      "requestedHours": 360,
+      "reason": "Board presentation moved by two weeks.",
+      "requestedAt": "2026-11-14T05:22:00.000Z",
+      "status": "Approved",
+      "decidedBy": "E013",
+      "decidedAt": "2026-11-15T05:15:00.000Z"
+     }
+    ]
+   },
+   {
+    "id": "A29",
+    "principalType": "employee",
+    "principalId": "E020",
+    "databaseId": "DB06",
+    "privileges": [
+     "SELECT"
+    ],
+    "grantedBy": "E007",
+    "source": "manual",
+    "usageCount30d": 12400,
+    "note": "Used by Tableau scheduled extracts.",
+    "grantedAt": "2024-07-03T05:10:00.000Z",
+    "lastUsedAt": "2026-11-30T08:30:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A30",
+    "principalType": "employee",
+    "principalId": "E012",
+    "databaseId": "DB06",
+    "schema": "marts",
+    "privileges": [
+     "SELECT",
+     "UPDATE"
+    ],
+    "grantedBy": "E007",
+    "source": "request",
+    "requestId": "REQ-1007",
+    "usageCount30d": 0,
+    "note": "Granted while Neha worked in Data & Analytics.",
+    "grantedAt": "2026-01-14T04:50:00.000Z",
+    "lastUsedAt": "2026-10-23T08:56:00.000Z",
+    "isTemporary": false,
+    "status": "active",
+    "extensions": []
+   },
+   {
+    "id": "A31",
+    "principalType": "employee",
+    "principalId": "E004",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "privileges": [
+     "SELECT",
+     "UPDATE"
+    ],
+    "grantedBy": "E004",
+    "source": "emergency",
+    "emergencyId": "EMG-001",
+    "usageCount30d": 12,
+    "grantedAt": "2026-11-27T04:51:00.000Z",
+    "lastUsedAt": "2026-11-27T08:51:00.000Z",
+    "isTemporary": true,
+    "expiresAt": "2026-11-27T19:14:01.036Z",
+    "status": "expired",
+    "extensions": []
+   }
+  ],
+  "requests": [
+   {
+    "id": "REQ-1001",
+    "requesterId": "E006",
+    "databaseId": "DB01",
+    "schema": "public",
+    "table": "accounts",
+    "privileges": [
+     "SELECT"
+    ],
+    "durationHours": 72,
+    "justification": "Reproduce defect PRV-2291 (incorrect overdraft flag) against production account states. Read-only, will be used with masked exports only.",
+    "ticketRef": "PRV-2291",
+    "status": "Pending",
+    "createdAt": "2026-11-30T05:30:00.000Z"
+   },
+   {
+    "id": "REQ-1002",
+    "requesterId": "E012",
+    "databaseId": "DB04",
+    "schema": "reporting",
+    "privileges": [
+     "SELECT"
+    ],
+    "durationHours": null,
+    "justification": "Prepare monthly management accounts and variance analysis for the Finance Director.",
+    "ticketRef": "FIN-884",
+    "status": "Pending",
+    "createdAt": "2026-11-29T05:37:00.000Z"
+   },
+   {
+    "id": "REQ-1003",
+    "requesterId": "E017",
+    "databaseId": "DB05",
+    "schema": "crm",
+    "table": "interactions",
+    "privileges": [
+     "UPDATE"
+    ],
+    "durationHours": 168,
+    "justification": "Correct mis-tagged channel values on interaction logs after the October telephony migration.",
+    "ticketRef": "OPS-1172",
+    "status": "Pending",
+    "createdAt": "2026-11-29T05:37:00.000Z"
+   },
+   {
+    "id": "REQ-1004",
+    "requesterId": "E008",
+    "databaseId": "DB01",
+    "schema": "public",
+    "table": "transactions",
+    "privileges": [
+     "SELECT"
+    ],
+    "durationHours": 48,
+    "justification": "Reconcile warehouse transaction facts against the system of record for the Q3 audit.",
+    "ticketRef": "DATA-610",
+    "status": "Pending",
+    "createdAt": "2026-11-30T05:30:00.000Z"
+   },
+   {
+    "id": "REQ-1005",
+    "requesterId": "E009",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "privileges": [
+     "SELECT"
+    ],
+    "durationHours": 66,
+    "justification": "Build the settlement-latency pipeline; need to profile PAYMENTS tables for three days.",
+    "ticketRef": "DATA-633",
+    "status": "Approved",
+    "decidedBy": "E010",
+    "comment": "Approved for the pipeline build only. Read-only.",
+    "assignmentId": "A27",
+    "createdAt": "2026-11-27T05:51:00.000Z",
+    "decidedAt": "2026-11-28T09:44:00.000Z"
+   },
+   {
+    "id": "REQ-1006",
+    "requesterId": "E008",
+    "databaseId": "DB03",
+    "schema": "dbo",
+    "table": "salary_records",
+    "privileges": [
+     "SELECT"
+    ],
+    "durationHours": 720,
+    "justification": "Compensation benchmarking study requested by the HR Director.",
+    "ticketRef": "HR-212",
+    "status": "Approved",
+    "decidedBy": "E013",
+    "comment": "Approved for 30 days for the benchmarking study.",
+    "assignmentId": "A28",
+    "createdAt": "2026-10-10T06:27:00.000Z",
+    "decidedAt": "2026-10-11T10:20:00.000Z"
+   },
+   {
+    "id": "REQ-1007",
+    "requesterId": "E012",
+    "databaseId": "DB06",
+    "schema": "marts",
+    "privileges": [
+     "SELECT",
+     "UPDATE"
+    ],
+    "durationHours": null,
+    "justification": "Maintain revenue mart corrections as part of the Data & Analytics team.",
+    "status": "Approved",
+    "decidedBy": "E007",
+    "comment": "Approved.",
+    "assignmentId": "A30",
+    "createdAt": "2026-01-13T05:57:00.000Z",
+    "decidedAt": "2026-01-14T09:50:00.000Z"
+   },
+   {
+    "id": "REQ-1008",
+    "requesterId": "E018",
+    "databaseId": "DB03",
+    "schema": "dbo",
+    "table": "bank_details",
+    "privileges": [
+     "SELECT"
+    ],
+    "durationHours": 24,
+    "justification": "Customer asked to confirm their salary account is linked correctly.",
+    "status": "Rejected",
+    "decidedBy": "E013",
+    "comment": "Rejected: support staff must never read employee bank details. Customer bank links live in core banking, not HR payroll.",
+    "createdAt": "2026-11-18T05:54:00.000Z",
+    "decidedAt": "2026-11-19T09:47:00.000Z"
+   },
+   {
+    "id": "REQ-1009",
+    "requesterId": "E005",
+    "databaseId": "DB02",
+    "privileges": [
+     "ADMIN"
+    ],
+    "durationHours": 24,
+    "justification": "Patch Oracle listener configuration.",
+    "status": "Expired",
+    "comment": "Expired after 7 days without an approver decision.",
+    "createdAt": "2026-11-10T05:50:00.000Z",
+    "decidedAt": "2026-11-17T10:01:00.000Z"
+   },
+   {
+    "id": "REQ-1010",
+    "requesterId": "E003",
+    "databaseId": "DB06",
+    "schema": "staging",
+    "privileges": [
+     "CREATE"
+    ],
+    "durationHours": 48,
+    "justification": "Create a scratch table for a backfill.",
+    "status": "Cancelled",
+    "comment": "Cancelled by requester — backfill moved to the QA sandbox.",
+    "createdAt": "2026-11-22T06:26:00.000Z",
+    "decidedAt": "2026-11-23T10:19:00.000Z"
+   }
+  ],
+  "findings": [
+   {
+    "key": "excessive_privilege:E005",
+    "type": "excessive_privilege",
+    "severity": "High",
+    "title": "Arjun Mehta (DevOps Engineer) holds schema-change privileges in production",
+    "employeeId": "E005",
+    "assignmentIds": [
+     "A26"
+    ],
+    "resource": "core-banking-prod (entire database)",
+    "description": "Production DDL / administrative privileges outside the DBA function.",
+    "evidence": [
+     "CREATE, ALTER on core-banking-prod (entire database) via Direct grant"
+    ],
+    "explanation": "Only database administrators should be able to change production schema. Developers and DevOps engineers should ship schema changes through reviewed migrations run by the deployment pipeline.",
+    "remediation": "Revoke the production DDL grant; request time-bound access via Temporary Access when a change window requires it.",
+    "id": "RSK-001",
+    "status": "Open",
+    "detectedAt": "2026-11-29T01:37:00.000Z",
+    "updatedAt": "2026-11-29T01:37:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "unusual_access:E009",
+    "type": "unusual_access",
+    "severity": "High",
+    "title": "Unusual data access volume and timing for Rohan Gupta",
+    "employeeId": "E009",
+    "assignmentIds": [],
+    "resource": "payments-gateway, core-banking-prod, analytics-warehouse and product-events",
+    "description": "19 off-hours sessions and 4.2M rows read in 30 days, well above the peer baseline.",
+    "evidence": [
+     "Off-hours sessions (22:00–06:00): 19 (threshold 12)",
+     "Rows read: 4.2M (threshold 2M)",
+     "Failed logins: 3",
+     "Peer median rows read (department): 350K"
+    ],
+    "explanation": "Large off-hours reads can indicate bulk data exfiltration or a compromised credential. It may also be legitimate pipeline work, which is why this finding requires investigation rather than automatic revocation.",
+    "remediation": "Confirm the activity with the employee’s manager; if legitimate, acknowledge; otherwise suspend the account.",
+    "id": "RSK-002",
+    "status": "Open",
+    "detectedAt": "2026-11-28T01:44:00.000Z",
+    "updatedAt": "2026-11-28T01:44:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "conflicting_permissions:E011:SOD-PAY-01",
+    "type": "conflicting_permissions",
+    "severity": "High",
+    "title": "Amit Patel can both create payment requests and approve payment requests",
+    "employeeId": "E011",
+    "databaseId": "DB02",
+    "assignmentIds": [
+     "A07",
+     "A09"
+    ],
+    "resource": "payments-gateway",
+    "description": "Violates segregation-of-duties rule SOD-PAY-01: “Create and approve vendor payments”.",
+    "evidence": [
+     "Can create payment requests via Finance Operations → payments_operator",
+     "Can approve payment requests via Payment Approvers → payments_approver"
+    ],
+    "explanation": "When one person can both initiate and approve a financial transaction, a fraudulent payment can be completed without any second pair of eyes.",
+    "remediation": "Remove one side of the conflict — typically the membership that grants “approve payment requests”.",
+    "id": "RSK-003",
+    "status": "Open",
+    "detectedAt": "2026-11-27T01:51:00.000Z",
+    "updatedAt": "2026-11-27T01:51:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "dormant_account:E015",
+    "type": "dormant_account",
+    "severity": "High",
+    "title": "Farhan Qureshi has not signed in for 124 days",
+    "employeeId": "E015",
+    "assignmentIds": [
+     "A18"
+    ],
+    "resource": "hr-payroll",
+    "description": "Active account with 1 effective permissions and no sign-in activity for 124 days.",
+    "evidence": [
+     "Last login: 29 Jul 2026",
+     "Logins in last 30 days: 0",
+     "Threshold: 90 days of inactivity"
+    ],
+    "explanation": "Dormant accounts keep standing access without any business use. If the credential is compromised the misuse is unlikely to be noticed by the owner.",
+    "remediation": "Suspend the account until the manager confirms it is still required.",
+    "id": "RSK-004",
+    "status": "Open",
+    "detectedAt": "2026-11-26T01:58:00.000Z",
+    "updatedAt": "2026-11-26T01:58:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "former_employee:E019",
+    "type": "former_employee",
+    "severity": "Critical",
+    "title": "Suresh Iyengar left the company but still has database access",
+    "employeeId": "E019",
+    "assignmentIds": [
+     "A23",
+     "A12",
+     "A13",
+     "A14",
+     "A15"
+    ],
+    "resource": "core-banking-prod, analytics-warehouse and product-events",
+    "description": "Employee was deactivated on 15 Oct 2026 but 6 effective permissions remain active.",
+    "evidence": [
+     "HR status: terminated (15 Oct 2026)",
+     "Still a member of: Data Team and Data Engineering",
+     "6 effective permissions across 3 databases",
+     "Last login: 12 Oct 2026"
+    ],
+    "explanation": "Leaver de-provisioning removed the HR record but group memberships were not removed, so inherited access survived. Orphaned access is a common route for data theft and is a direct audit finding under ISO 27001 A.5.18 and SOC 2 CC6.2.",
+    "remediation": "Run the Leaver workflow: remove all group and role memberships and revoke every direct grant.",
+    "id": "RSK-005",
+    "status": "Open",
+    "detectedAt": "2026-11-25T02:05:00.000Z",
+    "updatedAt": "2026-11-25T02:05:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "shared_credentials:E020",
+    "type": "shared_credentials",
+    "severity": "High",
+    "title": "Shared login \"BI Reporting (shared login)\" is used by multiple people",
+    "employeeId": "E020",
+    "assignmentIds": [
+     "A29"
+    ],
+    "resource": "analytics-warehouse",
+    "description": "A single credential with 412 logins in 30 days cannot be attributed to an individual.",
+    "evidence": [
+     "Account type: shared",
+     "412 logins in 30 days",
+     "2.6M rows read in 30 days",
+     "Accountable owner: Karthik Rao"
+    ],
+    "explanation": "Shared credentials break individual accountability: audit logs cannot tell which person ran a query, and the password cannot be revoked for one leaver without disrupting everyone.",
+    "remediation": "Rotate the credential and convert it to an owned service account with individual named access for humans.",
+    "id": "RSK-006",
+    "status": "Open",
+    "detectedAt": "2026-11-24T02:12:00.000Z",
+    "updatedAt": "2026-11-24T02:12:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "unused_permission:A25",
+    "type": "unused_permission",
+    "severity": "High",
+    "title": "DELETE on core-banking-prod › public.customers unused for 75 days",
+    "employeeId": "E003",
+    "databaseId": "DB01",
+    "assignmentIds": [
+     "A25"
+    ],
+    "resource": "core-banking-prod › public.customers",
+    "description": "Direct grant to Rahul Sharma has not been exercised for 75 days.",
+    "evidence": [
+     "Granted 13 Jul 2026 (migration)",
+     "Last used: 16 Sep 2026",
+     "Uses in last 30 days: 0",
+     "Grant note: GDPR erasure backlog clean-up (completed)."
+    ],
+    "explanation": "Permissions that are never used provide no business value but still expand the attack surface. Least privilege requires removing them.",
+    "remediation": "Revoke the unused grant. If it is needed again, request it as temporary access.",
+    "id": "RSK-007",
+    "status": "Open",
+    "detectedAt": "2026-11-29T01:37:00.000Z",
+    "updatedAt": "2026-11-29T01:37:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "long_running_temporary:A28",
+    "type": "long_running_temporary",
+    "severity": "High",
+    "title": "Temporary access for Divya Menon has run for 60 days",
+    "employeeId": "E008",
+    "databaseId": "DB03",
+    "assignmentIds": [
+     "A28"
+    ],
+    "resource": "hr-payroll › dbo.salary_records",
+    "description": "\"Temporary\" grant spanning 60 days with 2 approved extensions.",
+    "evidence": [
+     "Granted: 11 Oct 2026",
+     "Expires: 10 Dec 2026",
+     "Approved extensions: 2",
+     "Policy maximum: 30 days"
+    ],
+    "explanation": "Repeatedly extended temporary access has become standing access without going through the permanent-access approval and review controls.",
+    "remediation": "Revoke the temporary grant, or ask the data owner to approve a permanent, reviewed grant instead.",
+    "id": "RSK-008",
+    "status": "Open",
+    "detectedAt": "2026-11-28T01:44:00.000Z",
+    "updatedAt": "2026-11-28T01:44:00.000Z",
+    "notes": []
+   },
+   {
+    "key": "sensitive_exposure:A23",
+    "type": "sensitive_exposure",
+    "severity": "Critical",
+    "title": "core-banking-prod (Restricted) is fully readable by the Data Team group",
+    "databaseId": "DB01",
+    "groupId": "G04",
+    "assignmentIds": [
+     "A23"
+    ],
+    "resource": "core-banking-prod (entire database)",
+    "description": "Database-wide SELECT granted to a group of 4, 4 of whom sit outside the owning department.",
+    "evidence": [
+     "Grant scope: entire database (4 tables, including 3 with classified columns)",
+     "Data sensitivity: Restricted",
+     "Group members: Karthik Rao, Divya Menon, Rohan Gupta and Suresh Iyengar (terminated)",
+     "Owner department: Engineering"
+    ],
+    "explanation": "Broad, database-wide grants on restricted systems expose PII and financial data to everyone in the group, including future joiners, instead of only the tables they need.",
+    "remediation": "Narrow the grant to the specific tables required (e.g. public.transactions) or replace it with a curated warehouse view.",
+    "id": "RSK-009",
+    "status": "Open",
+    "detectedAt": "2026-11-27T01:51:00.000Z",
+    "updatedAt": "2026-11-27T01:51:00.000Z",
+    "notes": []
+   }
+  ],
+  "campaigns": [
+   {
+    "id": "CMP-001",
+    "name": "Q4 2026 Production Access Certification — Engineering",
+    "description": "Quarterly certification of engineering access to production databases (SOC 2 CC6.3).",
+    "reviewerId": "E002",
+    "createdAt": "2026-11-24T04:12:00.000Z",
+    "deadline": "2026-12-09T15:14:01.036Z",
+    "status": "Active",
+    "items": [
+     {
+      "id": "CMP-001-1",
+      "employeeId": "E003",
+      "databaseId": "DB01",
+      "schema": "public",
+      "table": "customers",
+      "privileges": [
+       "DELETE"
+      ],
+      "assignmentId": "A25",
+      "origin": "direct",
+      "viaLabel": "Direct grant",
+      "decision": "keep",
+      "decidedAt": "2026-11-28T08:44:00.000Z",
+      "decidedBy": "E002",
+      "comment": "Required for daily development work."
+     },
+     {
+      "id": "CMP-001-2",
+      "employeeId": "E003",
+      "databaseId": "DB07",
+      "schema": "events",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A22",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer",
+      "decision": "keep",
+      "decidedAt": "2026-11-28T08:44:00.000Z",
+      "decidedBy": "E002",
+      "comment": "Required for daily development work."
+     },
+     {
+      "id": "CMP-001-3",
+      "employeeId": "E003",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A01",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer → core_banking_app_rw",
+      "decision": "keep",
+      "decidedAt": "2026-11-28T08:44:00.000Z",
+      "decidedBy": "E002",
+      "comment": "Required for daily development work."
+     },
+     {
+      "id": "CMP-001-4",
+      "employeeId": "E003",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A02",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer → core_banking_app_rw → core_banking_readonly"
+     },
+     {
+      "id": "CMP-001-5",
+      "employeeId": "E003",
+      "databaseId": "DB05",
+      "schema": "crm",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A24",
+      "origin": "group",
+      "viaId": "G03",
+      "viaLabel": "Platform On-Call"
+     },
+     {
+      "id": "CMP-001-6",
+      "employeeId": "E003",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A02",
+      "origin": "group",
+      "viaId": "G03",
+      "viaLabel": "Platform On-Call → core_banking_readonly"
+     },
+     {
+      "id": "CMP-001-7",
+      "employeeId": "E005",
+      "databaseId": "DB01",
+      "privileges": [
+       "CREATE",
+       "ALTER"
+      ],
+      "assignmentId": "A26",
+      "origin": "direct",
+      "viaLabel": "Direct grant"
+     },
+     {
+      "id": "CMP-001-8",
+      "employeeId": "E005",
+      "databaseId": "DB07",
+      "schema": "events",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A22",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer"
+     },
+     {
+      "id": "CMP-001-9",
+      "employeeId": "E005",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A01",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer → core_banking_app_rw"
+     },
+     {
+      "id": "CMP-001-10",
+      "employeeId": "E005",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A02",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer → core_banking_app_rw → core_banking_readonly"
+     },
+     {
+      "id": "CMP-001-11",
+      "employeeId": "E005",
+      "databaseId": "DB05",
+      "schema": "crm",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A24",
+      "origin": "group",
+      "viaId": "G03",
+      "viaLabel": "Platform On-Call"
+     },
+     {
+      "id": "CMP-001-12",
+      "employeeId": "E005",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A02",
+      "origin": "group",
+      "viaId": "G03",
+      "viaLabel": "Platform On-Call → core_banking_readonly"
+     },
+     {
+      "id": "CMP-001-13",
+      "employeeId": "E006",
+      "databaseId": "DB07",
+      "schema": "events",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A22",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer"
+     },
+     {
+      "id": "CMP-001-14",
+      "employeeId": "E006",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A01",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer → core_banking_app_rw"
+     },
+     {
+      "id": "CMP-001-15",
+      "employeeId": "E006",
+      "databaseId": "DB01",
+      "schema": "public",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A02",
+      "origin": "group",
+      "viaId": "G01",
+      "viaLabel": "Engineering Team → Developer → core_banking_app_rw → core_banking_readonly"
+     }
+    ]
+   },
+   {
+    "id": "CMP-002",
+    "name": "Restricted Data Review — HR & Payroll",
+    "description": "Semi-annual review of who can read compensation and employee bank data.",
+    "reviewerId": "E013",
+    "createdAt": "2026-11-28T03:44:00.000Z",
+    "deadline": "2026-12-04T15:14:01.036Z",
+    "status": "Active",
+    "items": [
+     {
+      "id": "CMP-002-1",
+      "employeeId": "E008",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "salary_records",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A28",
+      "origin": "direct",
+      "viaLabel": "Direct grant",
+      "decision": "keep",
+      "decidedAt": "2026-11-29T08:37:00.000Z",
+      "decidedBy": "E013",
+      "comment": "Core payroll duties."
+     },
+     {
+      "id": "CMP-002-2",
+      "employeeId": "E013",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "salary_records",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A16",
+      "origin": "group",
+      "viaId": "G08",
+      "viaLabel": "HR & Payroll → payroll_admin",
+      "decision": "keep",
+      "decidedAt": "2026-11-29T08:37:00.000Z",
+      "decidedBy": "E013",
+      "comment": "Core payroll duties."
+     },
+     {
+      "id": "CMP-002-3",
+      "employeeId": "E013",
+      "databaseId": "DB03",
+      "schema": "payroll",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A17",
+      "origin": "group",
+      "viaId": "G08",
+      "viaLabel": "HR & Payroll → payroll_admin"
+     },
+     {
+      "id": "CMP-002-4",
+      "employeeId": "E013",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "employees",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A18",
+      "origin": "group",
+      "viaId": "G08",
+      "viaLabel": "HR & Payroll → payroll_admin → hr_records_reader"
+     },
+     {
+      "id": "CMP-002-5",
+      "employeeId": "E013",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "employees",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A18",
+      "origin": "group",
+      "viaId": "G09",
+      "viaLabel": "HR Team → hr_records_reader"
+     },
+     {
+      "id": "CMP-002-6",
+      "employeeId": "E014",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "salary_records",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A16",
+      "origin": "group",
+      "viaId": "G08",
+      "viaLabel": "HR & Payroll → payroll_admin"
+     },
+     {
+      "id": "CMP-002-7",
+      "employeeId": "E014",
+      "databaseId": "DB03",
+      "schema": "payroll",
+      "privileges": [
+       "SELECT",
+       "INSERT",
+       "UPDATE"
+      ],
+      "assignmentId": "A17",
+      "origin": "group",
+      "viaId": "G08",
+      "viaLabel": "HR & Payroll → payroll_admin"
+     },
+     {
+      "id": "CMP-002-8",
+      "employeeId": "E014",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "employees",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A18",
+      "origin": "group",
+      "viaId": "G08",
+      "viaLabel": "HR & Payroll → payroll_admin → hr_records_reader"
+     },
+     {
+      "id": "CMP-002-9",
+      "employeeId": "E014",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "employees",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A18",
+      "origin": "group",
+      "viaId": "G09",
+      "viaLabel": "HR Team → hr_records_reader"
+     },
+     {
+      "id": "CMP-002-10",
+      "employeeId": "E015",
+      "databaseId": "DB03",
+      "schema": "dbo",
+      "table": "employees",
+      "privileges": [
+       "SELECT"
+      ],
+      "assignmentId": "A18",
+      "origin": "group",
+      "viaId": "G09",
+      "viaLabel": "HR Team → hr_records_reader"
+     }
+    ]
+   }
+  ],
+  "emergencies": [
+   {
+    "id": "EMG-001",
+    "requesterId": "E004",
+    "databaseId": "DB02",
+    "schema": "PAYMENTS",
+    "privileges": [
+     "SELECT",
+     "UPDATE"
+    ],
+    "reason": "Settlement batch 9812 stuck in PROCESSING; clearing cut-off at 06:00. Needed to reset batch status.",
+    "incidentRef": "INC-4471",
+    "durationHours": 4,
+    "activatedAt": "2026-11-26T20:51:00.000Z",
+    "expiresAt": "2026-11-27T00:51:00.000Z",
+    "status": "Expired",
+    "assignmentId": "A31",
+    "actions": [
+     {
+      "at": "2026-11-26T20:51:00.000Z",
+      "text": "Break-glass activated without prior approval."
+     },
+     {
+      "at": "2026-11-26T21:15:00.000Z",
+      "text": "UPDATE PAYMENTS.SETTLEMENTS SET STATUS = 'READY' WHERE BATCH_ID = 9812 (1 row)."
+     },
+     {
+      "at": "2026-11-27T00:51:00.000Z",
+      "text": "Grant expired automatically."
+     }
+    ],
+    "review": {
+     "status": "Pending"
+    }
+   }
+  ],
+  "audit": [
+   {
+    "id": "EVT-10001",
+    "timestamp": "2026-01-14T09:50:00.000Z",
+    "actorId": "E007",
+    "action": "REQUEST_APPROVED",
+    "employeeId": "E012",
+    "resource": "analytics-warehouse › marts.*",
+    "databaseId": "DB06",
+    "previousState": "Pending",
+    "newState": "Approved",
+    "details": "REQ-1007 approved: SELECT, UPDATE on marts."
+   },
+   {
+    "id": "EVT-10002",
+    "timestamp": "2026-05-14T03:50:00.000Z",
+    "actorId": "E010",
+    "action": "EMPLOYEE_TRANSFERRED",
+    "employeeId": "E012",
+    "resource": "Neha Joshi",
+    "previousState": "Data & Analytics · Data Analyst",
+    "newState": "Finance · Financial Analyst",
+    "details": "Transfer recorded by HR. Direct grants were not reviewed at transfer time."
+   },
+   {
+    "id": "EVT-10003",
+    "timestamp": "2026-10-10T06:27:00.000Z",
+    "actorId": "E008",
+    "action": "REQUEST_SUBMITTED",
+    "employeeId": "E008",
+    "resource": "hr-payroll › dbo.salary_records",
+    "databaseId": "DB03",
+    "previousState": "—",
+    "newState": "Pending",
+    "details": "REQ-1006: SELECT for 30 days."
+   },
+   {
+    "id": "EVT-10004",
+    "timestamp": "2026-10-11T10:20:00.000Z",
+    "actorId": "E013",
+    "action": "REQUEST_APPROVED",
+    "employeeId": "E008",
+    "resource": "hr-payroll › dbo.salary_records",
+    "databaseId": "DB03",
+    "previousState": "Pending",
+    "newState": "Approved",
+    "details": "REQ-1006 approved for 30 days."
+   },
+   {
+    "id": "EVT-10005",
+    "timestamp": "2026-10-11T10:20:00.000Z",
+    "actorId": "system",
+    "action": "ACCESS_GRANTED",
+    "employeeId": "E008",
+    "resource": "hr-payroll › dbo.salary_records",
+    "databaseId": "DB03",
+    "previousState": "No access",
+    "newState": "SELECT (temporary)",
+    "details": "Temporary grant A28 activated."
+   },
+   {
+    "id": "EVT-10006",
+    "timestamp": "2026-10-15T12:52:00.000Z",
+    "actorId": "E013",
+    "action": "EMPLOYEE_DEACTIVATED",
+    "employeeId": "E019",
+    "resource": "Suresh Iyengar",
+    "previousState": "active",
+    "newState": "terminated",
+    "details": "HR record closed. Group memberships were not removed."
+   },
+   {
+    "id": "EVT-10007",
+    "timestamp": "2026-10-31T05:00:00.000Z",
+    "actorId": "E013",
+    "action": "ACCESS_EXTENDED",
+    "employeeId": "E008",
+    "resource": "hr-payroll › dbo.salary_records",
+    "databaseId": "DB03",
+    "previousState": "Expires in 0 days",
+    "newState": "Extended +15 days",
+    "details": "Extension approved: study scope enlarged."
+   },
+   {
+    "id": "EVT-10008",
+    "timestamp": "2026-11-15T05:15:00.000Z",
+    "actorId": "E013",
+    "action": "ACCESS_EXTENDED",
+    "employeeId": "E008",
+    "resource": "hr-payroll › dbo.salary_records",
+    "databaseId": "DB03",
+    "previousState": "Expires in 1 day",
+    "newState": "Extended +15 days",
+    "details": "Second extension approved."
+   },
+   {
+    "id": "EVT-10009",
+    "timestamp": "2026-11-18T05:54:00.000Z",
+    "actorId": "E018",
+    "action": "REQUEST_SUBMITTED",
+    "employeeId": "E018",
+    "resource": "hr-payroll › dbo.bank_details",
+    "databaseId": "DB03",
+    "previousState": "—",
+    "newState": "Pending",
+    "details": "REQ-1008: SELECT for 24 hours."
+   },
+   {
+    "id": "EVT-10010",
+    "timestamp": "2026-11-19T09:47:00.000Z",
+    "actorId": "E013",
+    "action": "REQUEST_REJECTED",
+    "employeeId": "E018",
+    "resource": "hr-payroll › dbo.bank_details",
+    "databaseId": "DB03",
+    "previousState": "Pending",
+    "newState": "Rejected",
+    "details": "Support staff may not read employee bank details."
+   },
+   {
+    "id": "EVT-10011",
+    "timestamp": "2026-11-26T20:51:00.000Z",
+    "actorId": "E004",
+    "action": "EMERGENCY_ACTIVATED",
+    "employeeId": "E004",
+    "resource": "payments-gateway › PAYMENTS.*",
+    "databaseId": "DB02",
+    "previousState": "No access",
+    "newState": "SELECT, UPDATE (break-glass, 4h)",
+    "details": "INC-4471: settlement batch stuck in PROCESSING state."
+   },
+   {
+    "id": "EVT-10012",
+    "timestamp": "2026-11-27T00:51:00.000Z",
+    "actorId": "system",
+    "action": "EMERGENCY_EXPIRED",
+    "employeeId": "E004",
+    "resource": "payments-gateway › PAYMENTS.*",
+    "databaseId": "DB02",
+    "previousState": "Active",
+    "newState": "Expired",
+    "details": "Break-glass grant EMG-001 expired automatically. Post-incident review pending."
+   },
+   {
+    "id": "EVT-10013",
+    "timestamp": "2026-11-27T03:51:00.000Z",
+    "actorId": "E009",
+    "action": "REQUEST_SUBMITTED",
+    "employeeId": "E009",
+    "resource": "payments-gateway › PAYMENTS.*",
+    "databaseId": "DB02",
+    "previousState": "—",
+    "newState": "Pending",
+    "details": "REQ-1005: SELECT for 66 hours."
+   },
+   {
+    "id": "EVT-10014",
+    "timestamp": "2026-11-28T04:44:00.000Z",
+    "actorId": "E010",
+    "action": "REQUEST_APPROVED",
+    "employeeId": "E009",
+    "resource": "payments-gateway › PAYMENTS.*",
+    "databaseId": "DB02",
+    "previousState": "Pending",
+    "newState": "Approved",
+    "details": "REQ-1005 approved, read-only."
+   },
+   {
+    "id": "EVT-10015",
+    "timestamp": "2026-11-28T04:44:00.000Z",
+    "actorId": "system",
+    "action": "ACCESS_GRANTED",
+    "employeeId": "E009",
+    "resource": "payments-gateway › PAYMENTS.*",
+    "databaseId": "DB02",
+    "previousState": "No access",
+    "newState": "SELECT (temporary, 66h)",
+    "details": "Temporary grant A27 activated."
+   }
+  ],
+  "notifications": [],
+  "activity": [
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB01",
+    "sessions": 135,
+    "queries": 4064
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB02",
+    "sessions": 48,
+    "queries": 1501
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB03",
+    "sessions": 20,
+    "queries": 565
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB04",
+    "sessions": 38,
+    "queries": 1132
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB05",
+    "sessions": 118,
+    "queries": 3153
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB06",
+    "sessions": 121,
+    "queries": 3420
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB07",
+    "sessions": 62,
+    "queries": 1834
+   },
+   {
+    "date": "2026-11-01",
+    "databaseId": "DB08",
+    "sessions": 54,
+    "queries": 799
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB01",
+    "sessions": 338,
+    "queries": 7263
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB02",
+    "sessions": 162,
+    "queries": 3514
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB03",
+    "sessions": 63,
+    "queries": 1939
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB04",
+    "sessions": 102,
+    "queries": 2706
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB05",
+    "sessions": 408,
+    "queries": 9394
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB06",
+    "sessions": 280,
+    "queries": 8708
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB07",
+    "sessions": 194,
+    "queries": 5276
+   },
+   {
+    "date": "2026-11-02",
+    "databaseId": "DB08",
+    "sessions": 135,
+    "queries": 2739
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB01",
+    "sessions": 491,
+    "queries": 10805
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB02",
+    "sessions": 134,
+    "queries": 3320
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB03",
+    "sessions": 56,
+    "queries": 1222
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB04",
+    "sessions": 108,
+    "queries": 3117
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB05",
+    "sessions": 340,
+    "queries": 9658
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB06",
+    "sessions": 331,
+    "queries": 7094
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB07",
+    "sessions": 183,
+    "queries": 4512
+   },
+   {
+    "date": "2026-11-03",
+    "databaseId": "DB08",
+    "sessions": 114,
+    "queries": 3471
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB01",
+    "sessions": 339,
+    "queries": 5893
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB02",
+    "sessions": 175,
+    "queries": 2471
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB03",
+    "sessions": 55,
+    "queries": 890
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB04",
+    "sessions": 118,
+    "queries": 3291
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB05",
+    "sessions": 452,
+    "queries": 5999
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB06",
+    "sessions": 297,
+    "queries": 9374
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB07",
+    "sessions": 208,
+    "queries": 3079
+   },
+   {
+    "date": "2026-11-04",
+    "databaseId": "DB08",
+    "sessions": 140,
+    "queries": 3439
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB01",
+    "sessions": 469,
+    "queries": 10691
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB02",
+    "sessions": 166,
+    "queries": 4779
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB03",
+    "sessions": 65,
+    "queries": 983
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB04",
+    "sessions": 129,
+    "queries": 3678
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB05",
+    "sessions": 377,
+    "queries": 10480
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB06",
+    "sessions": 267,
+    "queries": 6953
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB07",
+    "sessions": 248,
+    "queries": 7765
+   },
+   {
+    "date": "2026-11-05",
+    "databaseId": "DB08",
+    "sessions": 151,
+    "queries": 4018
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB01",
+    "sessions": 359,
+    "queries": 7802
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB02",
+    "sessions": 178,
+    "queries": 5118
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB03",
+    "sessions": 49,
+    "queries": 794
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB04",
+    "sessions": 98,
+    "queries": 3114
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB05",
+    "sessions": 410,
+    "queries": 8292
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB06",
+    "sessions": 337,
+    "queries": 4278
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB07",
+    "sessions": 199,
+    "queries": 3716
+   },
+   {
+    "date": "2026-11-06",
+    "databaseId": "DB08",
+    "sessions": 119,
+    "queries": 1474
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB01",
+    "sessions": 155,
+    "queries": 4334
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB02",
+    "sessions": 47,
+    "queries": 1396
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB03",
+    "sessions": 21,
+    "queries": 599
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB04",
+    "sessions": 43,
+    "queries": 1199
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB05",
+    "sessions": 144,
+    "queries": 1995
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB06",
+    "sessions": 105,
+    "queries": 1394
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB07",
+    "sessions": 79,
+    "queries": 2166
+   },
+   {
+    "date": "2026-11-07",
+    "databaseId": "DB08",
+    "sessions": 54,
+    "queries": 918
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB01",
+    "sessions": 143,
+    "queries": 4308
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB02",
+    "sessions": 55,
+    "queries": 1537
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB03",
+    "sessions": 21,
+    "queries": 450
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB04",
+    "sessions": 33,
+    "queries": 501
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB05",
+    "sessions": 144,
+    "queries": 3636
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB06",
+    "sessions": 97,
+    "queries": 1961
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB07",
+    "sessions": 64,
+    "queries": 1412
+   },
+   {
+    "date": "2026-11-08",
+    "databaseId": "DB08",
+    "sessions": 53,
+    "queries": 1436
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB01",
+    "sessions": 454,
+    "queries": 7407
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB02",
+    "sessions": 167,
+    "queries": 5176
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB03",
+    "sessions": 54,
+    "queries": 1332
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB04",
+    "sessions": 100,
+    "queries": 2723
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB05",
+    "sessions": 312,
+    "queries": 7370
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB06",
+    "sessions": 260,
+    "queries": 6411
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB07",
+    "sessions": 234,
+    "queries": 4179
+   },
+   {
+    "date": "2026-11-09",
+    "databaseId": "DB08",
+    "sessions": 123,
+    "queries": 3692
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB01",
+    "sessions": 420,
+    "queries": 10532
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB02",
+    "sessions": 169,
+    "queries": 5002
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB03",
+    "sessions": 56,
+    "queries": 1244
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB04",
+    "sessions": 126,
+    "queries": 3684
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB05",
+    "sessions": 419,
+    "queries": 9271
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB06",
+    "sessions": 294,
+    "queries": 8706
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB07",
+    "sessions": 249,
+    "queries": 4342
+   },
+   {
+    "date": "2026-11-10",
+    "databaseId": "DB08",
+    "sessions": 137,
+    "queries": 2126
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB01",
+    "sessions": 361,
+    "queries": 10970
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB02",
+    "sessions": 146,
+    "queries": 3708
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB03",
+    "sessions": 69,
+    "queries": 1413
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB04",
+    "sessions": 127,
+    "queries": 3915
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB05",
+    "sessions": 369,
+    "queries": 8363
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB06",
+    "sessions": 279,
+    "queries": 4660
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB07",
+    "sessions": 175,
+    "queries": 3680
+   },
+   {
+    "date": "2026-11-11",
+    "databaseId": "DB08",
+    "sessions": 164,
+    "queries": 4104
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB01",
+    "sessions": 466,
+    "queries": 12800
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB02",
+    "sessions": 137,
+    "queries": 4176
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB03",
+    "sessions": 52,
+    "queries": 866
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB04",
+    "sessions": 128,
+    "queries": 2360
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB05",
+    "sessions": 308,
+    "queries": 5418
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB06",
+    "sessions": 344,
+    "queries": 10944
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB07",
+    "sessions": 171,
+    "queries": 2456
+   },
+   {
+    "date": "2026-11-12",
+    "databaseId": "DB08",
+    "sessions": 147,
+    "queries": 2960
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB01",
+    "sessions": 466,
+    "queries": 8856
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB02",
+    "sessions": 153,
+    "queries": 3020
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB03",
+    "sessions": 68,
+    "queries": 1849
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB04",
+    "sessions": 94,
+    "queries": 2727
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB05",
+    "sessions": 377,
+    "queries": 4760
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB06",
+    "sessions": 280,
+    "queries": 5967
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB07",
+    "sessions": 238,
+    "queries": 4535
+   },
+   {
+    "date": "2026-11-13",
+    "databaseId": "DB08",
+    "sessions": 132,
+    "queries": 1934
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB01",
+    "sessions": 168,
+    "queries": 5097
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB02",
+    "sessions": 58,
+    "queries": 734
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB03",
+    "sessions": 20,
+    "queries": 351
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB04",
+    "sessions": 36,
+    "queries": 976
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB05",
+    "sessions": 108,
+    "queries": 2359
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB06",
+    "sessions": 104,
+    "queries": 2566
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB07",
+    "sessions": 82,
+    "queries": 1270
+   },
+   {
+    "date": "2026-11-14",
+    "databaseId": "DB08",
+    "sessions": 41,
+    "queries": 902
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB01",
+    "sessions": 127,
+    "queries": 1687
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB02",
+    "sessions": 55,
+    "queries": 1481
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB03",
+    "sessions": 23,
+    "queries": 704
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB04",
+    "sessions": 39,
+    "queries": 1184
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB05",
+    "sessions": 123,
+    "queries": 3051
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB06",
+    "sessions": 113,
+    "queries": 2889
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB07",
+    "sessions": 77,
+    "queries": 1222
+   },
+   {
+    "date": "2026-11-15",
+    "databaseId": "DB08",
+    "sessions": 56,
+    "queries": 831
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB01",
+    "sessions": 474,
+    "queries": 6726
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB02",
+    "sessions": 179,
+    "queries": 3218
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB03",
+    "sessions": 60,
+    "queries": 1720
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB04",
+    "sessions": 98,
+    "queries": 2260
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB05",
+    "sessions": 305,
+    "queries": 6051
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB06",
+    "sessions": 239,
+    "queries": 6964
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB07",
+    "sessions": 236,
+    "queries": 3784
+   },
+   {
+    "date": "2026-11-16",
+    "databaseId": "DB08",
+    "sessions": 125,
+    "queries": 1672
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB01",
+    "sessions": 437,
+    "queries": 7519
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB02",
+    "sessions": 167,
+    "queries": 4158
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB03",
+    "sessions": 66,
+    "queries": 1847
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB04",
+    "sessions": 106,
+    "queries": 2972
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB05",
+    "sessions": 362,
+    "queries": 6748
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB06",
+    "sessions": 294,
+    "queries": 7232
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB07",
+    "sessions": 201,
+    "queries": 4005
+   },
+   {
+    "date": "2026-11-17",
+    "databaseId": "DB08",
+    "sessions": 120,
+    "queries": 1747
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB01",
+    "sessions": 351,
+    "queries": 8387
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB02",
+    "sessions": 161,
+    "queries": 5126
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB03",
+    "sessions": 51,
+    "queries": 1401
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB04",
+    "sessions": 110,
+    "queries": 3040
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB05",
+    "sessions": 395,
+    "queries": 5841
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB06",
+    "sessions": 342,
+    "queries": 6142
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB07",
+    "sessions": 183,
+    "queries": 4285
+   },
+   {
+    "date": "2026-11-18",
+    "databaseId": "DB08",
+    "sessions": 126,
+    "queries": 2847
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB01",
+    "sessions": 409,
+    "queries": 8598
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB02",
+    "sessions": 163,
+    "queries": 4383
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB03",
+    "sessions": 58,
+    "queries": 790
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB04",
+    "sessions": 115,
+    "queries": 2894
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB05",
+    "sessions": 354,
+    "queries": 5710
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB06",
+    "sessions": 304,
+    "queries": 6488
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB07",
+    "sessions": 210,
+    "queries": 4965
+   },
+   {
+    "date": "2026-11-19",
+    "databaseId": "DB08",
+    "sessions": 130,
+    "queries": 2497
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB01",
+    "sessions": 427,
+    "queries": 9808
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB02",
+    "sessions": 190,
+    "queries": 2376
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB03",
+    "sessions": 50,
+    "queries": 691
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB04",
+    "sessions": 129,
+    "queries": 3863
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB05",
+    "sessions": 378,
+    "queries": 6342
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB06",
+    "sessions": 251,
+    "queries": 3386
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB07",
+    "sessions": 183,
+    "queries": 4755
+   },
+   {
+    "date": "2026-11-20",
+    "databaseId": "DB08",
+    "sessions": 167,
+    "queries": 3569
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB01",
+    "sessions": 166,
+    "queries": 5231
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB02",
+    "sessions": 54,
+    "queries": 1611
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB03",
+    "sessions": 24,
+    "queries": 761
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB04",
+    "sessions": 37,
+    "queries": 1099
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB05",
+    "sessions": 121,
+    "queries": 3004
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB06",
+    "sessions": 111,
+    "queries": 2702
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB07",
+    "sessions": 63,
+    "queries": 983
+   },
+   {
+    "date": "2026-11-21",
+    "databaseId": "DB08",
+    "sessions": 57,
+    "queries": 1728
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB01",
+    "sessions": 123,
+    "queries": 2250
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB02",
+    "sessions": 48,
+    "queries": 1240
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB03",
+    "sessions": 25,
+    "queries": 602
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB04",
+    "sessions": 32,
+    "queries": 722
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB05",
+    "sessions": 109,
+    "queries": 1689
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB06",
+    "sessions": 100,
+    "queries": 2558
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB07",
+    "sessions": 84,
+    "queries": 2296
+   },
+   {
+    "date": "2026-11-22",
+    "databaseId": "DB08",
+    "sessions": 52,
+    "queries": 1085
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB01",
+    "sessions": 414,
+    "queries": 7753
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB02",
+    "sessions": 159,
+    "queries": 2442
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB03",
+    "sessions": 68,
+    "queries": 954
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB04",
+    "sessions": 114,
+    "queries": 3212
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB05",
+    "sessions": 406,
+    "queries": 6372
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB06",
+    "sessions": 292,
+    "queries": 3655
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB07",
+    "sessions": 181,
+    "queries": 3695
+   },
+   {
+    "date": "2026-11-23",
+    "databaseId": "DB08",
+    "sessions": 146,
+    "queries": 3370
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB01",
+    "sessions": 364,
+    "queries": 5949
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB02",
+    "sessions": 174,
+    "queries": 2400
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB03",
+    "sessions": 58,
+    "queries": 1465
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB04",
+    "sessions": 107,
+    "queries": 1885
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB05",
+    "sessions": 327,
+    "queries": 6272
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB06",
+    "sessions": 321,
+    "queries": 6275
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB07",
+    "sessions": 219,
+    "queries": 5279
+   },
+   {
+    "date": "2026-11-24",
+    "databaseId": "DB08",
+    "sessions": 118,
+    "queries": 1820
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB01",
+    "sessions": 336,
+    "queries": 8458
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB02",
+    "sessions": 191,
+    "queries": 3004
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB03",
+    "sessions": 69,
+    "queries": 873
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB04",
+    "sessions": 125,
+    "queries": 3591
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB05",
+    "sessions": 426,
+    "queries": 13488
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB06",
+    "sessions": 235,
+    "queries": 4381
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB07",
+    "sessions": 194,
+    "queries": 3818
+   },
+   {
+    "date": "2026-11-25",
+    "databaseId": "DB08",
+    "sessions": 161,
+    "queries": 4884
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB01",
+    "sessions": 363,
+    "queries": 4691
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB02",
+    "sessions": 187,
+    "queries": 4352
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB03",
+    "sessions": 63,
+    "queries": 1917
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB04",
+    "sessions": 92,
+    "queries": 2444
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB05",
+    "sessions": 420,
+    "queries": 8163
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB06",
+    "sessions": 268,
+    "queries": 4526
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB07",
+    "sessions": 227,
+    "queries": 4805
+   },
+   {
+    "date": "2026-11-26",
+    "databaseId": "DB08",
+    "sessions": 157,
+    "queries": 4743
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB01",
+    "sessions": 378,
+    "queries": 5264
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB02",
+    "sessions": 169,
+    "queries": 3562
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB03",
+    "sessions": 67,
+    "queries": 1934
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB04",
+    "sessions": 130,
+    "queries": 2475
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB05",
+    "sessions": 383,
+    "queries": 5850
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB06",
+    "sessions": 252,
+    "queries": 5018
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB07",
+    "sessions": 229,
+    "queries": 6846
+   },
+   {
+    "date": "2026-11-27",
+    "databaseId": "DB08",
+    "sessions": 132,
+    "queries": 2393
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB01",
+    "sessions": 135,
+    "queries": 2967
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB02",
+    "sessions": 47,
+    "queries": 826
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB03",
+    "sessions": 24,
+    "queries": 682
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB04",
+    "sessions": 39,
+    "queries": 1240
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB05",
+    "sessions": 125,
+    "queries": 2244
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB06",
+    "sessions": 113,
+    "queries": 1846
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB07",
+    "sessions": 81,
+    "queries": 1843
+   },
+   {
+    "date": "2026-11-28",
+    "databaseId": "DB08",
+    "sessions": 55,
+    "queries": 1649
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB01",
+    "sessions": 127,
+    "queries": 1910
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB02",
+    "sessions": 51,
+    "queries": 1128
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB03",
+    "sessions": 23,
+    "queries": 612
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB04",
+    "sessions": 32,
+    "queries": 1009
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB05",
+    "sessions": 120,
+    "queries": 1924
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB06",
+    "sessions": 89,
+    "queries": 1621
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB07",
+    "sessions": 79,
+    "queries": 2191
+   },
+   {
+    "date": "2026-11-29",
+    "databaseId": "DB08",
+    "sessions": 49,
+    "queries": 851
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB01",
+    "sessions": 459,
+    "queries": 7207
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB02",
+    "sessions": 129,
+    "queries": 3247
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB03",
+    "sessions": 49,
+    "queries": 715
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB04",
+    "sessions": 118,
+    "queries": 3422
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB05",
+    "sessions": 401,
+    "queries": 5171
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB06",
+    "sessions": 288,
+    "queries": 8050
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB07",
+    "sessions": 244,
+    "queries": 6167
+   },
+   {
+    "date": "2026-11-30",
+    "databaseId": "DB08",
+    "sessions": 133,
+    "queries": 2928
+   }
+  ],
+  "dismissedRecommendations": []
+ }
+}

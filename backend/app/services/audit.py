@@ -68,8 +68,13 @@ def record(
     new_state: str = "",
     details: str = "",
     ip: str | None = None,
+    effective_ts: datetime | None = None,
 ) -> AuditEvent:
-    """Append one event to the chain (inside the caller's transaction)."""
+    """Append one event to the chain (inside the caller's transaction).
+
+    ``ts`` is always the server's wall-clock time. ``effective_ts`` is the business time the event
+    refers to (demo clock, or the original time of imported demo history).
+    """
     db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": AUDIT_LOCK_KEY})
     last = db.execute(select(AuditEvent.seq, AuditEvent.hash).order_by(AuditEvent.seq.desc()).limit(1)).first()
     seq = (last.seq + 1) if last else 1
@@ -79,7 +84,7 @@ def record(
         "seq": seq,
         "id": f"EVT-{10000 + seq}",
         "ts": now,
-        "effective_ts": business_now(db),
+        "effective_ts": effective_ts or business_now(db),
         "actor_id": actor_id,
         "action": action,
         "employee_id": employee_id,

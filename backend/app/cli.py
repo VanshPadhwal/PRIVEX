@@ -82,6 +82,34 @@ def cmd_set_password(args: argparse.Namespace) -> None:
         print("Password updated; existing sessions were signed out.")
 
 
+def cmd_seed_demo(args: argparse.Namespace) -> None:
+    """Load the demo organisation and write generated demo passwords to a local, git-ignored file."""
+    import os
+    from pathlib import Path
+
+    from app.db.session import get_sessionmaker
+    from app.services.seed import SeedError, load_demo
+
+    settings = get_settings()
+    if settings.env == "production" or not settings.demo_mode:
+        raise SystemExit("seed-demo requires PRIVEX_DEMO_MODE=true and a non-production environment.")
+    with get_sessionmaker()() as db:
+        try:
+            creds = load_demo(db)
+        except SeedError as e:
+            raise SystemExit(str(e)) from None
+    out = Path(args.credentials_file)
+    lines = ["# PRIVEX demo accounts (generated). Local use only; never commit or share.", "# email\tpassword\trole"]
+    for email, pw in sorted(creds.items()):
+        lines.append(f"{email}\t{pw}\t{'governance_admin' if email.startswith('ananya.iyer') else 'employee'}")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    try:
+        os.chmod(out, 0o600)
+    except OSError:
+        pass
+    print(f"Demo organisation loaded. {len(creds)} demo sign-in accounts; passwords written to {out.resolve()}")
+
+
 def cmd_verify_audit(_: argparse.Namespace) -> None:
     from app.db.session import get_sessionmaker
     from app.services.audit import verify_chain
@@ -116,6 +144,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--activate", action="store_true")
     s.add_argument("--password-stdin", action="store_true")
     s.set_defaults(fn=cmd_set_password)
+
+    d = sub.add_parser("seed-demo", help="Load the demo organisation into an empty database (demo mode only)")
+    d.add_argument("--credentials-file", default=".demo-credentials")
+    d.set_defaults(fn=cmd_seed_demo)
 
     v = sub.add_parser("verify-audit", help="Verify the audit hash chain")
     v.set_defaults(fn=cmd_verify_audit)
