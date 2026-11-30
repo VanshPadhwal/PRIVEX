@@ -1,6 +1,6 @@
 """Post-change processing, run after every successful write (the server equivalent of ``finalize``).
 
-Time-based lifecycle runs first; risk reconciliation is added in Phase 5.
+Time-based lifecycle runs first, then risk reconciliation (new / auto-resolved / reopened findings).
 """
 
 from __future__ import annotations
@@ -20,7 +20,10 @@ def register(fn: Callable[[Session], int]) -> None:
 
 
 def after_change(db: Session) -> None:
+    from app.services.risk import reconcile_hook
+
     lifecycle.process_time(db)
+    reconcile_hook(db)
     for fn in _extra:
         fn(db)
     db.commit()

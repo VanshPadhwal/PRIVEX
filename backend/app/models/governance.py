@@ -20,6 +20,10 @@ RISK_TYPES = (
     "conflicting_permissions",
     "sensitive_exposure",
     "unusual_access",
+    # Server-only rules added in Phase 5
+    "privilege_escalation",
+    "expired_access",
+    "emergency_review_overdue",
 )
 SEVERITIES = ("Critical", "High", "Medium", "Low")
 FINDING_STATUSES = ("Open", "Investigating", "Remediated", "Risk Accepted", "False Positive")
