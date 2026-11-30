@@ -16,6 +16,7 @@ import { downloadCsv } from '../../utils/csv';
 import { cx } from '../../utils/format';
 import { isGovernanceAdmin } from '../../services/authz';
 import type { Privilege, ReviewDecision, ReviewItem } from '../../types';
+import { ActionButton } from '../../components/common/ActionButton';
 
 export function AccessReviews() {
   const { state, now, actions } = useStore();
@@ -110,7 +111,7 @@ export function AccessReviews() {
           actions={
             <>
               <Select value={filter} onChange={(e) => setFilter(e.target.value as 'pending' | 'all')} className="h-8 w-36 text-[13px]"><option value="pending">Pending only</option><option value="all">All items</option></Select>
-              <button className="btn-secondary btn-sm" onClick={() => { downloadCsv(`${campaign.id}-review.csv`, ['Item', 'Employee', 'Resource', 'Privileges', 'Origin', 'Via', 'Decision', 'New privileges', 'Comment', 'Decided by', 'Decided at'], campaign.items.map((i) => [i.id, L.empName(i.employeeId), scopeLabel(i, state.databases), i.privileges.join(' '), i.origin, i.viaLabel, i.decision ?? 'pending', i.modifiedPrivileges?.join(' '), i.comment, L.empName(i.decidedBy), i.decidedAt])); toast('success', 'Review exported'); }}><Download className="h-3.5 w-3.5" /> CSV</button>
+              <ActionButton className="btn-secondary btn-sm" icon={Download} successLabel="Exported" onAction={() => { downloadCsv(`${campaign.id}-review.csv`, ['Item', 'Employee', 'Resource', 'Privileges', 'Origin', 'Via', 'Decision', 'New privileges', 'Comment', 'Decided by', 'Decided at'], campaign.items.map((i) => [i.id, L.empName(i.employeeId), scopeLabel(i, state.databases), i.privileges.join(' '), i.origin, i.viaLabel, i.decision ?? 'pending', i.modifiedPrivileges?.join(' '), i.comment, L.empName(i.decidedBy), i.decidedAt])); toast('success', 'Review exported'); }}>CSV</ActionButton>
             </>
           }
           pad={false}

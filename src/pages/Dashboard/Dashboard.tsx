@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { AnimatePresence, m as motion } from 'motion/react';
+import { AnimatedNumber, Stagger, StaggerItem, listItem, useChartMotion, T } from '../../motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
@@ -30,6 +32,10 @@ export function Dashboard() {
   const nav = useNavigate();
   const me = L.emp(state.currentUserId)!;
   const dark = theme === 'dark';
+  const chart = useChartMotion();
+  // Hovering a legend entry highlights that series and dims the other.
+  const [focusSeries, setFocusSeries] = useState<string | null>(null);
+  const dim = (key: string) => (focusSeries && focusSeries !== key ? 0.25 : 1);
 
   const activity = useMemo(() => {
     const days: { day: string; label: string; sessions: number; events: number }[] = [];
@@ -68,7 +74,7 @@ export function Dashboard() {
   const totalOpen = open.length || 1;
 
   return (
-    <div className="space-y-5">
+    <Stagger className="space-y-5" step={0.06}>
       <PageHeader
         eyebrow={`${ORGANISATION_NAME} · Governance overview`}
         title={`Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening'}, ${me.name.split(' ')[0]}`}
@@ -81,7 +87,7 @@ export function Dashboard() {
         }
       />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <StaggerItem className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Security overview: the one dark focus panel on the page. */}
         <section className="ink flex flex-col p-5" aria-labelledby="sec-overview">
           <div className="flex items-center justify-between gap-3">
@@ -91,16 +97,16 @@ export function Dashboard() {
           <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-3">
             <div>
               <p className="text-[11.5px] text-ink-muted">Posture score</p>
-              <p className="mt-1 flex items-baseline gap-1.5"><span className="text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{posture}</span><span className="text-sm text-ink-muted">/ 100</span></p>
+              <p className="mt-1 flex items-baseline gap-1.5"><AnimatedNumber value={posture} className="text-[40px] font-semibold leading-none tracking-[-0.03em]" /><span className="text-sm text-ink-muted">/ 100</span></p>
             </div>
             <div className="pb-1">
-              <p className={cx('text-[13px] font-medium', postureState.c)}>{postureState.t}</p>
+              <motion.p key={postureState.t} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={T.base} className={cx('text-[13px] font-medium', postureState.c)}>{postureState.t}</motion.p>
               <p className="text-[12px] text-ink-muted">{m.openFindings} open findings, severity-weighted</p>
             </div>
           </div>
           <div className="mt-4">
             <div className="flex h-2 overflow-hidden rounded-full bg-ink-elev" role="img" aria-label={sevCounts.map((x) => `${x.s} ${x.n}`).join(', ')}>
-              {sevCounts.filter((x) => x.n).map((x) => <span key={x.s} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(x.n / totalOpen) * 100}%`, background: SEV_COLORS[x.s] }} />)}
+              {sevCounts.filter((x) => x.n).map((x, i) => <motion.span key={x.s} className="h-full origin-left first:rounded-l-full last:rounded-r-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: 0.15 + i * 0.08, ease: T.base.ease }} style={{ width: `${(x.n / totalOpen) * 100}%`, background: SEV_COLORS[x.s] }} />)}
             </div>
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-muted">
               {sevCounts.map((x) => <span key={x.s} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: SEV_COLORS[x.s] }} />{x.s} <span className="font-medium tabular-nums text-ink-text">{x.n}</span></span>)}
@@ -112,9 +118,9 @@ export function Dashboard() {
               { k: 'Over-privileged', v: m.overprivileged, to: '/risk-center', i: UserX },
               { k: 'Break-glass', v: m.activeEmergencies + m.emergencyReviews, to: '/emergency-access', i: Siren },
             ].map((t) => (
-              <Link key={t.k} to={t.to} className="ink-tile group min-w-0 px-2.5 py-2.5 sm:px-3 transition-colors duration-150 hover:border-brand-500/40">
+              <Link key={t.k} to={t.to} className="ink-tile group min-w-0 px-2.5 py-2.5 transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-brand-500/40 sm:px-3">
                 <p className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted"><t.i className="hidden h-3.5 w-3.5 shrink-0 sm:block" /><span className="leading-tight">{t.k}</span></p>
-                <p className="mt-1 text-xl font-semibold tabular-nums">{t.v}</p>
+                <p className="mt-1 text-xl font-semibold"><AnimatedNumber value={t.v} /></p>
               </Link>
             ))}
           </div>
@@ -122,8 +128,9 @@ export function Dashboard() {
             <p className="mb-1.5 text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">Top open findings</p>
             {alerts.length === 0 ? <p className="py-3 text-[13px] text-ink-muted">No open findings — every detected risk is remediated or accepted.</p> : (
               <ul className="-mx-2">
+                <AnimatePresence initial={false}>
                 {alerts.map((f) => (
-                  <li key={f.id}>
+                  <motion.li key={f.id} layout="position" variants={listItem} initial="hidden" animate="show" exit="exit">
                     <Link to={`/risk-center?finding=${f.id}`} className="group flex items-center gap-3 rounded-md px-2 py-2 transition-colors duration-150 hover:bg-ink-elev">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SEV_COLORS[f.severity] }} title={f.severity} />
                       <span className="min-w-0 flex-1">
@@ -132,8 +139,9 @@ export function Dashboard() {
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5" />
                     </Link>
-                  </li>
+                  </motion.li>
                 ))}
+                </AnimatePresence>
               </ul>
             )}
           </div>
@@ -141,14 +149,14 @@ export function Dashboard() {
         </section>
 
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <StatCard label="Employees" value={m.employees} icon={Users} hint={`${m.activeEmployees} active`} to="/people" tone="slate" />
-            <StatCard label="Database assets" value={m.databases} icon={Database} hint="5 engines" to="/databases" tone="slate" />
-            <StatCard label="Active permissions" value={m.activeGrants} icon={KeyRound} hint={`${m.effectiveTotal} effective paths`} to="/access-explorer" />
-            <StatCard label="Pending requests" value={m.pendingRequests} icon={FileClock} hint={m.pendingExtensions ? `+${m.pendingExtensions} extensions` : 'Awaiting approval'} to="/approvals" tone="amber" />
-            <StatCard label="Temporary grants" value={m.temporary} icon={Timer} hint="Just-in-time" to="/temporary-access" />
-            <StatCard label="Expiring ≤ 7 days" value={m.expiring} icon={Hourglass} hint={`${m.expiring24} within 24h`} to="/temporary-access" tone="amber" />
-          </div>
+          <Stagger className="grid grid-cols-2 gap-4 sm:grid-cols-3" step={0.045} delay={0.05}>
+            <StaggerItem className="h-full"><StatCard label="Employees" value={m.employees} icon={Users} hint={`${m.activeEmployees} active`} to="/people" tone="slate" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Database assets" value={m.databases} icon={Database} hint="5 engines" to="/databases" tone="slate" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Active permissions" value={m.activeGrants} icon={KeyRound} hint={`${m.effectiveTotal} effective paths`} to="/access-explorer" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Pending requests" value={m.pendingRequests} icon={FileClock} hint={m.pendingExtensions ? `+${m.pendingExtensions} extensions` : 'Awaiting approval'} to="/approvals" tone="amber" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Temporary grants" value={m.temporary} icon={Timer} hint="Just-in-time" to="/temporary-access" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Expiring ≤ 7 days" value={m.expiring} icon={Hourglass} hint={`${m.expiring24} within 24h`} to="/temporary-access" tone="amber" /></StaggerItem>
+          </Stagger>
           <Card className="flex-1" title="Access activity" subtitle="Database sessions across all assets and governance events per day, last 14 days" actions={<Badge tone="slate"><Activity className="h-3 w-3" /> {activity.reduce((s, d) => s + d.sessions, 0).toLocaleString()} sessions</Badge>}>
             <div className="h-[250px]">
               <ResponsiveContainer>
@@ -157,23 +165,24 @@ export function Dashboard() {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} interval={1} />
                   <YAxis yAxisId="l" tickLine={false} axisLine={false} />
                   <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip cursor={{ stroke: dark ? 'rgba(255,255,255,.15)' : '#E5E9EE' }} />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                  <Area yAxisId="l" type="monotone" dataKey="sessions" name="DB sessions" stroke={dark ? '#34A091' : '#0F766E'} strokeWidth={1.75} fill={dark ? '#34A091' : '#0F766E'} fillOpacity={0.08} animationDuration={500} />
-                  <Bar yAxisId="r" dataKey="events" name="Governance events" fill={dark ? '#4D5A69' : '#CED5DD'} radius={[2, 2, 0, 0]} barSize={8} animationDuration={500} />
+                  <Tooltip cursor={{ stroke: dark ? 'rgba(255,255,255,.15)' : '#E5E9EE' }} animationDuration={150} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, cursor: 'default' }} onMouseEnter={(o: { dataKey?: unknown }) => setFocusSeries(String(o.dataKey ?? ''))} onMouseLeave={() => setFocusSeries(null)} />
+                  <Area yAxisId="l" type="monotone" dataKey="sessions" name="DB sessions" stroke={dark ? '#34A091' : '#0F766E'} strokeWidth={1.75} fill={dark ? '#34A091' : '#0F766E'} fillOpacity={0.08 * dim('sessions')} strokeOpacity={dim('sessions')} {...chart} />
+                  <Bar yAxisId="r" dataKey="events" name="Governance events" fill={dark ? '#4D5A69' : '#CED5DD'} radius={[2, 2, 0, 0]} barSize={8} fillOpacity={dim('events')} {...chart} animationBegin={150} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
           </Card>
         </div>
-      </div>
+      </StaggerItem>
 
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+      <StaggerItem className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <Card title="Pending approvals" subtitle={`${m.pendingRequests} awaiting decision`} actions={<Link to="/approvals" className="link text-[13px]">Open queue</Link>} pad={false}>
           {pending.length === 0 ? <EmptyState title="Approval queue is empty" body="New access requests will appear here." /> : (
             <ul className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              <AnimatePresence initial={false}>
               {pending.map((r) => (
-                <li key={r.id}>
+                <motion.li key={r.id} layout="position" variants={listItem} initial="hidden" animate="show" exit="exit">
                   <Link to={`/approvals?request=${r.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-white/[0.03]">
                     <Avatar name={L.empName(r.requesterId)} size={28} />
                     <span className="min-w-0 flex-1">
@@ -182,8 +191,9 @@ export function Dashboard() {
                     </span>
                     <PrivilegeList privs={r.privileges} className="hidden justify-end sm:inline-flex" />
                   </Link>
-                </li>
+                </motion.li>
               ))}
+              </AnimatePresence>
             </ul>
           )}
         </Card>
@@ -191,19 +201,21 @@ export function Dashboard() {
         <Card title="Expiring access" subtitle="Temporary grants, soonest first" actions={<Link to="/temporary-access" className="link text-[13px]">Manage</Link>} pad={false}>
           {expiring.length === 0 ? <EmptyState icon={Timer} title="No temporary grants" body="Just-in-time grants appear here with live countdowns." /> : (
             <ul className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              <AnimatePresence initial={false}>
               {expiring.map((a) => {
                 const h = hoursUntil(a.expiresAt!, now);
                 return (
-                  <li key={a.id} className="flex items-center gap-3 px-5 py-3">
+                  <motion.li key={a.id} layout="position" variants={listItem} initial="hidden" animate="show" exit="exit" className="flex items-center gap-3 px-5 py-3">
                     <Avatar name={L.empName(a.principalId)} size={28} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-slate-900 dark:text-white">{L.empName(a.principalId)}</span>
                       <span className="block truncate text-xs text-slate-500">{a.privileges.join(', ')} · {scopeLabel(a, state.databases)}</span>
                     </span>
                     <Badge tone={h < 24 ? 'red' : h < 72 ? 'amber' : 'slate'}>{relative(a.expiresAt, now)}</Badge>
-                  </li>
+                  </motion.li>
                 );
               })}
+              </AnimatePresence>
             </ul>
           )}
         </Card>
@@ -215,17 +227,17 @@ export function Dashboard() {
                 <CartesianGrid horizontal={false} />
                 <XAxis type="number" tickLine={false} axisLine={false} allowDecimals={false} />
                 <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width={70} />
-                <Tooltip cursor={{ fill: dark ? 'rgba(255,255,255,.04)' : 'rgba(152,162,179,.1)' }} />
-                <Bar dataKey="value" name="Privileges" radius={[0, 3, 3, 0]} barSize={14} animationDuration={500}>
+                <Tooltip cursor={{ fill: dark ? 'rgba(255,255,255,.04)' : 'rgba(152,162,179,.1)' }} animationDuration={150} />
+                <Bar dataKey="value" name="Privileges" radius={[0, 3, 3, 0]} barSize={14} {...chart}>
                   {permDist.map((d) => <Cell key={d.name} fill={CAT_COLORS[d.name]} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
-      </div>
+      </StaggerItem>
 
-      <div className="grid gap-5 xl:grid-cols-3">
+      <StaggerItem className="grid gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Database inventory" subtitle="Registered assets, who can reach them and open findings" actions={<Link to="/databases" className="link text-[13px]">View inventory</Link>} pad={false}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-separate border-spacing-0">
@@ -249,24 +261,25 @@ export function Dashboard() {
         </Card>
 
         <Card title="Recent activity" subtitle="Latest governance events" actions={<Link to="/audit-trail" className="link text-[13px]">Audit trail</Link>} pad={false}>
-          <ol className="px-5 py-4">
+          <Stagger as="ol" className="px-5 py-4" step={0.05} delay={0.25}>
             {events.map((e, i) => (
-              <li key={e.id} className="relative flex gap-3 pb-3.5 last:pb-0">
+              <StaggerItem as="li" key={e.id} className="relative flex gap-3 pb-3.5 last:pb-0">
                 {i < events.length - 1 && <span className="absolute left-[4px] top-4 h-full w-px bg-slate-200 dark:bg-white/10" />}
                 <span className={cx('relative mt-[5px] h-[9px] w-[9px] shrink-0 rounded-full ring-[3px] ring-white dark:ring-navy-900', e.action.includes('REJECT') || e.action.includes('REVOK') || e.action.includes('RISK_DETECTED') || e.action.includes('EMERGENCY') ? 'bg-critical-500' : e.action.includes('APPROV') || e.action.includes('GRANT') || e.action.includes('REMEDIAT') ? 'bg-success-500' : 'bg-slate-400')} />
                 <span className="min-w-0">
                   <span className="block text-[13px] font-medium text-slate-900 dark:text-white">{actionLabel(e.action)}</span>
                   <span className="block truncate text-xs text-slate-500">{e.resource} · {L.empName(e.actorId)} · {relative(e.timestamp, now)}</span>
                 </span>
-              </li>
+              </StaggerItem>
             ))}
-          </ol>
+          </Stagger>
           <div className="border-t border-slate-100 px-5 py-2.5 dark:border-white/[0.05]">
             <Link to="/audit-trail" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-600 transition-colors hover:text-brand-700 dark:text-brand-300">View all {state.audit.length} events <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
         </Card>
-      </div>
+      </StaggerItem>
 
+      <StaggerItem>
         <Card title="Quick actions" subtitle="Common governance tasks" pad={false}>
           <ul className="grid gap-1 p-2 sm:grid-cols-2 xl:grid-cols-3">
             {[
@@ -298,6 +311,7 @@ export function Dashboard() {
             ))}
           </ul>
         </Card>
-    </div>
+      </StaggerItem>
+    </Stagger>
   );
 }

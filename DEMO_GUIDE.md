@@ -175,5 +175,27 @@ After the hybrid light + dark redesign (DESIGN_DECISIONS D11, D15, D16), headles
 
 Animations were checked as end states only; the screenshots show the settled state, not the motion itself.
 
+### Motion system QA (30 Nov 2026)
+A scripted headless-Chrome run (real key events through the DevTools Protocol) against both the dev server and the production build:
+
+| Check | Result |
+|---|---|
+| All 16 routes lazy-load and render (no crash, no stuck skeleton); SPA navigation lands fully visible | Pass |
+| Count-up KPIs end on the exact values, also after a data update | Pass |
+| Toast timer bar, auto-dismiss, pause on hover | Pass |
+| Dialog: focus inside on open, accessible name, Tab / Shift+Tab trapped, Escape closes, focus returns to opener | Pass |
+| Empty request form: announced errors, fields marked invalid | Pass |
+| Reject needs a reason; approve needs a confirmation dialog; approved request leaves the queue with a toast | Pass |
+| Appearance menu Dark → Light → Hybrid, persisted and kept after reload | Pass |
+| Profile menu exit animation completes and removes the menu | Pass |
+| Sidebar group collapse persists, the current page's group stays open, collapse to 68 px / expand to 248 px | Pass |
+| Phone: drawer opens and closes without horizontal overflow; detail drawer settles on-screen and takes focus | Pass |
+| Reduced motion: values shown immediately, transitions ~0 ms, dialogs still open | Pass |
+| Console errors and uncaught exceptions | None |
+
+Layout regression screenshots of 30 views (hybrid 1440 and 375 px, dark 768 px, light 1440 px) against the production build: no overflow or off-screen dialogs. Typecheck, production build and `npm run verify` (93 checks) pass.
+
+Not covered: animations were verified by state and end-frame screenshots, not by recording frame rates; Firefox and Safari (no View Transitions in some versions, so theme changes use the colour-transition fallback) were not tested.
+
 ### Not manually exercised in the browser
 The browser print dialogs were triggered but their output was not inspected (print layout was not visually verified). Screenshots could not be used for visual review while the browser pane was hidden, so layout was verified by measurement (overflow and contrast scans) rather than by eye.

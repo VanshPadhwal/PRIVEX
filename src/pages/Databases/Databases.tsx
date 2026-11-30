@@ -13,6 +13,7 @@ import { isAssignmentActive, whoCanAccess } from '../../services/permissions';
 import { ALL_PRIVILEGES, type DatabaseAsset, type DatabaseEngine } from '../../types';
 import { compact, cx } from '../../utils/format';
 import { downloadCsv } from '../../utils/csv';
+import { ActionButton } from '../../components/common/ActionButton';
 
 export function Databases() {
   const { state, now } = useStore();
@@ -39,7 +40,7 @@ export function Databases() {
         eyebrow="Governed assets"
         title="Database Inventory"
         description="Every governed database across PostgreSQL, MySQL, SQL Server, Oracle and MongoDB — normalised into one governance model while preserving each engine's native permission concepts."
-        actions={<button className="btn-secondary" onClick={() => { downloadCsv('database-inventory.csv', ['ID', 'Name', 'Engine', 'Version', 'Environment', 'Owner', 'Criticality', 'Sensitivity', 'Users', 'Roles', 'Tables', 'Host'], state.databases.map((d) => [d.id, d.name, d.engine, d.version, d.environment, L.empName(d.ownerId), d.criticality, d.sensitivity, stats.get(d.id)!.users, stats.get(d.id)!.roles, stats.get(d.id)!.tables, d.host])); toast('success', 'Inventory exported'); }}><Download className="h-4 w-4" /> Export CSV</button>}
+        actions={<ActionButton className="btn-secondary" icon={Download} successLabel="Exported" onAction={() => { downloadCsv('database-inventory.csv', ['ID', 'Name', 'Engine', 'Version', 'Environment', 'Owner', 'Criticality', 'Sensitivity', 'Users', 'Roles', 'Tables', 'Host'], state.databases.map((d) => [d.id, d.name, d.engine, d.version, d.environment, L.empName(d.ownerId), d.criticality, d.sensitivity, stats.get(d.id)!.users, stats.get(d.id)!.roles, stats.get(d.id)!.tables, d.host])); toast('success', 'Inventory exported'); }}>Export CSV</ActionButton>}
       />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ id: 'inventory', label: <><DbIcon className="h-4 w-4" /> Inventory</>, count: state.databases.length }, { id: 'engines', label: <><Layers className="h-4 w-4" /> Engine permission models</>, count: 5 }]} />
 

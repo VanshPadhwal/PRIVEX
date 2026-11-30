@@ -70,6 +70,9 @@
   .theme-transition, .theme-transition *, .theme-transition *::before, .theme-transition *::after {
     transition: background-color .2s ease, border-color .2s ease, color .2s ease, fill .2s ease !important;
   }
+  /* Theme switch via the View Transitions API: the old and new pages cross-fade as whole images. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); mix-blend-mode: normal; }
+  .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
 @layer components {
@@ -78,29 +81,37 @@
   .card-title { @apply text-[14.5px] font-semibold tracking-[-0.01em] text-slate-900 dark:text-white; }
   .card-sub { @apply text-[12.5px] text-slate-500 dark:text-slate-400; }
   .label { @apply mb-1.5 block text-[12.5px] font-medium text-slate-700 dark:text-slate-300; }
-  .input { @apply h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13.5px] text-slate-900 shadow-[0_1px_1px_rgba(16,24,32,0.03)] transition duration-150 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:outline-none focus:ring-[3px] focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-white/10 dark:bg-navy-950 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:border-brand-400 dark:focus:ring-brand-400/20; }
+  .input { @apply h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13.5px] text-slate-900 shadow-[0_1px_1px_rgba(16,24,32,0.03)] transition-[border-color,box-shadow,background-color] duration-150 ease-out placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:outline-none focus:ring-[3px] focus:ring-brand-600/15 aria-[invalid=true]:border-critical-500 aria-[invalid=true]:focus:border-critical-500 aria-[invalid=true]:focus:ring-critical-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-white/10 dark:bg-navy-950 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:border-brand-400 dark:focus:ring-brand-400/20; }
   .textarea { @apply input h-auto py-2.5; }
 
-  /* Buttons: compact, consistent heights, quiet press feedback. */
-  .btn { @apply inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[13.5px] font-medium transition duration-150 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand-600 text-white shadow-btn hover:bg-brand-700 active:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-600; }
-  .btn-secondary { @apply btn border border-slate-200 bg-white text-slate-800 shadow-[0_1px_2px_rgba(16,24,32,0.05)] hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-white/15 dark:hover:bg-white/[0.08]; }
+  /* Buttons: compact, consistent heights. Hover lifts by 1px with a softer shadow, press settles and scales to 98 %. */
+  .btn { @apply relative inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[13.5px] font-medium transition-[transform,background-color,border-color,color,box-shadow,opacity] duration-150 ease-out active:scale-[0.98] active:duration-75 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none; }
+  .btn svg { @apply shrink-0 transition-transform duration-150 ease-out; }
+  .btn:hover svg.lucide-arrow-right, .btn:hover svg.lucide-chevron-right { transform: translateX(2px); }
+  .btn:hover svg.lucide-download { transform: translateY(1px); }
+  .btn:hover svg.lucide-radar, .btn:hover svg.lucide-refresh-cw { transform: rotate(-20deg); }
+  .btn-primary { @apply btn bg-brand-600 text-white shadow-btn hover:-translate-y-px hover:bg-brand-700 hover:shadow-[0_4px_12px_-4px_rgba(15,118,110,0.45)] active:translate-y-0 active:bg-brand-800 active:shadow-btn dark:bg-brand-500 dark:hover:bg-brand-600; }
+  .btn-secondary { @apply btn border border-slate-200 bg-white text-slate-800 shadow-[0_1px_2px_rgba(16,24,32,0.05)] hover:-translate-y-px hover:border-slate-300 hover:bg-slate-50 hover:shadow-[0_3px_8px_-4px_rgba(16,24,32,0.14)] active:translate-y-0 active:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-white/15 dark:hover:bg-white/[0.08]; }
   .btn-ghost { @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white; }
-  .btn-danger { @apply btn bg-critical-600 text-white shadow-btn hover:bg-critical-700; }
-  .btn-success { @apply btn bg-success-600 text-white shadow-btn hover:bg-success-700; }
+  .btn-danger { @apply btn bg-critical-600 text-white shadow-btn hover:-translate-y-px hover:bg-critical-700 hover:shadow-[0_4px_12px_-4px_rgba(201,54,54,0.45)] active:translate-y-0; }
+  .btn-success { @apply btn bg-success-600 text-white shadow-btn hover:-translate-y-px hover:bg-success-700 hover:shadow-[0_4px_12px_-4px_rgba(21,128,61,0.45)] active:translate-y-0; }
   .btn-sm { @apply h-8 gap-1.5 px-2.5 text-[12.5px]; }
-  .btn-icon { @apply btn h-9 w-9 p-0 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.07] dark:hover:text-white; }
+  .btn-icon { @apply btn h-9 w-9 p-0 text-slate-500 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.94] dark:text-slate-400 dark:hover:bg-white/[0.07] dark:hover:text-white; }
+  .btn-icon:hover svg { transform: scale(1.06); }
 
   .chip { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide; }
   .th { @apply whitespace-nowrap border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-slate-500 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-slate-400; }
   .td { @apply border-b border-slate-100 px-4 py-3 align-middle text-[13.5px] text-slate-700 dark:border-white/[0.05] dark:text-slate-300; }
   .tr-hover { @apply transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-white/[0.03]; }
+  .tr-selected { @apply bg-brand-50/70 dark:bg-brand-500/[0.08]; }
+  .tr-selected > td:first-child { box-shadow: inset 2px 0 0 #0F766E; }
+  .dark .tr-selected > td:first-child { box-shadow: inset 2px 0 0 #34A091; }
   .mono { @apply font-mono text-[12px]; }
   .link { @apply font-medium text-brand-600 transition-colors hover:text-brand-700 hover:underline hover:underline-offset-2 dark:text-brand-300 dark:hover:text-brand-200; }
   .muted { @apply text-slate-500 dark:text-slate-400; }
   .divider { @apply border-slate-200 dark:border-white/[0.07]; }
   .kbd { @apply whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-px font-mono text-[10.5px] text-slate-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-400; }
-  .menu { @apply animate-pop rounded-xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-850; }
+  .menu { @apply rounded-xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-850; }
   .menu-item { @apply flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-slate-700 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white; }
 
   /* Focus ("ink") panels: dark in hybrid and dark mode, light in light mode. */
@@ -108,10 +119,27 @@
   .ink-muted { @apply text-ink-muted; }
   .ink-tile { @apply rounded-lg border border-ink-border bg-ink-elev; }
   :root[data-theme='light'] .ink { box-shadow: 0 1px 2px rgba(16,24,32,0.04); }
+
+  /* Interactive cards: quiet lift on hover. */
+  .card-hover { @apply transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-raise dark:hover:border-white/15; }
+
+  /* Skeletons: a slow opacity pulse (stops under reduced motion). */
+  .skeleton { @apply bg-slate-200/70 dark:bg-white/[0.06]; animation: skeleton-pulse 1.4s ease-in-out infinite; }
+
+  /* Toast auto-dismiss timer: the bar's animationend dismisses the toast; hovering pauses it. */
+  .toast-timer { transform-origin: left; animation: toast-timer var(--toast-ms, 4500ms) linear forwards; }
+  .toast:hover .toast-timer, .toast:focus-within .toast-timer { animation-play-state: paused; }
 }
+
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .toast-timer { animation-duration: var(--toast-ms, 4500ms) !important; }
+  .skeleton { animation: none !important; }
+  .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-success, .card-hover { transform: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 
 @media print {

@@ -3,21 +3,23 @@ import { Badge, type Tone } from './ui';
 import { PRIVILEGE_INFO } from '../../services/explainer';
 import { ENGINE_PROFILES } from '../../services/engines';
 import { cx } from '../../utils/format';
+import { Swap } from '../../motion';
 
 export const severityTone: Record<Severity, Tone> = { Critical: 'red', High: 'amber', Medium: 'blue', Low: 'slate' };
 
 export function SeverityBadge({ s }: { s: Severity }) {
-  return <Badge tone={severityTone[s]} dot>{s}</Badge>;
+  // Severity and status changes cross-fade (not on first render) so updates are noticeable.
+  return <Swap k={s}><Badge tone={severityTone[s]} dot>{s}</Badge></Swap>;
 }
 
 export function RequestStatusBadge({ s }: { s: RequestStatus }) {
   const t: Record<RequestStatus, Tone> = { Pending: 'amber', Approved: 'green', Rejected: 'red', Expired: 'slate', Cancelled: 'slate' };
-  return <Badge tone={t[s]} dot>{s}</Badge>;
+  return <Swap k={s}><Badge tone={t[s]} dot>{s}</Badge></Swap>;
 }
 
 export function FindingStatusBadge({ s }: { s: FindingStatus }) {
   const t: Record<FindingStatus, Tone> = { Open: 'red', Investigating: 'amber', Remediated: 'green', 'Risk Accepted': 'violet', 'False Positive': 'slate' };
-  return <Badge tone={t[s]}>{s}</Badge>;
+  return <Swap k={s}><Badge tone={t[s]}>{s}</Badge></Swap>;
 }
 
 export function EnvBadge({ env }: { env: Environment }) {

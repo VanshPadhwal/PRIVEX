@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { m } from 'motion/react';
 import { cx } from '../../utils/format';
+import { Swap } from '../../motion';
 import { EmptyState } from '../common/ui';
 
 export interface Column<T> {
@@ -85,14 +87,16 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody>
+          {/* Rows cross-fade when the page or sort changes; individual cells are never animated. */}
+          <m.tbody key={`${p}:${sort?.key ?? ''}:${sort?.dir ?? ''}`} initial={{ opacity: 0.35 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
             {visible.map((r) => {
               const k = rowKey(r);
               return (
                 <tr
                   key={k}
                   onClick={onRowClick ? () => onRowClick(r) : undefined}
-                  className={cx('tr-hover', onRowClick && 'cursor-pointer', selectedKey === k && 'bg-brand-50/60 dark:bg-brand-500/[0.07]')}
+                  aria-selected={selectedKey != null ? selectedKey === k : undefined}
+                  className={cx('tr-hover', onRowClick && 'cursor-pointer', selectedKey === k && 'tr-selected')}
                 >
                   {columns.map((c) => (
                     <td key={c.key} className={cx('td', dense && 'py-2', c.className)}>
@@ -102,7 +106,7 @@ export function DataTable<T>({
                 </tr>
               );
             })}
-          </tbody>
+          </m.tbody>
         </table>
       </div>
       {pages > 1 && (
@@ -114,7 +118,7 @@ export function DataTable<T>({
             <button className="btn-ghost btn-sm" disabled={p === 0} onClick={() => setPage(p - 1)} aria-label="Previous page">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="px-2">Page {p + 1} / {pages}</span>
+            <span className="px-2 tabular-nums">Page <Swap k={p}><span>{p + 1}</span></Swap> / {pages}</span>
             <button className="btn-ghost btn-sm" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} aria-label="Next page">
               <ChevronRight className="h-4 w-4" />
             </button>

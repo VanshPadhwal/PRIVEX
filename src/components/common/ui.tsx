@@ -1,7 +1,8 @@
 import { cloneElement, isValidElement, useState, type ComponentType, type ReactElement, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Inbox, Search, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { m } from 'motion/react';
+import { m, AnimatePresence } from 'motion/react';
+import { AnimatedNumber, T } from '../../motion';
 import { cx, initials } from '../../utils/format';
 
 export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: string }) {
@@ -58,7 +59,7 @@ export function Badge({ children, tone = 'slate', className, dot }: { children: 
 export function StatCard({ label, value, icon: Icon, hint, tone = 'blue', to, trend }: { label: string; value: ReactNode; icon: ComponentType<{ className?: string }>; hint?: ReactNode; tone?: 'blue' | 'green' | 'amber' | 'red' | 'slate' | 'violet'; to?: string; trend?: ReactNode }) {
   const accent = { blue: 'text-brand-600 dark:text-brand-400', green: 'text-success-600 dark:text-success-500', amber: 'text-warning-600 dark:text-warning-500', red: 'text-critical-600 dark:text-[#F08080]', slate: 'text-slate-500 dark:text-slate-400', violet: 'text-violet-600 dark:text-violet-300' }[tone];
   const inner = (
-    <div className={cx('card group flex h-full flex-col justify-between gap-4 p-4 transition duration-200 ease-out', to && 'hover:border-slate-300 hover:shadow-raise dark:hover:border-white/15')}>
+    <div className={cx('card group flex h-full flex-col justify-between gap-4 p-4', to && 'card-hover')}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-[12.5px] font-medium leading-snug text-slate-500 dark:text-slate-400">{label}</span>
         <span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-50 ring-1 ring-inset ring-slate-200/70 dark:bg-white/[0.04] dark:ring-white/[0.08]', accent)}>
@@ -67,7 +68,7 @@ export function StatCard({ label, value, icon: Icon, hint, tone = 'blue', to, tr
       </div>
       <div>
         <div className="flex items-end justify-between gap-2">
-          <div className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-slate-900 tabular-nums dark:text-white">{value}</div>
+          <div className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-slate-900 tabular-nums dark:text-white">{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</div>
           {to && <ArrowUpRight className="h-4 w-4 text-slate-300 opacity-0 transition duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 group-hover:text-brand-600 dark:text-slate-600 dark:group-hover:text-brand-400" />}
         </div>
         {hint && <div className="mt-1.5 text-[12px] text-slate-500 dark:text-slate-400">{hint}</div>}
@@ -80,14 +81,14 @@ export function StatCard({ label, value, icon: Icon, hint, tone = 'blue', to, tr
 
 export function EmptyState({ icon: Icon = Inbox, title, body, action }: { icon?: ComponentType<{ className?: string }>; title: string; body?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+    <m.div className="flex flex-col items-center justify-center px-6 py-12 text-center" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={T.slow}>
       <div className="mb-3 grid h-10 w-10 place-items-center rounded-lg bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-200 dark:bg-white/5 dark:text-slate-500 dark:ring-white/10">
         <Icon className="h-5 w-5" />
       </div>
       <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{title}</p>
       {body && <p className="mt-1 max-w-sm text-[13px] text-slate-500 dark:text-slate-400">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
-    </div>
+    </m.div>
   );
 }
 
@@ -109,7 +110,16 @@ export function Field({ label, error, hint, children, required }: { label: strin
         {required && <span className="ml-0.5 text-critical-500">*</span>}
       </span>
       {isValidElement(children) ? cloneElement(children as ReactElement<{ 'aria-label'?: string; 'aria-invalid'?: boolean }>, { 'aria-label': (children.props as { 'aria-label'?: string })['aria-label'] ?? label, 'aria-invalid': error ? true : undefined }) : children}
-      {error ? <span className="mt-1 block text-xs font-medium text-critical-600">{error}</span> : hint ? <span className="mt-1 block text-xs text-slate-500">{hint}</span> : null}
+      {/* Validation messages slide in under the field and are announced; hints show when there is no error. */}
+      <AnimatePresence initial={false} mode="wait">
+        {error ? (
+          <m.span key="err" role="alert" className="mt-1 flex items-center gap-1 text-xs font-medium text-critical-600 dark:text-[#F08080]" initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0, transition: T.fast }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
+            {error}
+          </m.span>
+        ) : hint ? (
+          <m.span key="hint" className="mt-1 block text-xs text-slate-500" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: T.fast }} exit={{ opacity: 0, transition: { duration: 0.08 } }}>{hint}</m.span>
+        ) : null}
+      </AnimatePresence>
     </label>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, m } from 'motion/react';
+import { T } from '../../motion';
 import { Sparkles, Send, X, Info, ArrowRight } from 'lucide-react';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
@@ -44,9 +46,17 @@ export function AssistantPanel() {
     setInput('');
   };
 
-  if (!assistantOpen) return null;
   return (
-    <div className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[440px] animate-slideIn flex-col border-l border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900" role="dialog" aria-label="PRIVEX Assistant">
+    <AnimatePresence>
+    {assistantOpen && (
+    <m.div
+      className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[440px] flex-col border-l border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-900"
+      role="dialog"
+      aria-label="PRIVEX Assistant"
+      initial={{ x: 32, opacity: 0 }}
+      animate={{ x: 0, opacity: 1, transition: T.slow }}
+      exit={{ x: 24, opacity: 0, transition: T.exit }}
+    >
       <div className="flex items-center gap-3 border-b border-ink-border bg-ink-bg px-5 py-3.5 text-ink-text">
         <span className="grid h-8 w-8 place-items-center rounded-lg border border-ink-border bg-ink-elev">
           <Sparkles className="h-4 w-4 text-brand-400" />
@@ -117,6 +127,8 @@ export function AssistantPanel() {
           <Send className="h-4 w-4" />
         </button>
       </form>
-    </div>
+    </m.div>
+    )}
+    </AnimatePresence>
   );
 }

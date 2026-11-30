@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, m as motion } from 'motion/react';
+import { listItem, T } from '../../motion';
 import { Check, X, ShieldAlert, AlertTriangle, CheckCircle2, Info, Inbox, Timer, Scale } from 'lucide-react';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
@@ -73,8 +75,10 @@ export function Approvals() {
         <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
           <Card pad={false} className="h-fit">
             <ul className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              {/* Decided requests leave the queue; the next one slides up. */}
+              <AnimatePresence initial={false}>
               {pending.map((r) => (
-                <li key={r.id}>
+                <motion.li key={r.id} layout="position" variants={listItem} initial="hidden" animate="show" exit="exit">
                   <button onClick={() => setParams({ request: r.id })} className={cx('flex w-full gap-3 px-4 py-3 text-left transition', r.id === req?.id ? 'bg-brand-50/70 dark:bg-brand-500/10' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]')}>
                     <Avatar name={L.empName(r.requesterId)} size={32} />
                     <span className="min-w-0 flex-1">
@@ -83,13 +87,14 @@ export function Approvals() {
                       <span className="mt-1 flex items-center gap-1.5"><PrivilegeList privs={r.privileges} /><span className="text-[11px] text-slate-400">{relative(r.createdAt, now)}</span></span>
                     </span>
                   </button>
-                </li>
+                </motion.li>
               ))}
+              </AnimatePresence>
             </ul>
           </Card>
 
           {req && requester && db && (
-            <div className="min-w-0 space-y-6">
+            <motion.div key={req.id} className="min-w-0 space-y-6" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={T.slow}>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -161,7 +166,7 @@ export function Approvals() {
                   <button className="btn-success" disabled={!!block} onClick={() => decide(true)}><Check className="h-4 w-4" /> Approve {effDuration !== null ? `for ${hoursLabel(effDuration)}` : 'permanently'}</button>
                 </div>
               </Card>
-            </div>
+            </motion.div>
           )}
         </div>
       ))}

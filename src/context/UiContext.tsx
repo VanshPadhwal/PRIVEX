@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { AnimatePresence, m } from 'motion/react';
 import { CheckCircle2, AlertTriangle, Info, XCircle, X } from 'lucide-react';
 
@@ -55,11 +56,26 @@ export function UiProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(MODE_KEY, mode); } catch { /* ignore */ }
   }, [mode]);
 
-  const setMode = useCallback((m: ThemeMode) => {
-    // Brief cross-fade of colours while the mode switches; skipped by the reduced-motion rule in CSS.
+  const setMode = useCallback((next: ThemeMode) => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (reduce) {
+      setModeState(next);
+      return;
+    }
+    if (doc.startViewTransition) {
+      // Cross-fade the old and new rendering as whole images: no element passes through
+      // a mixed, incorrect intermediate colour. The DOM is switched synchronously inside the callback.
+      doc.startViewTransition(() => {
+        applyMode(next);
+        flushSync(() => setModeState(next));
+      });
+      return;
+    }
+    // Fallback: brief colour transition on every element.
     const el = document.documentElement;
     el.classList.add('theme-transition');
-    setModeState(m);
+    setModeState(next);
     window.setTimeout(() => el.classList.remove('theme-transition'), 260);
   }, []);
 
@@ -68,11 +84,13 @@ export function UiProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem('privex.sidebar', v ? 'collapsed' : 'expanded'); } catch { /* ignore */ }
   }, []);
 
+  // Each toast dismisses itself when its timer bar finishes (see ToastItem); errors stay longest
+  // and hovering or focusing a toast pauses its timer. At most four are stacked.
   const toast = useCallback((kind: ToastKind, title: string, body?: string) => {
     const id = ++toastSeq;
-    setToasts((t) => [...t, { id, kind, title, body }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    setToasts((t) => [...t, { id, kind, title, body }].slice(-4));
   }, []);
+  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
 
   const theme: Theme = mode === 'dark' ? 'dark' : 'light';
   const value = useMemo(
@@ -90,42 +108,56 @@ export function UiProvider({ children }: { children: ReactNode }) {
     [theme, mode, setMode, toast, assistantOpen, sidebarCollapsed, setSidebarCollapsed],
   );
 
-  const icon = { success: CheckCircle2, error: XCircle, info: Info, warning: AlertTriangle };
-  const color = { success: 'text-success-600 dark:text-success-500', error: 'text-critical-500', info: 'text-info-600 dark:text-info-400', warning: 'text-warning-600 dark:text-warning-500' };
-
   return (
     <UiContext.Provider value={value}>
       {children}
       <div className="pointer-events-none fixed bottom-4 right-4 z-[70] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2" role="status" aria-live="polite">
         <AnimatePresence initial={false}>
-          {toasts.map((t) => {
-            const Icon = icon[t.kind];
-            return (
-              <m.div
-                key={t.id}
-                layout
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-auto flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-pop dark:border-white/10 dark:bg-navy-800"
-              >
-                <Icon className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${color[t.kind]}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white">{t.title}</p>
-                  {t.body && <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">{t.body}</p>}
-                </div>
-                <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} className="rounded-md p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Dismiss">
-                  <X className="h-4 w-4" />
-                </button>
-              </m.div>
-            );
-          })}
+          {toasts.map((t) => <ToastItem key={t.id} t={t} onDismiss={dismiss} />)}
         </AnimatePresence>
       </div>
     </UiContext.Provider>
   );
 }
+
+const TOAST_MS: Record<ToastKind, number> = { success: 4500, info: 5000, warning: 7000, error: 9000 };
+const TOAST_ICON = { success: CheckCircle2, error: XCircle, info: Info, warning: AlertTriangle };
+const TOAST_COLOR = { success: 'text-success-600 dark:text-success-500', error: 'text-critical-500', info: 'text-info-600 dark:text-info-400', warning: 'text-warning-600 dark:text-warning-500' };
+const TOAST_BAR = { success: 'bg-success-500', error: 'bg-critical-500', info: 'bg-info-500', warning: 'bg-warning-500' };
+
+const ToastItem = forwardRef<HTMLDivElement, { t: Toast; onDismiss: (id: number) => void }>(function ToastItem({ t, onDismiss }, ref) {
+  const Icon = TOAST_ICON[t.kind];
+  return (
+    <m.div
+      ref={ref}
+      layout
+      role={t.kind === 'error' ? 'alert' : undefined}
+      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 24, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="toast pointer-events-auto relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-800"
+    >
+      <div className="flex items-start gap-3 p-3.5">
+        <Icon className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${TOAST_COLOR[t.kind]}`} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white">{t.title}</p>
+          {t.body && <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">{t.body}</p>}
+        </div>
+        <button onClick={() => onDismiss(t.id)} className="rounded-md p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Dismiss notification">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      {/* Timer bar: its CSS animation end dismisses the toast; hover/focus pauses it. */}
+      <span
+        aria-hidden="true"
+        className={`toast-timer absolute inset-x-0 bottom-0 h-[2px] opacity-60 ${TOAST_BAR[t.kind]}`}
+        style={{ ['--toast-ms' as string]: `${TOAST_MS[t.kind]}ms` }}
+        onAnimationEnd={() => onDismiss(t.id)}
+      />
+    </m.div>
+  );
+});
 
 export function useUi(): UiValue {
   const ctx = useContext(UiContext);

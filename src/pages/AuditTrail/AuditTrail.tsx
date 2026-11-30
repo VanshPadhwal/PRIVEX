@@ -11,6 +11,7 @@ import { downloadCsv } from '../../utils/csv';
 import { ACTION_CATEGORY, actionLabel } from './auditMeta';
 import type { AuditEvent } from '../../types';
 import { LogoMark } from '../../components/layout/Logo';
+import { ActionButton } from '../../components/common/ActionButton';
 
 const CAT_TONE: Record<string, 'blue' | 'green' | 'red' | 'amber' | 'violet' | 'slate'> = {
   Requests: 'blue', Approvals: 'green', Rejections: 'red', Grants: 'green', Revocations: 'red', Expirations: 'amber', 'Emergency access': 'red', 'Joiner / Mover / Leaver': 'violet', Risk: 'amber', 'Access reviews': 'blue', System: 'slate',
@@ -47,7 +48,7 @@ export function AuditTrail() {
         eyebrow="Complete visibility"
         title="Audit Trail"
         description="An append-only record of every request, decision, grant, revocation, expiry, emergency action, lifecycle change and remediation in PRIVEX."
-        actions={<><button className="btn-secondary" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print report</button><button className="btn-primary" onClick={exportCsv}><Download className="h-4 w-4" /> Export CSV</button></>}
+        actions={<><button className="btn-secondary" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print report</button><ActionButton className="btn-primary" icon={Download} successLabel="Exported" onAction={exportCsv}>Export CSV</ActionButton></>}
       />
       <div className="print-only mb-6">
         <div className="flex items-center gap-3"><LogoMark size={36} /><div><p className="text-xl font-semibold">PRIVEX Audit Report</p><p className="text-sm">Generated {fmtDateTime(new Date().toISOString())} · {rows.length} events · simulated academic data</p></div></div>

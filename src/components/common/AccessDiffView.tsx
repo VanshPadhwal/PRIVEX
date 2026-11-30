@@ -7,10 +7,12 @@ import { PrivilegeChip } from './badges';
 import { Callout } from './ui';
 import { Sparkles } from 'lucide-react';
 import { cx } from '../../utils/format';
+import { AnimatePresence, m } from 'motion/react';
+import { listItem } from '../../motion';
 
 function Row({ ref_, dbs, children }: { ref_: TableRef; dbs: DatabaseAsset[]; children: React.ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+    <m.li layout="position" variants={listItem} initial="hidden" animate="show" exit="exit" className="flex flex-wrap items-center justify-between gap-2 py-1.5">
       <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
         {ref_.sensitive && <Lock className="h-3.5 w-3.5 shrink-0 text-critical-500" aria-label="Classified data" />}
         <span className="font-mono text-[12px] text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">
@@ -18,7 +20,7 @@ function Row({ ref_, dbs, children }: { ref_: TableRef; dbs: DatabaseAsset[]; ch
         </span>
       </span>
       <span className="flex flex-wrap gap-1">{children}</span>
-    </li>
+    </m.li>
   );
 }
 
@@ -36,7 +38,9 @@ export function AccessDiffView({ diff, dbs, verb, subject, title = 'Access impac
           {(diff.newTables.length > 0 || diff.elevated.length > 0) && (
             <div className="rounded-xl border border-success-500/25 bg-success-50/40 p-3 dark:bg-success-500/[0.05]">
               <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-success-600"><ArrowUpRight className="h-3.5 w-3.5" /> Gained</p>
+              {/* Rows animate in/out as the requested privileges change (not on first render). */}
               <ul className="divide-y divide-success-500/10">
+                <AnimatePresence initial={false}>
                 {diff.newTables.map((t) => (
                   <Row key={t.key} ref_={t} dbs={dbs}>{t.privileges.map((p) => <PrivilegeChip key={p} p={p} added />)}</Row>
                 ))}
@@ -45,6 +49,7 @@ export function AccessDiffView({ diff, dbs, verb, subject, title = 'Access impac
                     {added.map((p) => <PrivilegeChip key={p} p={p} added />)}
                   </Row>
                 ))}
+                </AnimatePresence>
               </ul>
             </div>
           )}
@@ -52,12 +57,14 @@ export function AccessDiffView({ diff, dbs, verb, subject, title = 'Access impac
             <div className="rounded-xl border border-critical-500/25 bg-critical-50/40 p-3 dark:bg-critical-500/[0.05]">
               <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-critical-600"><ArrowDownRight className="h-3.5 w-3.5" /> Removed</p>
               <ul className="divide-y divide-critical-500/10">
+                <AnimatePresence initial={false}>
                 {diff.removedTables.map((t) => (
                   <Row key={t.key} ref_={t} dbs={dbs}>{t.privileges.map((p) => <PrivilegeChip key={p} p={p} removed />)}</Row>
                 ))}
                 {diff.reduced.map(({ ref, removed }) => (
                   <Row key={ref.key} ref_={ref} dbs={dbs}>{removed.map((p) => <PrivilegeChip key={p} p={p} removed />)}</Row>
                 ))}
+                </AnimatePresence>
               </ul>
             </div>
           )}

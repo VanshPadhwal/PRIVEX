@@ -7,6 +7,7 @@ import { AssistantPanel } from './AssistantPanel';
 import { allNav } from './nav';
 import { hasSession } from '../../pages/Login';
 import { ErrorBoundary } from '../common/ErrorBoundary';
+import { ROUTES, preloadRoute } from '../../routes';
 
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -18,6 +19,19 @@ export function AppShell() {
     document.title = n && n.path !== '/' ? `${n.label} · PRIVEX` : 'PRIVEX — Intelligent Database Access Governance';
     mainRef.current?.scrollTo(0, 0);
   }, [loc.pathname]);
+
+  // After the first page has rendered, fetch the remaining pages' code in idle time so later
+  // navigation is instant and skeletons only appear on a cold first load.
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const run = () => ROUTES.forEach((r) => preloadRoute(r.path));
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 4000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(run, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   if (!hasSession()) return <Navigate to="/login" replace />;
 

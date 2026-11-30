@@ -15,6 +15,7 @@ import { fmtDateTime, hoursLabel, relative } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
 import type { AccessRequest, RequestStatus } from '../../types';
 import { isGovernanceAdmin } from '../../services/authz';
+import { ActionButton } from '../../components/common/ActionButton';
 
 
 export function Requests() {
@@ -68,7 +69,7 @@ export function Requests() {
         description="Request exactly the access you need — with plain-English explanations and an impact preview before you submit."
         actions={
           <>
-            <button className="btn-secondary" onClick={() => { downloadCsv('access-requests.csv', ['ID', 'Requester', 'Database', 'Scope', 'Privileges', 'Duration', 'Status', 'Created', 'Decided', 'Decided by', 'Justification', 'Comment'], state.requests.map((r) => [r.id, L.empName(r.requesterId), L.dbName(r.databaseId), scopeLabel(r, state.databases), r.privileges.join(' '), hoursLabel(r.durationHours), r.status, r.createdAt, r.decidedAt, L.empName(r.decidedBy), r.justification, r.comment])); toast('success', 'Requests exported'); }}><Download className="h-4 w-4" /> Export</button>
+            <ActionButton className="btn-secondary" icon={Download} successLabel="Exported" onAction={() => { downloadCsv('access-requests.csv', ['ID', 'Requester', 'Database', 'Scope', 'Privileges', 'Duration', 'Status', 'Created', 'Decided', 'Decided by', 'Justification', 'Comment'], state.requests.map((r) => [r.id, L.empName(r.requesterId), L.dbName(r.databaseId), scopeLabel(r, state.databases), r.privileges.join(' '), hoursLabel(r.durationHours), r.status, r.createdAt, r.decidedAt, L.empName(r.decidedBy), r.justification, r.comment])); toast('success', 'Requests exported'); }}>Export</ActionButton>
             <button className="btn-primary" onClick={() => { setDraft(emptyDraft(state.currentUserId)); setErrors({}); setOpen(true); }}><FilePlus2 className="h-4 w-4" /> New request</button>
           </>
         }

@@ -1,6 +1,9 @@
-import { NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { m as motion } from 'motion/react';
-import { PanelLeftClose, PanelLeftOpen, Sparkles, X, ChevronRight } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Sparkles, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Collapse, Swap, T, useMounted } from '../../motion';
+import { preloadRoute } from '../../routes';
 import { Logo, LogoMark } from './Logo';
 import { bottomNav, mainNav, type NavItem } from './nav';
 import { useMetrics } from '../../hooks/useMetrics';
@@ -11,6 +14,11 @@ import { Tooltip } from '../common/Tooltip';
 import { cx } from '../../utils/format';
 
 const GROUPS = ['Workspace', 'Access', 'Security'] as const;
+const GROUPS_KEY = 'privex.navGroups';
+
+function readClosedGroups(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+}
 
 export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
   const m = useMetrics();
@@ -19,6 +27,15 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
   const me = state.employees.find((e) => e.id === state.currentUserId);
   // The drawer on small screens is always full width; collapsing applies to the docked desktop sidebar.
   const collapsed = sidebarCollapsed && !mobileOpen;
+  const mounted = useMounted();
+  const loc = useLocation();
+  const [closedGroups, setClosedGroups] = useState<string[]>(readClosedGroups);
+  const toggleGroup = (g: string) => {
+    const next = closedGroups.includes(g) ? closedGroups.filter((x) => x !== g) : [...closedGroups, g];
+    setClosedGroups(next);
+    try { localStorage.setItem(GROUPS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
+  const activeGroup = mainNav.find((n) => (n.path === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.path)))?.group;
 
   const badges: Record<NonNullable<NavItem['badgeKey']>, { n: number; tone: string; label: string }> = {
     pendingApprovals: { n: m.pendingRequests + m.pendingExtensions, tone: 'bg-brand-600 text-white', label: 'awaiting decision' },
@@ -37,6 +54,8 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
           to={n.path}
           end={n.path === '/'}
           onClick={onClose}
+          onMouseEnter={() => preloadRoute(n.path)}
+          onFocus={() => preloadRoute(n.path)}
           aria-label={collapsed ? n.label : undefined}
           className={({ isActive }) =>
             cx(
@@ -49,13 +68,13 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
           {({ isActive }) => (
             <>
               {isActive && (
-                <motion.span layoutId="nav-active" className="absolute inset-0 rounded-lg bg-nav-elev ring-1 ring-inset ring-nav-border" transition={{ type: 'tween', duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
+                <motion.span layoutId="nav-active" className="absolute inset-0 rounded-lg bg-nav-elev ring-1 ring-inset ring-nav-border" transition={T.base}>
                   <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-400" />
                 </motion.span>
               )}
-              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-colors duration-150', isActive ? 'text-brand-400' : 'text-nav-muted group-hover:text-nav-text')} />
-              {!collapsed && <span className="relative flex-1 truncate">{n.label}</span>}
-              {count > 0 && !collapsed && <span className={cx('relative min-w-[20px] rounded-md px-1.5 text-center text-[10.5px] font-semibold leading-[18px] tabular-nums', b!.tone)}>{count}</span>}
+              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-[color,transform] duration-150 ease-out group-active:scale-90', isActive ? 'text-brand-400' : 'text-nav-muted group-hover:text-nav-text')} />
+              {!collapsed && <motion.span className="relative flex-1 truncate" initial={mounted ? { opacity: 0, x: -4 } : false} animate={{ opacity: 1, x: 0 }} transition={{ ...T.base, delay: 0.06 }}>{n.label}</motion.span>}
+              {count > 0 && !collapsed && <Swap k={count} className="relative"><span className={cx('min-w-[20px] rounded-md px-1.5 text-center text-[10.5px] font-semibold leading-[18px] tabular-nums', b!.tone)}>{count}</span></Swap>}
               {count > 0 && collapsed && <span className={cx('absolute right-2.5 top-1.5 h-1.5 w-1.5 rounded-full', b!.tone.split(' ')[0])} />}
             </>
           )}
@@ -92,9 +111,19 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
               {collapsed ? (
                 gi > 0 && <div className="mx-2 mb-3 border-t border-nav-border" />
               ) : (
-                <p className="px-2.5 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-nav-muted/80">{g}</p>
+                <button
+                  onClick={() => toggleGroup(g)}
+                  aria-expanded={!closedGroups.includes(g) || activeGroup === g}
+                  className="group/g flex w-full items-center justify-between rounded-md px-2.5 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-nav-muted/80 transition-colors hover:text-nav-text"
+                >
+                  {g}
+                  <ChevronDown className={cx('h-3.5 w-3.5 opacity-0 transition-[transform,opacity] duration-200 group-hover/g:opacity-100 group-focus-visible/g:opacity-100', closedGroups.includes(g) && activeGroup !== g && '-rotate-90 opacity-100')} />
+                </button>
               )}
-              <div className="space-y-px">{mainNav.filter((n) => n.group === g).map(item)}</div>
+              {/* Groups collapse on demand; the group holding the current page always stays open. */}
+              <Collapse open={collapsed || !closedGroups.includes(g) || activeGroup === g}>
+                <div className="space-y-px">{mainNav.filter((n) => n.group === g).map(item)}</div>
+              </Collapse>
             </div>
           ))}
         </nav>

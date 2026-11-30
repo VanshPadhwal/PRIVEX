@@ -10,6 +10,7 @@ import { downloadCsv } from '../../utils/csv';
 import { fmtDateTime } from '../../utils/time';
 import { cx } from '../../utils/format';
 import { LogoMark } from '../../components/layout/Logo';
+import { ActionButton } from '../../components/common/ActionButton';
 
 export function Reports() {
   const { state, now } = useStore();
@@ -49,7 +50,7 @@ export function Reports() {
             title={report.title}
             subtitle={report.description}
             pad={false}
-            actions={<span className="no-print flex gap-2"><button className="btn-secondary btn-sm" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" /> Print</button><button className="btn-primary btn-sm" onClick={() => { downloadCsv(`${report.id}-report.csv`, report.columns.map((c) => c.header), rows.map((r) => report.columns.map((c) => r.cells[c.key]))); toast('success', `${report.title} exported`, `${rows.length} rows.`); }}><Download className="h-3.5 w-3.5" /> Export CSV</button></span>}
+            actions={<span className="no-print flex gap-2"><button className="btn-secondary btn-sm" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" /> Print</button><ActionButton className="btn-primary btn-sm" icon={Download} successLabel="Exported" onAction={() => { downloadCsv(`${report.id}-report.csv`, report.columns.map((c) => c.header), rows.map((r) => report.columns.map((c) => r.cells[c.key]))); toast('success', `${report.title} exported`, `${rows.length} rows.`); }}>Export CSV</ActionButton></span>}
           >
             <div className="no-print flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] md:flex-row">
               <SearchInput value={q} onChange={setQ} placeholder="Filter rows…" className="md:max-w-xs md:flex-1" />

@@ -16,6 +16,7 @@ import { downloadCsv } from '../../utils/csv';
 import { JML } from './JML';
 import { isGovernanceAdmin } from '../../services/authz';
 import type { Employee } from '../../types';
+import { ActionButton } from '../../components/common/ActionButton';
 
 type Tab = 'directory' | 'departments' | 'groups' | 'roles' | 'jml';
 
@@ -47,10 +48,10 @@ export function People() {
         title="People & Teams"
         description="Employee directory, organisational structure, group and role memberships — plus Joiner, Mover and Leaver workflows that keep access aligned with each person's job."
         actions={
-          <button className="btn-secondary" onClick={() => {
+          <ActionButton className="btn-secondary" icon={Download} successLabel="Exported" onAction={() => {
             downloadCsv('people.csv', ['ID', 'Name', 'Email', 'Title', 'Department', 'Manager', 'Status', 'Account type', 'Groups', 'Effective permissions', 'Last login'], state.employees.map((e) => [e.id, e.name, e.email, e.title, L.deptName(e.departmentId), L.empName(e.managerId), e.status, e.accountType, e.groupIds.map((g) => L.group(g)?.name).join('; '), m.effectiveByEmp.get(e.id)?.length ?? 0, e.activity.lastLoginAt ?? 'never']));
             toast('success', 'Directory exported');
-          }}><Download className="h-4 w-4" /> Export CSV</button>
+          }}>Export CSV</ActionButton>
         }
       />
       <Tabs

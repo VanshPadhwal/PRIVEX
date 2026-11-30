@@ -163,6 +163,8 @@ Every mutation writes `AuditEvent { id, timestamp, actorId, action, employeeId?,
 - Theme mode (`privex.themeMode`: hybrid, light or dark), sidebar state (`privex.sidebar`) and session flag (`privex.session`) are stored separately.
 
 ## 9. UI architecture
+- Routes are declared once in `src/routes.tsx`: each page is a lazily loaded chunk with a page-shaped skeleton, preloaded on link hover/focus and in idle time after the first page renders.
+- Motion primitives and tokens live in `src/motion/index.tsx` (see DESIGN_DECISIONS D16).
 - `AppShell` = collapsible Sidebar (grouped navigation, assistant, settings, profile) + Topbar (breadcrumbs, global search, notifications, Appearance menu, profile/persona menu) + routed page inside an error boundary + Assistant panel.
 - Reusable components: `Card`, `StatCard`, `Badge`, `Tabs`, `Segmented`, `Tooltip`, `DataTable` (sorting, pagination), `Modal` (optional dark focus header), `Drawer`, `ConfirmDialog`, `PermissionExplainer`, `AccessDiffView`, `InheritanceGraph`.
 - Design tokens in `tailwind.config.js`: neutral `slate` scale (canvas `#F5F7F9`, border `#E5E9EE`, text `#18232D` / `#697586` / `#98A2B3`), teal `brand` accent (`#0F766E`), semantic `success` / `warning` / `critical` / `info`, dark surfaces `navy`, and CSS-variable colours `nav-*` (sidebar) and `ink-*` (dark focus panels) that change with `data-theme`. Component classes (`.btn-*`, `.card`, `.input`, `.menu`, `.ink`) live in `src/styles/index.css`. See DESIGN_DECISIONS D11, D15, D16.

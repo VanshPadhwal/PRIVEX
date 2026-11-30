@@ -16,6 +16,8 @@ import { remediationOptions, type RemediationOption } from '../../services/remed
 import { fmtDateTime, relative } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
 import type { FindingStatus, RiskType } from '../../types';
+import { ActionButton } from '../../components/common/ActionButton';
+import { useChartMotion } from '../../motion';
 
 export function RiskCenter() {
   const { state, now, actions } = useStore();
@@ -32,6 +34,7 @@ export function RiskCenter() {
   const [confirm, setConfirm] = useState<RemediationOption | null>(null);
   const finding = state.findings.find((f) => f.id === params.get('finding'));
   const P = usePermissions();
+  const chart = useChartMotion();
 
   const rows = useMemo(() => state.findings
     .filter((f) => (status === 'all' || (status === 'open' ? isOpenFinding(f) : !isOpenFinding(f))) && (!type || f.type === type) && (!sev || f.severity === sev))
@@ -51,8 +54,8 @@ export function RiskCenter() {
         description="PRIVEX continuously evaluates access against nine detection rules. Every finding shows its evidence, why it matters and how to fix it — and metrics update as soon as a finding is remediated."
         actions={
           <>
-            <button className="btn-secondary" onClick={() => { downloadCsv('risk-findings.csv', ['Risk ID', 'Severity', 'Type', 'Title', 'Affected resource', 'Employee', 'Status', 'Detected', 'Resolved', 'Evidence', 'Remediation'], state.findings.map((f) => [f.id, f.severity, RISK_TYPE_LABEL[f.type], f.title, f.resource, L.empName(f.employeeId), f.status, f.detectedAt, f.resolvedAt, f.evidence.join(' | '), f.remediation])); toast('success', 'Findings exported'); }}><Download className="h-4 w-4" /> Export</button>
-            <button className="btn-primary" onClick={() => { actions.runScan(); toast('success', 'Detection scan complete', `${state.findings.filter(isOpenFinding).length} open findings after reconciliation.`); }}><Radar className="h-4 w-4" /> Run detection scan</button>
+            <ActionButton className="btn-secondary" icon={Download} successLabel="Exported" onAction={() => { downloadCsv('risk-findings.csv', ['Risk ID', 'Severity', 'Type', 'Title', 'Affected resource', 'Employee', 'Status', 'Detected', 'Resolved', 'Evidence', 'Remediation'], state.findings.map((f) => [f.id, f.severity, RISK_TYPE_LABEL[f.type], f.title, f.resource, L.empName(f.employeeId), f.status, f.detectedAt, f.resolvedAt, f.evidence.join(' | '), f.remediation])); toast('success', 'Findings exported'); }}>Export</ActionButton>
+            <ActionButton className="btn-primary" icon={Radar} successLabel="Scan complete" onAction={() => { actions.runScan(); toast('success', 'Detection scan complete', `${state.findings.filter(isOpenFinding).length} open findings after reconciliation.`); }}>Run detection scan</ActionButton>
           </>
         }
       />
@@ -74,7 +77,7 @@ export function RiskCenter() {
                   <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
                   <YAxis type="category" dataKey="name" width={190} interval={0} tickLine={false} axisLine={false} />
                   <Tooltip cursor={{ fill: 'rgba(152,162,179,.1)' }} />
-                  <Bar dataKey="value" name="Open findings" radius={[0, 3, 3, 0]} barSize={12} fill="#0F766E" animationDuration={500} />
+                  <Bar dataKey="value" name="Open findings" radius={[0, 3, 3, 0]} barSize={12} fill="#0F766E" {...chart} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

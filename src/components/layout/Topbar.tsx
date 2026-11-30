@@ -5,6 +5,7 @@ import { useStore } from '../../context/AppStore';
 import { useUi, type ThemeMode } from '../../context/UiContext';
 import { allNav, sectionOf } from './nav';
 import { Tooltip } from '../common/Tooltip';
+import { Popover, Swap } from '../../motion';
 import { globalSearch } from '../../services/search';
 import { Avatar, Badge } from '../common/ui';
 import { cx } from '../../utils/format';
@@ -112,8 +113,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           aria-label="Global search"
         />
         <span className="kbd pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 sm:inline">Ctrl K</span>
-        {searchOpen && q.trim().length >= 2 && (
-          <div className="menu absolute left-0 right-0 top-11 max-h-[420px] overflow-y-auto p-1.5">
+        <Popover open={searchOpen && q.trim().length >= 2} className="menu absolute left-0 right-0 top-11 max-h-[420px] overflow-y-auto p-1.5" origin="top center">
             {results.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-slate-500">No matches for “{q}”.</p>
             ) : (
@@ -127,8 +127,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                 </button>
               ))
             )}
-          </div>
-        )}
+        </Popover>
       </div>
 
       {state.timeOffsetMs > 0 && (
@@ -141,11 +140,10 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <Tooltip label="Notifications">
           <button className={cx('btn-icon relative', notifOpen && 'bg-slate-100 text-slate-900 dark:bg-white/[0.07] dark:text-white')} onClick={() => setNotifOpen((o) => !o)} aria-label={`Notifications (${unread} unread)`} aria-expanded={notifOpen}>
             <Bell className="h-[18px] w-[18px]" />
-            {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-critical-500 px-1 text-[10px] font-semibold text-white ring-2 ring-white dark:ring-navy-950">{unread > 9 ? '9+' : unread}</span>}
+            {unread > 0 && <Swap k={unread} className="absolute right-1 top-1"><span className="grid h-4 min-w-[16px] place-items-center rounded-full bg-critical-500 px-1 text-[10px] font-semibold text-white ring-2 ring-white dark:ring-navy-950">{unread > 9 ? '9+' : unread}</span></Swap>}
           </button>
         </Tooltip>
-        {notifOpen && (
-          <div className="menu fixed left-2 right-2 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-11 sm:w-[380px]">
+        <Popover open={notifOpen} className="menu fixed left-2 right-2 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-11 sm:w-[380px]">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-white/[0.07]">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">PRIVEX notifications</p>
               <button className="btn-ghost btn-sm" onClick={() => actions.markAllNotificationsRead()} disabled={!unread}>
@@ -176,8 +174,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                 ))
               )}
             </div>
-          </div>
-        )}
+        </Popover>
       </div>
 
       <div ref={themeRef} className="relative">
@@ -186,8 +183,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             {mode === 'dark' ? <Moon className="h-[18px] w-[18px]" /> : mode === 'light' ? <Sun className="h-[18px] w-[18px]" /> : <PanelLeft className="h-[18px] w-[18px]" />}
           </button>
         </Tooltip>
-        {themeOpen && (
-          <div className="menu absolute right-0 top-11 w-64 p-1.5" role="menu">
+        <Popover open={themeOpen} className="menu absolute right-0 top-11 w-64 p-1.5" role="menu">
             <p className="px-2.5 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-slate-400">Appearance</p>
             {THEME_OPTIONS.map((o) => (
               <button key={o.id} role="menuitemradio" aria-checked={mode === o.id} className="menu-item py-2" onClick={() => { setMode(o.id); setThemeOpen(false); }}>
@@ -196,16 +192,14 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                 {mode === o.id && <Check className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />}
               </button>
             ))}
-          </div>
-        )}
+        </Popover>
       </div>
 
       <div ref={profileRef} className="relative">
         <button className="flex items-center rounded-full p-0.5 ring-slate-200 transition hover:ring-2 dark:ring-white/15" onClick={() => setProfileOpen((o) => !o)} aria-label="Profile menu" aria-expanded={profileOpen}>
           <Avatar name={me.name} size={30} />
         </button>
-        {profileOpen && (
-          <div className="menu absolute right-0 top-11 w-72 p-1.5">
+        <Popover open={profileOpen} className="menu absolute right-0 top-11 w-72 p-1.5">
             <div className="flex items-center gap-3 px-2.5 py-2.5">
               <Avatar name={me.name} size={38} />
               <div className="min-w-0">
@@ -229,8 +223,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             <Link to="/profile" onClick={() => setProfileOpen(false)} className="menu-item py-2"><UserCircle2 className="h-4 w-4 text-slate-400" /> My profile & access</Link>
             <Link to="/settings" onClick={() => setProfileOpen(false)} className="menu-item py-2"><Settings className="h-4 w-4 text-slate-400" /> Settings</Link>
             <button onClick={() => { setProfileOpen(false); clearSession(); nav('/login'); }} className="menu-item py-2"><LogOut className="h-4 w-4 text-slate-400" /> Sign out</button>
-          </div>
-        )}
+        </Popover>
       </div>
     </header>
   );

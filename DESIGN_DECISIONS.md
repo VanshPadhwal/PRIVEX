@@ -75,9 +75,24 @@ Buttons and badges with white text use the 600/700 shades (teal `#0F766E`, succe
 **Decision:** `hybrid` (default), `light` and `dark`, chosen from the top-bar Appearance menu or Settings and stored in `localStorage['privex.themeMode']`. An inline script in `index.html` applies the mode before first paint.
 **How:** the workspace uses Tailwind `dark:` variants (the `dark` class is set only in dark mode). The sidebar and focus panels read CSS variables (`--nav-*`, `--ink-*`) defined per `data-theme`, so the same markup is dark in hybrid and dark mode and light in light mode. A previously saved `privex.theme = dark` is honoured once; everything else starts in hybrid.
 
-## D16. Motion
-**Decision:** short, functional transitions (150–250 ms, ease-out) for the sidebar collapse and active indicator, tab underline, menus, dialogs and drawers (enter and exit), toasts, button press, table-row hover, theme change and page entry. No bounce, glow or looping decoration.
-**How:** CSS transitions for hover/press; `motion` (already a project dependency) for enter/exit and shared-layout indicators. `MotionConfig reducedMotion="user"` plus a `prefers-reduced-motion` CSS rule turn animation off for users who ask for it. Cost: `motion` is a separate cached chunk of about 55 KB gzipped.
+## D16. Motion system
+**Decision:** motion is functional feedback, not decoration: 150–250 ms for interactions, ease-out on entry and ease-in on exit, transform and opacity only (height only for small disclosures), no bounce, glow or looping decoration. Animation never delays an action.
+**How:** one module, `src/motion/index.tsx`, holds the tokens (`DUR`, `EASE`, `STAGGER`, `T`), shared variants (`fadeUp`, `fadeIn`, `popover`, `listItem`, `stagger`) and primitives:
+- `Stagger` / `StaggerItem` / `Reveal` for page sections and lists entering in sequence;
+- `Popover` for menus and search results that animate in and out;
+- `Collapse` for the sidebar groups;
+- `Swap` to cross-fade a changing status, severity, badge count or page number (never on first render);
+- `AnimatedNumber` for count-up KPIs: it writes the DOM directly instead of re-rendering per frame, keeps the true value in screen-reader text and animates later data changes from the current number;
+- `useChartMotion` so Recharts animation follows the tokens and reduced-motion preference;
+- `Skeleton` / `PageSkeleton` for route loading.
+
+`ActionButton` adds a spinner (for real async work) and a brief success check without changing the button's width. Toasts dismiss themselves from a CSS timer bar (4.5 s success, 5 s info, 7 s warning, 9 s error), pause on hover or focus, and stack at most four. Theme changes use the View Transitions API for a whole-page cross-fade (falling back to colour transitions).
+
+**Accessibility:** `MotionConfig reducedMotion="user"` and a `prefers-reduced-motion` CSS block remove movement while keeping state changes visible (values appear immediately, dialogs open instantly, the toast timer keeps its real duration). Dialogs and drawers trap Tab, close on Escape and restore focus to their opener. Forms focus the first field; read-only drawers focus the panel itself.
+
+**Security-critical actions** keep their explicit confirmation dialogs (approve, reject with a reason, break-glass, remediation, revocation); animation only reinforces what the dialog and toast already state.
+
+**Cost:** `motion` is a separate cached chunk (about 60 KB gzipped). Pages are now code-split and preloaded on link hover and in idle time, so the main bundle fell from about 400 KB to about 190 KB.
 
 ## Limitations
 
