@@ -1,7 +1,12 @@
-// PRIVEX shared application state.
-// A single store holds every entity; all mutations go through `mutate`, which
-// clones state, applies the change, processes time-based events, reconciles
-// risk findings, persists to LocalStorage and re-renders subscribers.
+// PRIVEX application state.
+//
+// The PostgreSQL-backed API is the source of truth. AppStoreProvider loads a permission-scoped
+// snapshot from GET /api/state, sends every change to the server (which authorises it), and
+// refreshes afterwards and periodically so changes by other users appear.
+//
+// The pure, in-memory engine below (createActions / finalizeDraft) is the original prototype logic.
+// It is no longer used by the UI; it is kept because scripts/verify.ts exercises it as an executable
+// specification that the server implementation was ported from.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
@@ -19,15 +24,18 @@ import type {
   ReviewDecision,
   Scope,
 } from '../types';
-import { createSeedState, STATE_VERSION, buildCampaignItems } from '../data/mock/seed';
+import { STATE_VERSION, buildCampaignItems } from '../data/mock/seed';
 import { addHoursIso, simNow } from '../utils/time';
+import { api, auth as authApi, onUnauthorized, ApiError, type Me } from '../api/client';
+import { createApiActions, type ApiActions } from '../api/actions';
+import { setIdentity } from '../services/authz';
+import { useUi } from './UiContext';
 import { reconcileFindings } from '../services/risk';
 import { remediationOptions } from '../services/remediation';
 import { computeEffective, isAssignmentActive, scopeLabel, sortPrivileges } from '../services/permissions';
 import type { Recommendation } from '../services/recommendations';
 import { canDecideOnDatabase, canRevokeGrant, decisionBlockReason, isGovernanceAdmin, MAX_BREAK_GLASS_HOURS, requestValidationError } from '../services/authz';
 
-const STORAGE_KEY = 'privex.state';
 const REQUEST_SLA_DAYS = 7;
 
 /** Reject saved state with the wrong version or a missing/invalid structure (falls back to seed data). */
@@ -35,27 +43,6 @@ export function isWellFormedState(parsed: unknown): parsed is AppState {
   const p = parsed as Partial<AppState> | null;
   const arrays: (keyof AppState)[] = ['departments', 'employees', 'groups', 'roles', 'databases', 'assignments', 'requests', 'findings', 'campaigns', 'emergencies', 'audit', 'notifications', 'activity', 'dismissedRecommendations'];
   return !!p && p.version === STATE_VERSION && typeof p.currentUserId === 'string' && !!p.seq && arrays.every((k) => Array.isArray(p[k]));
-}
-
-function loadState(): AppState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (isWellFormedState(parsed)) return parsed;
-    }
-  } catch {
-    /* storage unavailable or corrupt — fall back to seed */
-  }
-  return createSeedState();
-}
-
-function saveState(s: AppState) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-  } catch {
-    /* ignore quota / private mode */
-  }
 }
 
 // ---------------------------------------------------------------- helpers
@@ -177,14 +164,6 @@ function processTime(d: Draft) {
       log(d, { actorId: 'system', action: 'REQUEST_EXPIRED', employeeId: r.requesterId, resource: scopeLabel(r, d.databases), databaseId: r.databaseId, previousState: 'Pending', newState: 'Expired', details: `${r.id} exceeded the ${REQUEST_SLA_DAYS}-day approval SLA.` });
     }
   }
-}
-
-function needsProcessing(s: AppState): boolean {
-  const now = simNow(s.timeOffsetMs).getTime();
-  return (
-    s.assignments.some((a) => a.status === 'active' && a.expiresAt && (new Date(a.expiresAt).getTime() <= now || (!a.expiryWarned && new Date(a.expiresAt).getTime() - now <= warningWindowMs(a)))) ||
-    s.requests.some((r) => r.status === 'Pending' && now - new Date(r.createdAt).getTime() > REQUEST_SLA_DAYS * 86_400_000)
-  );
 }
 
 function finalize(d: Draft) {
@@ -726,67 +705,179 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
   };
 }
 
-export type Actions = ReturnType<typeof createActions> & { resetDemo: () => void };
+export type Actions = ApiActions;
+
+export type AuthStatus = 'loading' | 'anonymous' | 'ready' | 'unavailable';
+
+export interface AuthState {
+  status: AuthStatus;
+  me: Me | null;
+  /** Message shown on the sign-in page (e.g. session expired) or the unavailable screen. */
+  notice: string | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  retry: () => void;
+}
 
 interface StoreValue {
   state: AppState;
   now: Date;
   actions: Actions;
+  auth: AuthState;
+  /** When the snapshot was last loaded from the server. */
+  syncedAt: Date | null;
+  refresh: () => Promise<void>;
 }
 
+const EMPTY_STATE: AppState = {
+  version: STATE_VERSION, currentUserId: '', timeOffsetMs: 0,
+  seq: { event: 0, request: 0, assignment: 0, risk: 0, emergency: 0, notification: 0, campaign: 0, employee: 0 },
+  departments: [], employees: [], groups: [], roles: [], databases: [], assignments: [], requests: [], findings: [], campaigns: [], emergencies: [],
+  audit: [], notifications: [], activity: [], dismissedRecommendations: [],
+};
+
+const POLL_MS = 15_000;
 const StoreContext = createContext<StoreValue | null>(null);
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(() => {
-    const s = loadState();
-    // Process anything that elapsed while the app was closed.
-    const d = structuredClone(s);
-    finalize(d);
-    return d;
-  });
-  const ref = useRef(state);
+  const { toast, clearToasts } = useUi();
+  const [state, setState] = useState<AppState>(EMPTY_STATE);
+  const [status, setStatus] = useState<AuthStatus>('loading');
+  const [me, setMe] = useState<Me | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [clock, setClock] = useState(() => Date.now());
+  const statusRef = useRef(status);
+  statusRef.current = status;
 
-  const mutate = useCallback(<T,>(fn: (d: Draft) => T): T => {
-    const d = structuredClone(ref.current);
-    const result = fn(d);
-    finalize(d);
-    ref.current = d;
-    setState(d);
+  const loadState = useCallback(async () => {
+    const s = await api.get<AppState>('/state');
+    setState(s);
+    setSyncedAt(new Date());
     setClock(Date.now());
-    saveState(d);
-    return result;
   }, []);
 
-  const actions = useMemo<Actions>(() => {
-    const a = createActions(mutate);
-    return {
-      ...a,
-      resetDemo: () => {
-        const s = createSeedState();
-        finalize(s); // process time-based events immediately, exactly as on first load
-        ref.current = s;
-        setState(s);
-        saveState(s);
-      },
-    };
-  }, [mutate]);
+  const bootstrap = useCallback(async () => {
+    setStatus('loading');
+    try {
+      const who = await authApi.me();
+      setMe(who);
+      setIdentity({ employeeId: who.employee_id, appRole: who.app_role });
+      await loadState();
+      setStatus('ready');
+    } catch (e) {
+      if (e instanceof ApiError && e.isAuth) {
+        setStatus('anonymous');
+      } else {
+        setNotice(e instanceof Error ? e.message : 'The PRIVEX server is unavailable.');
+        setStatus('unavailable');
+      }
+    }
+  }, [loadState]);
 
   useEffect(() => {
-    saveState(state);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // The prototype kept all data and a fake session flag in LocalStorage; drop them so no stale
+    // copy of governance data lingers in the browser.
+    try {
+      localStorage.removeItem('privex.state');
+      localStorage.removeItem('privex.session');
+    } catch {
+      /* storage unavailable */
+    }
+    void bootstrap();
+  }, [bootstrap]);
 
-  // Lifecycle ticker: drives expiry warnings and automatic expiration.
+  // Any 401 from the API (expired or revoked session) returns the user to the sign-in page.
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        if (statusRef.current !== 'ready') return;
+        setMe(null);
+        setIdentity(null);
+        setState(EMPTY_STATE);
+        clearToasts();
+        setNotice('Your session has ended. Sign in again to continue.');
+        setStatus('anonymous');
+      }),
+    [clearToasts],
+  );
+
+  const refresh = useCallback(async () => {
+    if (statusRef.current !== 'ready') return;
+    try {
+      await loadState();
+    } catch (e) {
+      if (e instanceof ApiError && e.isNetwork) toast('error', 'Connection lost', 'Showing the last data received. PRIVEX will retry automatically.');
+    }
+  }, [loadState, toast]);
+
+  // Multi-user synchronisation: poll while visible, and refresh when the tab regains focus.
   useEffect(() => {
+    if (status !== 'ready') return;
     const t = setInterval(() => {
       setClock(Date.now());
-      if (needsProcessing(ref.current)) mutate(() => undefined);
-    }, 15_000);
-    return () => clearInterval(t);
-  }, [mutate]);
+      if (document.visibilityState === 'visible') void refresh();
+    }, POLL_MS);
+    const onFocus = () => void refresh();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [status, refresh]);
 
+  const call = useCallback<Parameters<typeof createApiActions>[0]>(
+    async (label, fn) => {
+      try {
+        const result = await fn();
+        await refresh();
+        return result;
+      } catch (e) {
+        if (e instanceof ApiError) {
+          if (e.isAuth) return null; // handled by onUnauthorized
+          const detail = e.details?.map((d) => (d.field ? `${d.field}: ${d.message}` : d.message)).join('; ');
+          toast(e.status === 409 ? 'warning' : 'error', e.status === 403 ? 'Not allowed' : `${label} failed`, detail ? `${e.message} ${detail}` : e.message);
+          if (e.status === 409) await refresh(); // someone else changed it — show the latest state
+        } else {
+          toast('error', `${label} failed`, 'Unexpected error.');
+        }
+        return null;
+      }
+    },
+    [refresh, toast],
+  );
+
+  const actions = useMemo(() => createApiActions(call), [call]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const who = await authApi.login(email, password); // throws ApiError for the form to display
+      setMe(who);
+      setIdentity({ employeeId: who.employee_id, appRole: who.app_role });
+      setNotice(null);
+      await loadState();
+      setStatus('ready');
+    },
+    [loadState],
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      /* the session may already be gone */
+    }
+    setMe(null);
+    setIdentity(null);
+    setState(EMPTY_STATE);
+    clearToasts();
+    setNotice(null);
+    setStatus('anonymous');
+  }, [clearToasts]);
+
+  const authValue = useMemo<AuthState>(() => ({ status, me, notice, signIn, signOut, retry: () => void bootstrap() }), [status, me, notice, signIn, signOut, bootstrap]);
   const now = useMemo(() => new Date(clock + state.timeOffsetMs), [clock, state.timeOffsetMs]);
-  const value = useMemo(() => ({ state, now, actions }), [state, now, actions]);
+  const value = useMemo(() => ({ state, now, actions, auth: authValue, syncedAt, refresh }), [state, now, actions, authValue, syncedAt, refresh]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 

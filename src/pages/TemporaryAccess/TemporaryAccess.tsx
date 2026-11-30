@@ -57,8 +57,8 @@ export function TemporaryAccess() {
     return { done, events };
   }, [trace, state.requests, state.audit]);
 
-  const shift = (h: number) => {
-    actions.setTimeOffset(state.timeOffsetMs + h * 3_600_000);
+  const shift = async (h: number) => {
+    if (!(await actions.setTimeOffset(state.timeOffsetMs + h * 3_600_000))) return;
     toast('info', `Clock advanced +${h >= 24 ? `${h / 24}d` : `${h}h`}`, 'Expiry warnings and expirations were processed.');
   };
 
@@ -114,7 +114,7 @@ export function TemporaryAccess() {
               <button key={h} className="btn-secondary btn-sm" disabled={!isGovernanceAdmin(state.currentUserId)} onClick={() => shift(h)}><FastForward className="h-3.5 w-3.5" /> +{h >= 24 ? `${h / 24}d` : `${h}h`}</button>
             ))}
           </div>
-          <button className="btn-ghost btn-sm mt-2 w-full" disabled={!state.timeOffsetMs || !isGovernanceAdmin(state.currentUserId)} onClick={() => { actions.setTimeOffset(0); toast('info', 'Clock reset to real time'); }}><RotateCcw className="h-3.5 w-3.5" /> Reset to real time</button>
+          <button className="btn-ghost btn-sm mt-2 w-full" disabled={!state.timeOffsetMs || !isGovernanceAdmin(state.currentUserId)} onClick={async () => { if (await actions.setTimeOffset(0)) toast('info', 'Clock reset to real time'); }}><RotateCcw className="h-3.5 w-3.5" /> Reset to real time</button>
           {!isGovernanceAdmin(state.currentUserId) && <p className="mt-3 text-[11.5px] font-medium text-warning-700 dark:text-warning-500">Only a governance administrator can move the demo clock.</p>}
           <p className="mt-3 text-[11.5px] text-slate-500">Expired grants are not re-activated when the clock is reset — just as in production, expiry is permanent.</p>
         </Card>
@@ -171,10 +171,10 @@ export function TemporaryAccess() {
         )}
       </Card>
 
-      <Modal open={!!ext} onClose={() => setExt(null)} title="Request an extension" subtitle={ext && `${L.empName(ext.principalId)} · ${scopeLabel(ext, state.databases)} · expires ${relative(ext.expiresAt, now)}`} footer={<><button className="btn-secondary" onClick={() => setExt(null)}>Cancel</button><button className="btn-primary" onClick={() => {
+      <Modal open={!!ext} onClose={() => setExt(null)} title="Request an extension" subtitle={ext && `${L.empName(ext.principalId)} · ${scopeLabel(ext, state.databases)} · expires ${relative(ext.expiresAt, now)}`} footer={<><button className="btn-secondary" onClick={() => setExt(null)}>Cancel</button><button className="btn-primary" onClick={async () => {
         if (!ext) return;
         if (extReason.trim().length < 10) { setExtErr('Explain why more time is needed (min. 10 characters).'); return; }
-        actions.requestExtension(ext.id, extHours, extReason.trim());
+        if (!(await actions.requestExtension(ext.id, extHours, extReason.trim()))) return;
         toast('success', 'Extension requested', 'Sent to the Approval Center.');
         setExt(null);
       }}>Submit extension</button></>}>
@@ -184,7 +184,7 @@ export function TemporaryAccess() {
           <Field label="Reason" required error={extErr}><Textarea rows={3} value={extReason} onChange={(e) => setExtReason(e.target.value)} /></Field>
         </div>
       </Modal>
-      <ConfirmDialog open={!!revoke} onClose={() => setRevoke(null)} danger title="Revoke temporary access now?" body={revoke && `${L.empName(revoke.principalId)} will immediately lose ${revoke.privileges.join(', ')} on ${scopeLabel(revoke, state.databases)}.`} confirmLabel="Revoke" onConfirm={() => { if (revoke) { actions.revokeAssignment(revoke.id, 'Revoked early from Temporary Access.'); toast('success', 'Access revoked', revoke.id); } }} />
+      <ConfirmDialog open={!!revoke} onClose={() => setRevoke(null)} danger title="Revoke temporary access now?" body={revoke && `${L.empName(revoke.principalId)} will immediately lose ${revoke.privileges.join(', ')} on ${scopeLabel(revoke, state.databases)}.`} confirmLabel="Revoke" onConfirm={async () => { if (revoke && (await actions.revokeAssignment(revoke.id, 'Revoked early from Temporary Access.'))) { toast('success', 'Access revoked', revoke.id); } }} />
     </div>
   );
 }

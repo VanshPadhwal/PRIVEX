@@ -5,7 +5,8 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { AssistantPanel } from './AssistantPanel';
 import { allNav } from './nav';
-import { hasSession } from '../../pages/Login';
+import { useStore } from '../../context/AppStore';
+import { Logo } from './Logo';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { ROUTES, preloadRoute } from '../../routes';
 
@@ -13,6 +14,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const loc = useLocation();
   const mainRef = useRef<HTMLElement>(null);
+  const { auth } = useStore();
 
   useEffect(() => {
     const n = allNav.find((x) => (x.path === '/' ? loc.pathname === '/' : loc.pathname.startsWith(x.path)));
@@ -33,7 +35,28 @@ export function AppShell() {
     return () => window.clearTimeout(t);
   }, []);
 
-  if (!hasSession()) return <Navigate to="/login" replace />;
+  if (auth.status === 'anonymous') return <Navigate to="/login" replace />;
+  if (auth.status !== 'ready') {
+    return (
+      <div className="grid min-h-screen place-items-center bg-canvas p-6 dark:bg-navy-950">
+        <div className="flex max-w-sm flex-col items-center text-center">
+          <Logo className="mb-6" />
+          {auth.status === 'loading' ? (
+            <>
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500/30 border-t-brand-500" aria-hidden />
+              <p className="mt-4 text-sm text-slate-500" role="status">Connecting to PRIVEX…</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[15px] font-semibold text-slate-900 dark:text-white">The PRIVEX server is unreachable</p>
+              <p className="mt-1.5 text-sm text-slate-500">No data is shown until the connection is restored. Check that the API service is running.</p>
+              <button className="btn-primary mt-5" onClick={auth.retry}>Try again</button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -53,7 +76,7 @@ export function AppShell() {
             </ErrorBoundary>
           </m.div>
           <footer className="no-print mx-auto max-w-[1440px] border-t border-slate-200/70 px-4 py-4 text-[11.5px] text-slate-400 dark:border-white/[0.05] sm:px-6 lg:px-8">
-            PRIVEX · Intelligent Database Access Governance — academic prototype. All data and database operations are simulated; no real database is connected or modified.
+            PRIVEX · Intelligent Database Access Governance — governance data is stored by the PRIVEX server. Grants change a target database only through an approved, executed connector operation.
           </footer>
         </main>
       </div>

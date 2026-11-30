@@ -48,13 +48,13 @@ export function Requests() {
   );
   const count = (s: RequestStatus) => state.requests.filter((r) => r.status === s && (scope === 'all' || r.requesterId === state.currentUserId)).length;
 
-  const submit = () => {
+  const submit = async () => {
     const dup = state.requests.some((r) => r.status === 'Pending' && r.requesterId === draft.requesterId && r.databaseId === draft.databaseId && (r.schema ?? '') === draft.schema && (r.table ?? '') === draft.table && r.privileges.join() === [...draft.privileges].sort().join());
     const e = validateDraft(draft, dup);
     setErrors(e);
     if (Object.keys(e).length) return;
-    const id = actions.submitRequest({ requesterId: draft.requesterId, databaseId: draft.databaseId, schema: draft.schema || undefined, table: draft.table || undefined, privileges: draft.privileges, durationHours: draft.durationHours, justification: draft.justification.trim(), ticketRef: draft.ticketRef.trim() || undefined });
-    if (!id) { toast('error', 'Request not submitted', 'The request did not pass validation for your persona.'); return; }
+    const id = await actions.submitRequest({ requesterId: draft.requesterId, databaseId: draft.databaseId, schema: draft.schema || undefined, table: draft.table || undefined, privileges: draft.privileges, durationHours: draft.durationHours, justification: draft.justification.trim(), ticketRef: draft.ticketRef.trim() || undefined });
+    if (!id) return; // the server's reason was shown
     toast('success', `Request ${id} submitted`, 'It is now in the approval queue. An audit event was recorded.');
     setOpen(false);
     setParams({});
@@ -136,7 +136,7 @@ export function Requests() {
           );
         })()}
       </Drawer>
-      <ConfirmDialog open={!!cancel} onClose={() => setCancel(null)} title={`Cancel ${cancel?.id}?`} body="The request will be withdrawn from the approval queue." confirmLabel="Cancel request" danger onConfirm={() => { if (cancel) { actions.cancelRequest(cancel.id); toast('info', `${cancel.id} cancelled`); setDetail(null); } }} />
+      <ConfirmDialog open={!!cancel} onClose={() => setCancel(null)} title={`Cancel ${cancel?.id}?`} body="The request will be withdrawn from the approval queue." confirmLabel="Cancel request" danger onConfirm={async () => { if (cancel && (await actions.cancelRequest(cancel.id))) { toast('info', `${cancel.id} cancelled`); setDetail(null); } }} />
     </div>
   );
 }

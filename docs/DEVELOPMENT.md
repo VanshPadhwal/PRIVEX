@@ -35,12 +35,24 @@ uv run uvicorn app.main:app --reload --port 8000
 - Readiness (database reachable and migrations current): `GET /api/health/ready`
 - Interactive API docs (development only): `http://127.0.0.1:8000/api/docs`
 
+### Accounts
+There is no default administrator and no default password. Either:
+- create a real administrator for an existing employee record: `uv run privex create-admin --email someone@example.org` (prompts for the password, or reads it from `--password-stdin`), or
+- in demo mode only (`PRIVEX_DEMO_MODE=true`, non-production), load the fictional demo organisation into an empty database: `uv run privex seed-demo`. It generates a random password for each demo account and writes them to `backend/.demo-credentials` (git-ignored, local use only). Nothing prints them to the log or the UI.
+
 ## 4. Frontend
 ```bash
 npm install
 npm run dev
 ```
-Vite serves the SPA on `http://localhost:5173`.
+Vite serves the SPA on `http://localhost:5173` and forwards `/api` to `http://127.0.0.1:8000`, so the session cookie stays same-origin. Set `PRIVEX_API_URL` to forward elsewhere. `npm run preview` (port 4173) proxies the same way.
+
+The SPA holds no authoritative data:
+- It signs in with `POST /api/auth/login`; the session is an HttpOnly cookie the page script cannot read.
+- It loads a snapshot scoped to the signed-in user from `GET /api/state`, sends every change to the API, refreshes after each change and polls every 15 seconds.
+- The server decides every permission. Role checks in `src/services/authz.ts` only hide or disable controls the server would refuse anyway.
+- LocalStorage keeps only display preferences (theme, sidebar). On start the SPA deletes the prototype's old `privex.state` and `privex.session` keys.
+- If the API is unreachable the shell shows a retry screen instead of stale or invented data.
 
 ## 5. Tests
 Backend tests use the PostgreSQL container: each test gets a fresh database cloned from a migrated template.

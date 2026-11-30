@@ -285,7 +285,7 @@ export function Dashboard() {
             {[
               { i: FilePlus2, t: 'Request access', d: 'Ask for database permissions', on: () => nav('/access-requests?new=1') },
               { i: Siren, t: 'Break-glass access', d: 'Time-boxed emergency access', on: () => nav('/emergency-access?new=1') },
-              { i: Radar, t: 'Run risk scan', d: 'Reconcile findings with current access', on: () => { actions.runScan(); toast('success', 'Detection scan complete', 'Findings were reconciled against current access.'); } },
+              { i: Radar, t: 'Run risk scan', d: 'Reconcile findings with current access', on: async () => { const r = await actions.runScan(); if (r) toast('success', 'Detection scan complete', `${r.created} new, ${r.autoResolved} resolved · ${r.open} open findings.`); } },
               { i: ClipboardCheck, t: 'Start review', d: 'Launch an access certification', on: () => nav('/access-reviews?new=1') },
               { i: Sparkles, t: 'Ask assistant', d: 'Question your governance data', on: () => setAssistantOpen(true) },
               {

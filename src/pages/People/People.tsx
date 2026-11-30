@@ -226,12 +226,12 @@ export function People() {
         onClose={() => setConfirmStatus(null)}
         danger={confirmStatus?.status === 'active'}
         title={confirmStatus?.status === 'active' ? `Suspend ${confirmStatus?.name}?` : `Reinstate ${confirmStatus?.name}?`}
-        body={confirmStatus?.status === 'active' ? 'Sign-in will be blocked (simulated). Memberships are kept so the account can be reinstated.' : 'The account will be able to sign in again.'}
+        body={confirmStatus?.status === 'active' ? 'Their PRIVEX sessions end immediately and sign-in is blocked. Memberships are kept so the account can be reinstated.' : 'The account will be able to sign in again.'}
         confirmLabel={confirmStatus?.status === 'active' ? 'Suspend account' : 'Reinstate'}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!confirmStatus) return;
           const next = confirmStatus.status === 'active' ? 'suspended' : 'active';
-          actions.setEmployeeStatus(confirmStatus.id, next);
+          if (!(await actions.setEmployeeStatus(confirmStatus.id, next))) return;
           toast('success', next === 'suspended' ? 'Account suspended' : 'Account reinstated', confirmStatus.name);
           setProfile(null);
         }}

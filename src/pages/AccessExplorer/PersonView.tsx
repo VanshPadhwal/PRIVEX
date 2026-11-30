@@ -255,9 +255,9 @@ export function PersonView() {
               className={whatIf?.add ? 'btn-primary' : 'btn-danger'}
               disabled={!whatIfDiff || isDiffEmpty(whatIfDiff) || !isGovernanceAdmin(state.currentUserId)}
               title={!isGovernanceAdmin(state.currentUserId) ? ADMIN_ONLY_MESSAGE : undefined}
-              onClick={() => {
+              onClick={async () => {
                 if (!whatIf) return;
-                actions.changeMembership(emp.id, whatIf.kind, whatIf.id, whatIf.add, `Applied from Access Explorer what-if by ${L.empName(state.currentUserId)}.`);
+                if ((await actions.changeMembership(emp.id, whatIf.kind, whatIf.id, whatIf.add, `Applied from Access Explorer what-if by ${L.empName(state.currentUserId)}.`)) === null) return;
                 toast('success', whatIf.add ? 'Membership added' : 'Membership removed', `${emp.name} ${whatIf.add ? 'added to' : 'removed from'} ${whatIfLabel}. Recorded in the audit trail.`);
                 setWhatIf(null);
                 setAddId('');

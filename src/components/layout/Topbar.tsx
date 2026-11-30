@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, Clock, Menu, Moon, Search, Sun, LogOut, Settings, UserCircle2, CheckCheck, Repeat, PanelLeft, Check } from 'lucide-react';
+import { Bell, ChevronRight, Clock, Menu, Moon, Search, Sun, LogOut, Settings, UserCircle2, CheckCheck, PanelLeft, Check } from 'lucide-react';
 import { useStore } from '../../context/AppStore';
 import { useUi, type ThemeMode } from '../../context/UiContext';
 import { allNav, sectionOf } from './nav';
@@ -10,7 +10,6 @@ import { globalSearch } from '../../services/search';
 import { Avatar, Badge } from '../common/ui';
 import { cx } from '../../utils/format';
 import { fmtDateTime, relative } from '../../utils/time';
-import { clearSession } from '../../pages/Login';
 
 const THEME_OPTIONS: { id: ThemeMode; label: string; hint: string; icon: typeof Sun }[] = [
   { id: 'hybrid', label: 'Hybrid', hint: 'Dark navigation, light workspace', icon: PanelLeft },
@@ -27,7 +26,7 @@ function useOutside(ref: React.RefObject<HTMLElement>, onOut: () => void) {
 }
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { state, now, actions } = useStore();
+  const { state, now, actions, auth } = useStore();
   const { mode, setMode } = useUi();
   const [themeOpen, setThemeOpen] = useState(false);
   const themeRef = useRef<HTMLDivElement>(null);
@@ -208,21 +207,16 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
               </div>
             </div>
             <div className="my-1 border-t border-slate-100 dark:border-white/[0.07]" />
-            <p className="px-2.5 pb-1 pt-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-slate-400">Switch demo persona</p>
-            {['E001', 'E010', 'E013', 'E002', 'E003'].filter((id) => id !== me.id).map((id) => {
-              const p = state.employees.find((e) => e.id === id)!;
-              return (
-                <button key={id} className="menu-item" onClick={() => { actions.setCurrentUser(id); setProfileOpen(false); }}>
-                  <Repeat className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="truncate">{p.name}</span>
-                  <span className="ml-auto truncate text-[11px] text-slate-400">{p.title.split(' ').slice(0, 2).join(' ')}</span>
-                </button>
-              );
-            })}
+            {auth.me && (
+              <p className="px-2.5 pb-1.5 text-[11.5px] text-slate-500">
+                <span className="block truncate">{auth.me.email}</span>
+                <span className="block">{auth.me.app_role === 'governance_admin' ? 'Governance administrator' : 'Employee'}</span>
+              </p>
+            )}
             <div className="my-1 border-t border-slate-100 dark:border-white/[0.07]" />
             <Link to="/profile" onClick={() => setProfileOpen(false)} className="menu-item py-2"><UserCircle2 className="h-4 w-4 text-slate-400" /> My profile & access</Link>
             <Link to="/settings" onClick={() => setProfileOpen(false)} className="menu-item py-2"><Settings className="h-4 w-4 text-slate-400" /> Settings</Link>
-            <button onClick={() => { setProfileOpen(false); clearSession(); nav('/login'); }} className="menu-item py-2"><LogOut className="h-4 w-4 text-slate-400" /> Sign out</button>
+            <button onClick={async () => { setProfileOpen(false); await auth.signOut(); nav('/login'); }} className="menu-item py-2"><LogOut className="h-4 w-4 text-slate-400" /> Sign out</button>
         </Popover>
       </div>
     </header>

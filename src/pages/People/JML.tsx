@@ -116,8 +116,9 @@ function Joiner() {
         title={`Onboard ${form.name}?`}
         confirmLabel="Create employee & grant access"
         body={`${form.name} will join ${dept.name} with ${groups.length} group membership(s), receiving access to ${diff.afterTables} table(s). Each membership is recorded in the audit trail.`}
-        onConfirm={() => {
-          const id = actions.onboardEmployee({ ...form, groupIds: groups });
+        onConfirm={async () => {
+          const id = await actions.onboardEmployee({ ...form, groupIds: groups });
+          if (!id) return;
           toast('success', 'Joiner onboarded', `${form.name} (${id}) created with baseline access.`);
           setForm({ name: '', email: '', title: '', departmentId: form.departmentId, managerId: form.managerId, location: form.location });
         }}
@@ -228,8 +229,8 @@ function Mover({ initial }: { initial: string | null }) {
         title={`Transfer ${emp.name} to ${newDept.name}?`}
         confirmLabel="Apply transfer"
         body={`${remove.length} membership(s) removed, ${add.length} added, ${revoke.length} direct grant(s) revoked. Access to ${diff.removedTables.length} table(s) will be removed.`}
-        onConfirm={() => {
-          actions.transferEmployee({ employeeId: emp.id, departmentId: deptId, title, managerId: newDept.headId, removeGroupIds: remove, addGroupIds: add, revokeAssignmentIds: revoke });
+        onConfirm={async () => {
+          if (!(await actions.transferEmployee({ employeeId: emp.id, departmentId: deptId, title, managerId: newDept.headId, removeGroupIds: remove, addGroupIds: add, revokeAssignmentIds: revoke }))) return;
           toast('success', 'Mover workflow complete', `${emp.name} transferred to ${newDept.name}. Audit events recorded.`);
         }}
       />
@@ -289,9 +290,9 @@ function Leaver({ initial }: { initial: string | null }) {
         danger
         title={`De-provision ${emp.name}?`}
         confirmLabel="Revoke everything"
-        body={`Removes ${emp.groupIds.length} group membership(s), ${emp.roleIds.length} role(s) and ${direct.length} direct grant(s), then marks the employee as terminated. This cannot be undone from PRIVEX.`}
-        onConfirm={() => {
-          actions.offboardEmployee(emp.id);
+        body={`Removes ${emp.groupIds.length} group membership(s), ${emp.roleIds.length} role(s) and ${direct.length} direct grant(s), marks the employee as terminated and disables their PRIVEX sign-in. This cannot be undone from PRIVEX.`}
+        onConfirm={async () => {
+          if (!(await actions.offboardEmployee(emp.id))) return;
           toast('success', 'Leaver workflow complete', `${emp.name}: all access revoked. Related risk findings were re-evaluated.`);
         }}
       />

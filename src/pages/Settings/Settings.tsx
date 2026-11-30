@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Moon, Sun, RotateCcw, Database, Clock, UserCog, Info, ShieldCheck, HardDrive, PanelLeft, Palette, Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Moon, Sun, Database, Clock, UserCog, Info, ShieldCheck, HardDrive, PanelLeft, Palette, Check, KeyRound, LogOut, Link2 } from 'lucide-react';
+import { api, auth as authApi, ApiError, type AuditVerification } from '../../api/client';
 import { useStore } from '../../context/AppStore';
 import { useUi, type ThemeMode } from '../../context/UiContext';
 import { cx } from '../../utils/format';
-import { Avatar, Badge, Callout, Card, Field, KeyValue, PageHeader, Segmented, Select } from '../../components/common/ui';
+import { Avatar, Badge, Callout, Card, Field, KeyValue, PageHeader, Segmented } from '../../components/common/ui';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
+import { isGovernanceAdmin } from '../../services/authz';
 import { DETECTION_THRESHOLDS, SOD_RULES } from '../../services/risk';
 import { fmtDateTime } from '../../utils/time';
 import { LogoMark } from '../../components/layout/Logo';
@@ -38,15 +41,45 @@ function ThemePreview({ mode }: { mode: ThemeMode }) {
 }
 
 export function SettingsPage() {
-  const { state, now, actions } = useStore();
+  const { state, now, actions, auth, syncedAt } = useStore();
   const { mode, setMode, toast, sidebarCollapsed, setSidebarCollapsed } = useUi();
-  const [reset, setReset] = useState(false);
-  let bytes = 0;
-  try { bytes = (localStorage.getItem('privex.state') ?? '').length; } catch { /* ignore */ }
+  const nav = useNavigate();
+  const admin = isGovernanceAdmin(state.currentUserId);
+  const [pw, setPw] = useState({ current: '', next: '', repeat: '' });
+  const [pwErr, setPwErr] = useState<string | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
+  const [signOutAll, setSignOutAll] = useState(false);
+  const [verify, setVerify] = useState<AuditVerification | null>(null);
+  const [verifying, setVerifying] = useState(false);
+
+  const changePassword = async () => {
+    if (pw.next !== pw.repeat) return setPwErr('The new passwords do not match.');
+    setPwErr(null);
+    setPwBusy(true);
+    try {
+      await authApi.changePassword(pw.current, pw.next);
+      setPw({ current: '', next: '', repeat: '' });
+      toast('success', 'Password changed', 'Your other sessions were signed out.');
+    } catch (e) {
+      setPwErr(e instanceof ApiError ? e.message : 'Password change failed.');
+    } finally {
+      setPwBusy(false);
+    }
+  };
+  const runVerify = async () => {
+    setVerifying(true);
+    try {
+      setVerify(await api.get<AuditVerification>('/audit/verify'));
+    } catch (e) {
+      toast('error', 'Verification failed', e instanceof ApiError ? e.message : undefined);
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Configuration" title="Settings" description="Appearance, demonstration persona, simulated clock, detection policy and local data." />
+      <PageHeader eyebrow="Configuration" title="Settings" description="Appearance, your account, demonstration clock, detection policy and server data." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><Palette className="h-4 w-4" /> Appearance</span>} subtitle="Saved in this browser. Hybrid keeps navigation dark and the workspace light.">
           <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
@@ -67,34 +100,54 @@ export function SettingsPage() {
             <Segmented value={sidebarCollapsed ? 'collapsed' : 'expanded'} onChange={(v) => setSidebarCollapsed(v === 'collapsed')} options={[{ id: 'expanded', label: 'Expanded' }, { id: 'collapsed', label: 'Collapsed' }]} />
           </div>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><UserCog className="h-4 w-4" /> Demonstration persona</span>} subtitle="Acting user for approvals, reviews and audit attribution.">
-          <Field label="Signed in as">
-            <Select value={state.currentUserId} onChange={(e) => { actions.setCurrentUser(e.target.value); toast('success', 'Persona switched', state.employees.find((x) => x.id === e.target.value)?.name); }}>
-              {state.employees.filter((e) => e.status === 'active' && e.accountType === 'human').map((e) => <option key={e.id} value={e.id}>{e.name} — {e.title}</option>)}
-            </Select>
-          </Field>
-          <p className="mt-2 text-[12.5px] text-slate-500">Separation of duties is enforced: you cannot approve your own request or review your own break-glass session.</p>
+        <Card title={<span className="flex items-center gap-2"><UserCog className="h-4 w-4" /> Account</span>} subtitle="Your role is assigned by a governance administrator on the server.">
+          <KeyValue items={[{ k: 'Signed in as', v: auth.me?.name ?? '—' }, { k: 'Email', v: auth.me?.email ?? '—' }, { k: 'Application role', v: auth.me?.app_role === 'governance_admin' ? 'Governance administrator' : 'Employee' }, { k: 'Owns databases', v: auth.me?.owned_database_ids.length ? auth.me.owned_database_ids.join(', ') : 'None' }, { k: 'Session ends by', v: auth.me ? fmtDateTime(auth.me.session_expires_at) : '—' }]} />
+          <form className="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-white/[0.06]" onSubmit={(e) => { e.preventDefault(); void changePassword(); }}>
+            <p className="flex items-center gap-2 text-[13px] font-medium text-slate-900 dark:text-white"><KeyRound className="h-4 w-4 text-slate-400" /> Change password</p>
+            {pwErr && <Callout tone="red">{pwErr}</Callout>}
+            <input type="text" autoComplete="username" value={auth.me?.email ?? ''} readOnly hidden />
+            <Field label="Current password"><input className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} maxLength={256} /></Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="New password" hint="At least 12 characters."><input className="input" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} maxLength={256} /></Field>
+              <Field label="Repeat new password"><input className="input" type="password" autoComplete="new-password" value={pw.repeat} onChange={(e) => setPw({ ...pw, repeat: e.target.value })} maxLength={256} /></Field>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="btn-primary" disabled={pwBusy || !pw.current || pw.next.length < 12 || !pw.repeat}>{pwBusy ? 'Saving…' : 'Change password'}</button>
+              <button type="button" className="btn-secondary" onClick={() => setSignOutAll(true)}><LogOut className="h-4 w-4" /> Sign out everywhere</button>
+            </div>
+          </form>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><Clock className="h-4 w-4" /> Simulated clock</span>}>
+        <Card title={<span className="flex items-center gap-2"><Clock className="h-4 w-4" /> Demonstration clock</span>} subtitle="Server-side time offset, available only in demo mode, used to show expiry.">
           <KeyValue items={[{ k: 'PRIVEX time', v: fmtDateTime(now.toISOString()) }, { k: 'Offset', v: state.timeOffsetMs ? `+${Math.round(state.timeOffsetMs / 3_600_000)} hours` : 'None' }]} />
-          <button className="btn-secondary mt-4" disabled={!state.timeOffsetMs} onClick={() => { actions.setTimeOffset(0); toast('info', 'Clock reset'); }}>Reset to real time</button>
+          <button className="btn-secondary mt-4" disabled={!state.timeOffsetMs || !admin} onClick={async () => { if (await actions.setTimeOffset(0)) toast('info', 'Clock reset'); }}>Reset to real time</button>
           <p className="mt-2 text-[12.5px] text-slate-500">Advance time from the Temporary Access page to demonstrate expiry.</p>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Detection policy</span>} subtitle="Thresholds used by the PRIVEX risk engine (read-only in the prototype).">
+        <Card title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Detection policy</span>} subtitle="Thresholds used by the PRIVEX risk engine (read-only; configured on the server).">
           <KeyValue items={[{ k: 'Dormant account', v: `${DETECTION_THRESHOLDS.dormantDays} days` }, { k: 'Unused permission', v: `${DETECTION_THRESHOLDS.unusedDays} days` }, { k: 'Max temporary access', v: `${DETECTION_THRESHOLDS.longTemporaryDays} days` }, { k: 'Off-hours sessions', v: `${DETECTION_THRESHOLDS.offHoursSessions} / 30d` }, { k: 'Bulk read threshold', v: `${(DETECTION_THRESHOLDS.rowsRead / 1e6).toFixed(0)}M rows / 30d` }, { k: 'Request approval SLA', v: '7 days' }]} />
           <div className="mt-4 space-y-1.5">{SOD_RULES.map((r) => <p key={r.id} className="text-[12.5px]"><Badge tone="violet">{r.id}</Badge> {r.name}</p>)}</div>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><HardDrive className="h-4 w-4" /> Local data</span>} subtitle="PRIVEX persists state in this browser's LocalStorage.">
-          <KeyValue items={[{ k: 'Stored state', v: `${(bytes / 1024).toFixed(1)} KB` }, { k: 'Audit events', v: state.audit.length }, { k: 'Grants', v: state.assignments.length }, { k: 'Schema version', v: state.version }]} />
-          <button className="btn-danger mt-4" onClick={() => setReset(true)}><RotateCcw className="h-4 w-4" /> Reset demo data</button>
+        <Card title={<span className="flex items-center gap-2"><HardDrive className="h-4 w-4" /> Server data</span>} subtitle="Governance data is stored in the PRIVEX database. This browser keeps only display preferences.">
+          <KeyValue items={[{ k: 'Last synchronised', v: syncedAt ? fmtDateTime(syncedAt.toISOString()) : '—' }, { k: 'Audit events visible to you', v: state.audit.length }, { k: 'Grants visible to you', v: state.assignments.length }]} />
+          {admin && (
+            <div className="mt-4 space-y-3">
+              <button className="btn-secondary" onClick={runVerify} disabled={verifying}><Link2 className="h-4 w-4" /> {verifying ? 'Verifying…' : 'Verify audit hash chain'}</button>
+              {verify && (
+                <Callout tone={verify.ok ? 'green' : 'red'} title={verify.ok ? `Chain intact · ${verify.events} events` : `Chain broken at event #${verify.firstBadSeq}`}>
+                  {!verify.ok && <span className="block">{verify.reason}</span>}
+                  {verify.headHash && <span className="block break-all font-mono text-[11px]">Head {verify.headHash}</span>}
+                  <span className="mt-1 block text-[12px] text-slate-500">{verify.limits}</span>
+                </Callout>
+              )}
+            </div>
+          )}
         </Card>
         <Card title={<span className="flex items-center gap-2"><Info className="h-4 w-4" /> About</span>}>
-          <div className="flex items-center gap-3"><LogoMark size={44} /><div><p className="text-base font-semibold tracking-[0.14em]">PRIVEX</p><p className="text-[12.5px] text-slate-500">Intelligent Database Access Governance · v1.0 (academic prototype)</p></div></div>
+          <div className="flex items-center gap-3"><LogoMark size={44} /><div><p className="text-base font-semibold tracking-[0.14em]">PRIVEX</p><p className="text-[12.5px] text-slate-500">Intelligent Database Access Governance · v1.0</p></div></div>
           <p className="mt-3 text-[13px] italic text-slate-600 dark:text-slate-300">Secure access. Smarter permissions. Complete visibility.</p>
-          <Callout className="mt-4" tone="slate" icon={Database}>All databases, people and activity are fictional mock data. PRIVEX displays engine-native SQL for illustration only and never connects to or modifies any real database.</Callout>
+          <Callout className="mt-4" tone="slate" icon={Database}>The seeded organisation, people and activity are fictional demonstration data. Generated SQL is a preview: a target database changes only when a connector operation is approved, executed and verified.</Callout>
         </Card>
       </div>
-      <ConfirmDialog open={reset} onClose={() => setReset(false)} danger title="Reset all demo data?" body="Every request, decision, remediation and audit event you created will be discarded and the seeded organisation restored." confirmLabel="Reset data" onConfirm={() => { actions.resetDemo(); toast('success', 'Demo data reset', 'PRIVEX has been restored to its initial state.'); }} />
+      <ConfirmDialog open={signOutAll} onClose={() => setSignOutAll(false)} title="Sign out everywhere?" body="Every PRIVEX session for your account ends, including this one." confirmLabel="Sign out everywhere" onConfirm={async () => { try { await authApi.logoutAll(); } catch { /* the session ends either way */ } await auth.signOut(); nav('/login'); }} />
       <div className="flex items-center gap-2 text-[12px] text-slate-400"><Avatar name="PRIVEX" size={18} tone="#101828" /> Settings changes are recorded in the audit trail.</div>
     </div>
   );

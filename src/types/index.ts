@@ -263,7 +263,7 @@ export interface ReviewCampaign {
   items: ReviewItem[];
 }
 
-export type EmergencyStatus = 'Active' | 'Expired' | 'Revoked';
+export type EmergencyStatus = 'Requested' | 'Active' | 'Expired' | 'Revoked' | 'Rejected';
 
 export interface EmergencyAccess {
   id: string;
@@ -274,9 +274,17 @@ export interface EmergencyAccess {
   reason: string;
   incidentRef: string;
   durationHours: number;
+  /** Set once access starts (immediately for eligible responders, at approval otherwise). */
   activatedAt: string;
   expiresAt: string;
   status: EmergencyStatus;
+  /** 'break_glass' = activated by an eligible responder; 'approved' = activated after approval. */
+  activationMode?: 'break_glass' | 'approved';
+  requestedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  decisionComment?: string;
+  endedAt?: string;
   assignmentId: string;
   actions: { at: string; text: string }[];
   review: {

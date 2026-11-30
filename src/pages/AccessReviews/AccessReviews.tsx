@@ -66,11 +66,11 @@ export function AccessReviews() {
     setErr('');
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!decision || !campaign) return;
     if (decision.d !== 'keep' && comment.trim().length < 5) { setErr('Explain the decision (min. 5 characters).'); return; }
     if (decision.d === 'modify' && (!mod.length || mod.length >= decision.item.privileges.length)) { setErr('Select a reduced set of privileges.'); return; }
-    actions.reviewDecision(campaign.id, decision.item.id, decision.d, comment.trim(), decision.d === 'modify' ? mod : undefined);
+    if (!(await actions.reviewDecision(campaign.id, decision.item.id, decision.d, comment.trim(), decision.d === 'modify' ? mod : undefined))) return;
     toast('success', `Decision recorded: ${decision.d}`, decision.d === 'keep' ? 'Access certified.' : 'Access updated and audit events written.');
     setDecision(null);
   };
@@ -202,10 +202,11 @@ function CreateCampaign({ open, onClose, onCreated }: { open: boolean; onClose: 
 
   return (
     <Modal open={open} onClose={onClose} size="lg" title="New access review campaign" subtitle="PRIVEX snapshots each person's effective permissions into review items."
-      footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={() => {
+      footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={async () => {
         if (name.trim().length < 5) { setErr('Give the campaign a descriptive name.'); return; }
         if (!itemCount) { setErr('The selected scope contains no permissions to review.'); return; }
-        const id = actions.createCampaign({ name: name.trim(), description: `Certification of ${state.departments.find((d) => d.id === dept)?.name} access${dbs.length ? ` to ${dbs.map((d) => state.databases.find((x) => x.id === d)?.name).join(', ')}` : ''}.`, reviewerId: reviewer, employeeIds: members.map((m) => m.id), databaseIds: dbs.length ? dbs : null, deadlineDays: days });
+        const id = await actions.createCampaign({ name: name.trim(), description: `Certification of ${state.departments.find((d) => d.id === dept)?.name} access${dbs.length ? ` to ${dbs.map((d) => state.databases.find((x) => x.id === d)?.name).join(', ')}` : ''}.`, reviewerId: reviewer, employeeIds: members.map((m) => m.id), databaseIds: dbs.length ? dbs : null, deadlineDays: days });
+        if (!id) return;
         toast('success', 'Campaign created', `${itemCount} review items assigned.`);
         onCreated(id);
         onClose();

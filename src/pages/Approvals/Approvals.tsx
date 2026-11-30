@@ -184,8 +184,8 @@ export function Approvals() {
                     <p className="mt-1 text-[13px] text-slate-700 dark:text-slate-300">“{x.reason}”</p>
                   </div>
                   <div className="flex gap-2">
-                    <button className="btn-secondary btn-sm" disabled={!!P.blockReason(a.principalId, a.databaseId, 'extension')} title={P.blockReason(a.principalId, a.databaseId, 'extension') ?? undefined} onClick={() => { actions.decideExtension(a.id, x.id, false); toast('info', 'Extension rejected'); }}>Reject</button>
-                    <button className="btn-success btn-sm" disabled={!!P.blockReason(a.principalId, a.databaseId, 'extension')} title={P.blockReason(a.principalId, a.databaseId, 'extension') ?? undefined} onClick={() => { actions.decideExtension(a.id, x.id, true); toast('success', 'Extension approved', `New expiry recorded for ${a.id}.`); }}>Approve</button>
+                    <button className="btn-secondary btn-sm" disabled={!!P.blockReason(a.principalId, a.databaseId, 'extension')} title={P.blockReason(a.principalId, a.databaseId, 'extension') ?? undefined} onClick={async () => { if (await actions.decideExtension(a.id, x.id, false)) toast('info', 'Extension rejected'); }}>Reject</button>
+                    <button className="btn-success btn-sm" disabled={!!P.blockReason(a.principalId, a.databaseId, 'extension')} title={P.blockReason(a.principalId, a.databaseId, 'extension') ?? undefined} onClick={async () => { if (await actions.decideExtension(a.id, x.id, true)) toast('success', 'Extension approved', `New expiry recorded for ${a.id}.`); }}>Approve</button>
                   </div>
                 </li>
               ))}
@@ -216,12 +216,12 @@ export function Approvals() {
         danger={confirm === 'reject'}
         title={confirm === 'approve' ? `Approve ${req?.id}?` : `Reject ${req?.id}?`}
         confirmLabel={confirm === 'approve' ? 'Approve & grant' : 'Reject request'}
-        body={confirm === 'approve' ? `A ${effDuration === null ? 'permanent' : `${hoursLabel(effDuration)} temporary`} grant of ${req?.privileges.join(', ')} will be activated for ${requester?.name} (simulated).` : `${requester?.name} will be notified that the request was rejected.`}
-        onConfirm={() => {
+        body={confirm === 'approve' ? `A ${effDuration === null ? 'permanent' : `${hoursLabel(effDuration)} temporary`} grant of ${req?.privileges.join(', ')} will be recorded for ${requester?.name}. The target database changes only when a connector operation is approved and executed.` : `${requester?.name} will be notified that the request was rejected.`}
+        onConfirm={async () => {
           if (!req) return;
           const approve = confirm === 'approve';
-          actions.decideRequest(req.id, approve, comment.trim(), duration);
-          toast(approve ? 'success' : 'info', approve ? `${req.id} approved` : `${req.id} rejected`, approve ? 'Access granted and audit events recorded.' : 'Decision recorded in the audit trail.');
+          if (!(await actions.decideRequest(req.id, approve, comment.trim(), duration))) return;
+          toast(approve ? 'success' : 'info', approve ? `${req.id} approved` : `${req.id} rejected`, approve ? 'Grant recorded in PRIVEX and audit events written.' : 'Decision recorded in the audit trail.');
           setParams({});
         }}
       />

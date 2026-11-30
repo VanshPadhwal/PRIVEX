@@ -1,50 +1,13 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Network, Timer, ScrollText, ArrowRight, Info } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { ShieldCheck, Network, Timer, ScrollText, ArrowRight, Info, KeyRound, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../components/layout/Logo';
 import { useStore } from '../context/AppStore';
-import { Avatar } from '../components/common/ui';
-import { cx } from '../utils/format';
+import { ApiError, auth as authApi } from '../api/client';
+import { Callout, Field } from '../components/common/ui';
 
-const SESSION_KEY = 'privex.session';
-
-export function hasSession(): boolean {
-  try {
-    return localStorage.getItem(SESSION_KEY) === '1';
-  } catch {
-    return true;
-  }
-}
-
-export function clearSession() {
-  try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
-}
-
-const PERSONAS = [
-  { id: 'E001', role: 'Governance administrator — full access to every module' },
-  { id: 'E010', role: 'Data owner & approver for Finance databases' },
-  { id: 'E013', role: 'Data owner & approver for HR & Payroll' },
-  { id: 'E003', role: 'Employee — requests access, sees own permissions' },
-];
-
-export function Login() {
-  const { state, actions } = useStore();
-  const nav = useNavigate();
-  const [persona, setPersona] = useState(state.currentUserId);
-  useEffect(() => {
-    document.title = 'Sign in · PRIVEX';
-  }, []);
-  const [loading, setLoading] = useState(false);
-
-  const signIn = () => {
-    setLoading(true);
-    setTimeout(() => {
-      try { localStorage.setItem(SESSION_KEY, '1'); } catch { /* ignore */ }
-      if (persona !== state.currentUserId) actions.setCurrentUser(persona);
-      nav('/', { replace: true });
-    }, 650);
-  };
-
+/** Brand panel + form column shared by sign-in, activation and password reset. */
+function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <div className="relative hidden overflow-hidden border-r border-ink-border bg-ink-bg p-12 text-ink-text lg:flex lg:flex-col">
@@ -62,7 +25,7 @@ export function Login() {
               { i: Network, t: 'Visual permission inheritance' },
               { i: Timer, t: 'Just-in-time temporary access' },
               { i: ShieldCheck, t: 'Explainable risk detection' },
-              { i: ScrollText, t: 'Complete, exportable audit trail' },
+              { i: ScrollText, t: 'Tamper-evident audit trail' },
             ].map((f) => (
               <div key={f.t} className="ink-tile flex items-center gap-3 p-3 text-[13px]">
                 <f.i className="h-4 w-4 shrink-0 text-brand-400" /> {f.t}
@@ -70,41 +33,174 @@ export function Login() {
             ))}
           </div>
         </div>
-        <p className="relative mt-12 text-xs text-ink-muted">© PRIVEX · Intelligent Database Access Governance · Academic prototype</p>
+        <p className="relative mt-12 text-xs text-ink-muted">© PRIVEX · Intelligent Database Access Governance</p>
       </div>
 
       <div className="flex items-center justify-center bg-canvas p-6 dark:bg-navy-950 sm:p-12">
         <div className="w-full max-w-md">
           <Logo className="mb-10 lg:hidden" />
-          <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Sign in to PRIVEX</h2>
-          <p className="mt-1.5 text-sm text-slate-500">Choose a demonstration persona. Authentication is simulated single sign-on.</p>
-
-          <div className="mt-7 space-y-2.5" role="radiogroup" aria-label="Persona">
-            {PERSONAS.map((p) => {
-              const e = state.employees.find((x) => x.id === p.id)!;
-              return (
-                <button key={p.id} role="radio" aria-label={`${e.name}, ${e.title}`} aria-checked={persona === p.id} onClick={() => setPersona(p.id)} className={cx('flex w-full items-center gap-3 rounded-lg border p-3 text-left transition duration-150', persona === p.id ? 'border-brand-600 bg-white ring-[3px] ring-brand-600/10 dark:border-brand-400 dark:bg-brand-500/10 dark:ring-brand-400/15' : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20')}>
-                  <Avatar name={e.name} size={38} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-slate-900 dark:text-white">{e.name}</span>
-                    <span className="block text-xs text-slate-500">{e.title} · {p.role}</span>
-                  </span>
-                  <span className={cx('h-4 w-4 rounded-full border-2', persona === p.id ? 'border-brand-600 bg-brand-600 shadow-[inset_0_0_0_2px_white] dark:border-brand-400 dark:bg-brand-400 dark:shadow-[inset_0_0_0_2px_#111A22]' : 'border-slate-300 dark:border-white/20')} />
-                </button>
-              );
-            })}
-          </div>
-
-          <button className="btn-primary mt-6 h-10 w-full text-[14px]" onClick={signIn} disabled={loading}>
-            {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <>Continue with Veridian SSO <ArrowRight className="h-4 w-4" /></>}
-          </button>
-
-          <div className="mt-6 flex gap-2.5 rounded-lg border border-slate-200 bg-white p-3.5 text-[12.5px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-            <span>This is an academic prototype. It uses a fictional organisation and simulated operations — it never connects to or changes a real database.</span>
-          </div>
+          {children}
         </div>
       </div>
     </div>
+  );
+}
+
+function PasswordInput({ value, onChange, autoComplete, label = 'Password' }: { value: string; onChange: (v: string) => void; autoComplete: string; label?: string }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input className="input pr-10" type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} aria-label={label} maxLength={256} required />
+      <button type="button" className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
+export function Login() {
+  const { auth } = useStore();
+  const nav = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    document.title = 'Sign in · PRIVEX';
+  }, []);
+
+  if (auth.status === 'ready') return <Navigate to="/" replace />;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await auth.signIn(email.trim(), password);
+      setPassword('');
+      nav('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Sign-in failed. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthLayout>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Sign in to PRIVEX</h2>
+      <p className="mt-1.5 text-sm text-slate-500">Use your PRIVEX account. Sessions end after 30 minutes of inactivity.</p>
+
+      {auth.notice && <Callout className="mt-6" tone="amber" icon={Info}>{auth.notice}</Callout>}
+      {error && <Callout className="mt-6" tone="red" icon={Info}>{error}</Callout>}
+
+      <form className="mt-7 space-y-4" onSubmit={submit} noValidate>
+        <Field label="Email">
+          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required maxLength={254} autoFocus />
+        </Field>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="label mb-0">Password</span>
+            <Link to="/forgot-password" className="link text-[12.5px]">Forgot password?</Link>
+          </div>
+          <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
+        </div>
+        <button type="submit" className="btn-primary h-10 w-full text-[14px]" disabled={loading || !email.trim() || !password}>
+          {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <>Sign in <ArrowRight className="h-4 w-4" /></>}
+        </button>
+      </form>
+
+      <div className="mt-6 flex gap-2.5 rounded-lg border border-slate-200 bg-white p-3.5 text-[12.5px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+        <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <span>New accounts are created by a governance administrator and activated with a one-time link. In a demo installation, the generated demo account passwords are in <span className="font-mono">backend/.demo-credentials</span> on the server.</span>
+      </div>
+    </AuthLayout>
+  );
+}
+
+/** Activation (new account) and password reset share the same "choose a password" form. */
+export function TokenPasswordPage({ mode }: { mode: 'activate' | 'reset' }) {
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    document.title = `${mode === 'activate' ? 'Activate account' : 'Reset password'} · PRIVEX`;
+    // Remove the one-time token from the address bar and history as soon as it has been read.
+    if (token) window.history.replaceState(null, '', window.location.pathname);
+  }, [mode, token]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (password !== confirm) return setError('The passwords do not match.');
+    setError(null);
+    setLoading(true);
+    try {
+      await (mode === 'activate' ? authApi.activate(token, password) : authApi.reset(token, password));
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthLayout>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">{mode === 'activate' ? 'Activate your account' : 'Choose a new password'}</h2>
+      <p className="mt-1.5 text-sm text-slate-500">At least 12 characters. Avoid common passwords and your email name.</p>
+      {done ? (
+        <div className="mt-7 space-y-4">
+          <Callout tone="green" icon={CheckCircle2} title={mode === 'activate' ? 'Account activated' : 'Password changed'}>{mode === 'reset' ? 'All your other sessions were signed out.' : 'You can now sign in.'}</Callout>
+          <Link to="/login" className="btn-primary h-10 w-full">Go to sign in</Link>
+        </div>
+      ) : !token ? (
+        <Callout className="mt-7" tone="red" icon={Info}>This link is incomplete. Ask your administrator for a new one.</Callout>
+      ) : (
+        <form className="mt-7 space-y-4" onSubmit={submit}>
+          {error && <Callout tone="red" icon={Info}>{error}</Callout>}
+          <Field label="New password"><PasswordInput value={password} onChange={setPassword} autoComplete="new-password" label="New password" /></Field>
+          <Field label="Repeat password"><PasswordInput value={confirm} onChange={setConfirm} autoComplete="new-password" label="Repeat password" /></Field>
+          <button type="submit" className="btn-primary h-10 w-full" disabled={loading || password.length < 12 || !confirm}>{loading ? 'Saving…' : mode === 'activate' ? 'Activate account' : 'Set new password'}</button>
+        </form>
+      )}
+    </AuthLayout>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    document.title = 'Forgot password · PRIVEX';
+  }, []);
+  return (
+    <AuthLayout>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Reset your password</h2>
+      <p className="mt-1.5 text-sm text-slate-500">Enter your account email. If an active account exists, a reset link is sent.</p>
+      {sent ? (
+        <Callout className="mt-7" tone="blue" icon={Info}>{sent}</Callout>
+      ) : (
+        <form className="mt-7 space-y-4" onSubmit={async (e) => {
+          e.preventDefault();
+          setLoading(true);
+          try {
+            setSent((await authApi.forgot(email.trim())).status);
+          } catch (err) {
+            setSent(err instanceof ApiError ? err.message : 'Request failed.');
+          } finally {
+            setLoading(false);
+          }
+        }}>
+          <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required maxLength={254} /></Field>
+          <button type="submit" className="btn-primary h-10 w-full" disabled={loading || !email.trim()}>Send reset link</button>
+        </form>
+      )}
+      <Link to="/login" className="link mt-6 inline-block text-[13px]">Back to sign in</Link>
+    </AuthLayout>
   );
 }

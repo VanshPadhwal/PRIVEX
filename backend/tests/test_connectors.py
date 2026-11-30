@@ -62,10 +62,20 @@ def _clean_target():
 
     auth_limiter.reset()
     api_write_limiter.reset()
+    _reset_target()  # the container is shared with manual use, so start from a known state too
     yield
+    _reset_target()
+
+
+def _reset_target() -> None:
+    # PostgreSQL only revokes privileges granted by the revoking role, so privileges the connector
+    # granted must be revoked as the connector as well as the owner.
     with _target_admin() as c:
-        c.execute("REVOKE ALL ON ALL TABLES IN SCHEMA marts, staging FROM analyst_neha, engineer_rohan")
-        c.execute("REVOKE USAGE ON SCHEMA marts, staging FROM analyst_neha, engineer_rohan")
+        for as_role in ("target_admin", "privex_connector"):
+            c.execute(f"SET ROLE {as_role}")
+            c.execute("REVOKE ALL ON ALL TABLES IN SCHEMA marts, staging FROM analyst_neha, engineer_rohan")
+            c.execute("REVOKE USAGE ON SCHEMA marts, staging FROM analyst_neha, engineer_rohan")
+            c.execute("RESET ROLE")
 
 
 def _connect(admin, mode="read_only", password=None):

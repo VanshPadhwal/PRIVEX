@@ -55,7 +55,7 @@ export function RiskCenter() {
         actions={
           <>
             <ActionButton className="btn-secondary" icon={Download} successLabel="Exported" onAction={() => { downloadCsv('risk-findings.csv', ['Risk ID', 'Severity', 'Type', 'Title', 'Affected resource', 'Employee', 'Status', 'Detected', 'Resolved', 'Evidence', 'Remediation'], state.findings.map((f) => [f.id, f.severity, RISK_TYPE_LABEL[f.type], f.title, f.resource, L.empName(f.employeeId), f.status, f.detectedAt, f.resolvedAt, f.evidence.join(' | '), f.remediation])); toast('success', 'Findings exported'); }}>Export</ActionButton>
-            <ActionButton className="btn-primary" icon={Radar} successLabel="Scan complete" onAction={() => { actions.runScan(); toast('success', 'Detection scan complete', `${state.findings.filter(isOpenFinding).length} open findings after reconciliation.`); }}>Run detection scan</ActionButton>
+            <ActionButton className="btn-primary" icon={Radar} successLabel="Scan complete" onAction={async () => { const r = await actions.runScan(); if (!r) return false; toast('success', 'Detection scan complete', `${r.created} new, ${r.autoResolved} resolved, ${r.reopened} reopened · ${r.open} open findings.`); }}>Run detection scan</ActionButton>
           </>
         }
       />
@@ -164,7 +164,7 @@ export function RiskCenter() {
                     </Select>
                   </Field>
                   <Field label="Justification"><input className="input" value={statusNote} onChange={(e) => setStatusNote(e.target.value)} placeholder={newStatus === 'Risk Accepted' ? 'Required: why is this risk acceptable?' : 'Optional note'} /></Field>
-                  <button className="btn-secondary" disabled={newStatus === finding.status || ((newStatus === 'Risk Accepted' || newStatus === 'False Positive') && statusNote.trim().length < 5)} onClick={() => { actions.updateFindingStatus(finding.id, newStatus, statusNote.trim()); toast('success', `${finding.id} → ${newStatus}`); setStatusNote(''); }}>Update</button>
+                  <button className="btn-secondary" disabled={newStatus === finding.status || ((newStatus === 'Risk Accepted' || newStatus === 'False Positive') && statusNote.trim().length < 10)} onClick={async () => { if (!(await actions.updateFindingStatus(finding.id, newStatus, statusNote.trim()))) return; toast('success', `${finding.id} → ${newStatus}`); setStatusNote(''); }}>Update</button>
                 </div>
               </Card>
             )}
@@ -177,7 +177,7 @@ export function RiskCenter() {
               </div>
               {P.isAdmin && <div className="mt-2 flex gap-2">
                 <Textarea rows={1} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add an investigation note…" />
-                <button className="btn-secondary shrink-0" disabled={!note.trim()} onClick={() => { actions.addFindingNote(finding.id, note.trim()); setNote(''); toast('success', 'Note added'); }} aria-label="Add investigation note"><MessageSquarePlus className="h-4 w-4" /></button>
+                <button className="btn-secondary shrink-0" disabled={!note.trim()} onClick={async () => { if (!(await actions.addFindingNote(finding.id, note.trim()))) return; setNote(''); toast('success', 'Note added'); }} aria-label="Add investigation note"><MessageSquarePlus className="h-4 w-4" /></button>
               </div>}
             </div>
 
@@ -198,10 +198,9 @@ export function RiskCenter() {
         title={confirm?.label ?? ''}
         body={confirm && <>{confirm.description}<br /><br />The finding will be marked <b>Remediated</b> and all risk metrics recalculated.</>}
         confirmLabel="Apply remediation"
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!finding || !confirm) return;
-          const ok = actions.remediateFinding(finding.id, confirm.id);
-          toast(ok ? 'success' : 'error', ok ? `${finding.id} remediated` : 'Remediation failed', ok ? confirm.label : 'The option is no longer applicable.');
+          if (await actions.remediateFinding(finding.id, confirm.id)) toast('success', `${finding.id} remediated`, confirm.label);
         }}
       />
     </div>

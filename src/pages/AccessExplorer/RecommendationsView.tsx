@@ -53,7 +53,7 @@ export function RecommendationsView() {
                 <p className="mt-1 max-w-3xl text-[13px] text-slate-600 dark:text-slate-300">{r.reason}</p>
               </div>
               <div className="flex gap-2">
-                <button className="btn-ghost btn-sm" disabled={!admin} title={admin ? undefined : ADMIN_ONLY_MESSAGE} onClick={() => { actions.dismissRecommendation(r.id); toast('info', 'Recommendation dismissed'); }}><X className="h-3.5 w-3.5" /> Dismiss</button>
+                <button className="btn-ghost btn-sm" disabled={!admin} title={admin ? undefined : ADMIN_ONLY_MESSAGE} onClick={async () => { if (await actions.dismissRecommendation(r.id)) toast('info', 'Recommendation dismissed'); }}><X className="h-3.5 w-3.5" /> Dismiss</button>
                 <button className="btn-primary btn-sm" disabled={!admin} title={admin ? undefined : ADMIN_ONLY_MESSAGE} onClick={() => setConfirm(r)}><Check className="h-3.5 w-3.5" /> Apply</button>
               </div>
             </div>
@@ -90,10 +90,10 @@ export function RecommendationsView() {
         title="Apply recommendation?"
         confirmLabel="Apply change"
         danger
-        body={confirm && <>This will {confirm.recommended?.privileges.length ? `change grant ${confirm.assignmentId} to ${confirm.recommended.privileges.join(', ')} on ${scopeLabel(confirm.recommended.scope, state.databases)}` : `revoke grant ${confirm.assignmentId}`}. The change is simulated and recorded in the audit trail.</>}
-        onConfirm={() => {
+        body={confirm && <>This will {confirm.recommended?.privileges.length ? `change grant ${confirm.assignmentId} to ${confirm.recommended.privileges.join(', ')} on ${scopeLabel(confirm.recommended.scope, state.databases)}` : `revoke grant ${confirm.assignmentId}`}. The change is recorded in PRIVEX and the audit trail; apply it to the database itself through a connector operation.</>}
+        onConfirm={async () => {
           if (!confirm) return;
-          actions.applyRecommendation(confirm);
+          if (!(await actions.applyRecommendation(confirm))) return;
           toast('success', 'Least-privilege change applied', `${confirm.title}. Risk findings were re-evaluated.`);
         }}
       />

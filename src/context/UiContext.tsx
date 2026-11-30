@@ -16,6 +16,8 @@ interface UiValue {
   setMode: (m: ThemeMode) => void;
   toggleTheme: () => void;
   toast: (kind: ToastKind, title: string, body?: string) => void;
+  /** Drops every visible toast (used on sign-out so one user's messages never show to the next). */
+  clearToasts: () => void;
   assistantOpen: boolean;
   setAssistantOpen: (v: boolean) => void;
   sidebarCollapsed: boolean;
@@ -91,6 +93,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     setToasts((t) => [...t, { id, kind, title, body }].slice(-4));
   }, []);
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const clearToasts = useCallback(() => setToasts([]), []);
 
   const theme: Theme = mode === 'dark' ? 'dark' : 'light';
   const value = useMemo(
@@ -100,12 +103,13 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setMode,
       toggleTheme: () => setMode(mode === 'dark' ? 'hybrid' : 'dark'),
       toast,
+      clearToasts,
       assistantOpen,
       setAssistantOpen,
       sidebarCollapsed,
       setSidebarCollapsed,
     }),
-    [theme, mode, setMode, toast, assistantOpen, sidebarCollapsed, setSidebarCollapsed],
+    [theme, mode, setMode, toast, clearToasts, assistantOpen, sidebarCollapsed, setSidebarCollapsed],
   );
 
   return (

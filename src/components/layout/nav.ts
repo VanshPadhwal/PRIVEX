@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Network, Users, Database, FilePlus2, CheckSquare, Timer, ShieldAlert, ClipboardCheck, Siren, ScrollText, BarChart3, Settings, LifeBuoy, UserCircle2,
+  LayoutDashboard, Network, Users, Database, FilePlus2, CheckSquare, Timer, ShieldAlert, ClipboardCheck, Siren, ScrollText, BarChart3, Settings, LifeBuoy, UserCircle2, PlugZap,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -20,6 +20,7 @@ export const mainNav: NavItem[] = [
   { path: '/access-requests', label: 'Access Requests', icon: FilePlus2, group: 'Access' },
   { path: '/approvals', label: 'Approvals', icon: CheckSquare, badgeKey: 'pendingApprovals', group: 'Access' },
   { path: '/temporary-access', label: 'Temporary Access', icon: Timer, badgeKey: 'expiring', group: 'Access' },
+  { path: '/connectors', label: 'DB Connectors', icon: PlugZap, group: 'Access' },
   { path: '/risk-center', label: 'Risk Center', icon: ShieldAlert, badgeKey: 'openRisks', group: 'Security' },
   { path: '/access-reviews', label: 'Access Reviews', icon: ClipboardCheck, badgeKey: 'pendingReviews', group: 'Security' },
   { path: '/emergency-access', label: 'Emergency Access', icon: Siren, badgeKey: 'emergencyReviews', group: 'Security' },

@@ -19,6 +19,9 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         pool_size=10,
         max_overflow=10,
+        # Fail fast instead of hanging requests when PostgreSQL is down or saturated.
+        pool_timeout=10,
+        connect_args={"connect_timeout": 5, "options": "-c statement_timeout=30000 -c idle_in_transaction_session_timeout=60000"},
         # Never echo SQL with bound values in logs.
         echo=False,
         hide_parameters=True,

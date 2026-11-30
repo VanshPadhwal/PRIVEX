@@ -19,6 +19,7 @@ export const ROUTES: RouteDef[] = [
   def('/access-requests', () => import('./pages/Requests/Requests').then(pick('Requests'))),
   def('/approvals', () => import('./pages/Approvals/Approvals').then(pick('Approvals')), 'detail'),
   def('/temporary-access', () => import('./pages/TemporaryAccess/TemporaryAccess').then(pick('TemporaryAccess'))),
+  def('/connectors', () => import('./pages/Connectors/Connectors').then(pick('Connectors'))),
   def('/risk-center', () => import('./pages/RiskCenter/RiskCenter').then(pick('RiskCenter'))),
   def('/access-reviews', () => import('./pages/AccessReviews/AccessReviews').then(pick('AccessReviews')), 'detail'),
   def('/emergency-access', () => import('./pages/EmergencyAccess/EmergencyAccess').then(pick('EmergencyAccessPage'))),

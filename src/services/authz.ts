@@ -1,13 +1,23 @@
-// PRIVEX authorisation rules (prototype persona model).
-// Governance administrators can act everywhere; data owners decide on access to
-// the databases they own; everyone can request access and use break-glass.
+// PRIVEX authorisation rules — PRESENTATION HINTS ONLY.
+// The server enforces every rule (backend/app/services/authz.py). The browser uses these helpers
+// only to hide or disable controls and explain why; it never decides whether an action is allowed.
+// Governance administrators can act everywhere; data owners decide on access to the databases they
+// own; everyone can request access.
 
 import type { AppState } from '../types';
 
-/** Personas with governance-administrator rights. */
+/** Demo personas with governance-administrator rights (used only by the offline logic tests). */
 export const GOVERNANCE_ADMINS = ['E001'];
 
+/** Signed-in identity, set from the server session (GET /api/auth/me). */
+let identity: { employeeId: string; appRole: 'governance_admin' | 'employee' } | null = null;
+export function setIdentity(next: typeof identity): void {
+  identity = next;
+}
+
 export function isGovernanceAdmin(userId: string): boolean {
+  // In the app the role comes from the server session; without one (offline tests) fall back to the demo personas.
+  if (identity) return userId === identity.employeeId && identity.appRole === 'governance_admin';
   return GOVERNANCE_ADMINS.includes(userId);
 }
 
@@ -53,4 +63,4 @@ export function requestValidationError(state: AppState, input: { requesterId: st
 
 export const MAX_BREAK_GLASS_HOURS = 8;
 
-export const ADMIN_ONLY_MESSAGE = 'Read-only: only a governance administrator can make this change. Switch persona from the profile menu to act as Ananya Iyer.';
+export const ADMIN_ONLY_MESSAGE = 'Read-only: only a governance administrator can make this change.';
