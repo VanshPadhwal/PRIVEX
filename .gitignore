@@ -5,3 +5,10 @@ dist
 .env
 .env.*
 !.env.example
+# Python backend
+backend/.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+backend/.demo-credentials

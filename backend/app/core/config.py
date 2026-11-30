@@ -1,0 +1,92 @@
+"""Application settings, loaded from environment variables (prefix ``PRIVEX_``) and ``.env``.
+
+No secret has a usable default: the server refuses to start in production with missing,
+placeholder or weak values.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Annotated, Literal
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+PLACEHOLDER_MARKERS = ("change-me", "changeme", "placeholder", "example", "xxx")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="PRIVEX_", env_file=(".env", "../.env"), extra="ignore")
+
+    env: Literal["development", "test", "production"] = "development"
+    database_url: SecretStr = Field(description="SQLAlchemy URL, e.g. postgresql+psycopg://user:pass@host:5432/privex")
+    # Key used to encrypt connector secrets at rest (Fernet, 32 url-safe base64 bytes).
+    data_encryption_key: SecretStr
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    # Sessions & cookies
+    session_cookie_name: str = "privex_session"
+    csrf_cookie_name: str = "privex_csrf"
+    session_idle_minutes: int = Field(30, ge=5, le=24 * 60)
+    session_absolute_hours: int = Field(12, ge=1, le=7 * 24)
+    cookie_secure: bool = True
+    cookie_samesite: Literal["lax", "strict"] = "lax"
+
+    # Brute-force protection
+    login_max_failures: int = Field(5, ge=3, le=20)
+    login_lockout_minutes: int = Field(15, ge=1, le=24 * 60)
+    login_ip_max_attempts: int = Field(30, ge=5)
+    login_ip_window_minutes: int = Field(15, ge=1)
+
+    # Password policy
+    password_min_length: int = Field(12, ge=10, le=128)
+    reset_token_minutes: int = Field(30, ge=5, le=24 * 60)
+    activation_token_hours: int = Field(72, ge=1, le=14 * 24)
+
+    # CORS — only needed when the SPA is served from a different origin than the API.
+    cors_origins: Annotated[list[str], NoDecode] = []
+
+    # Demo mode: enables the simulated clock and demo seed helpers. Never enable in production.
+    demo_mode: bool = False
+
+    # Background jobs
+    jobs_enabled: bool = True
+    job_interval_seconds: int = Field(30, ge=5, le=3600)
+
+    # Policy
+    max_break_glass_hours: int = 8
+    max_privileged_hours: int = 72
+    request_sla_days: int = 7
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, v: object) -> object:
+        if isinstance(v, str):
+            return [o.strip() for o in v.split(",") if o.strip()]
+        return v
+
+    @model_validator(mode="after")
+    def _production_safety(self) -> Settings:
+        if self.env != "production":
+            return self
+        problems: list[str] = []
+        key = self.data_encryption_key.get_secret_value()
+        if len(key) < 32 or any(m in key.lower() for m in PLACEHOLDER_MARKERS):
+            problems.append("PRIVEX_DATA_ENCRYPTION_KEY is missing, a placeholder or too short")
+        if any(m in self.database_url.get_secret_value().lower() for m in PLACEHOLDER_MARKERS):
+            problems.append("PRIVEX_DATABASE_URL still contains a placeholder")
+        if not self.cookie_secure:
+            problems.append("PRIVEX_COOKIE_SECURE must be true in production")
+        if self.demo_mode:
+            problems.append("PRIVEX_DEMO_MODE must be false in production")
+        if "*" in self.cors_origins:
+            problems.append("PRIVEX_CORS_ORIGINS must not contain '*'")
+        if problems:
+            raise ValueError("Unsafe production configuration: " + "; ".join(problems))
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]
