@@ -85,7 +85,7 @@ class Adapter(Protocol):
 # Capability matrix for every engine PRIVEX models. Only PostgreSQL is implemented and tested.
 CAPABILITIES: dict[str, dict[str, Any]] = {
     "PostgreSQL": {
-        "status": "implemented",
+        "status": "implemented", "transactional_grants": True,
         "test_connection": True, "discover": True, "grant": True, "revoke": True, "verify": True,
         "privileges": {"SELECT": "table", "INSERT": "table", "UPDATE": "table", "DELETE": "table", "EXECUTE": "functions in schema", "CREATE": "schema"},
         "unsupported": {"ALTER": "PostgreSQL has no ALTER privilege; schema changes require table ownership.",
@@ -93,8 +93,36 @@ CAPABILITIES: dict[str, dict[str, Any]] = {
                         "ADMIN": "Superuser / ownership cannot be granted by a least-privileged connector."},
         "scopes": ["table", "schema", "database (expanded to every non-system schema)"],
     },
-    "MySQL": {"status": "designed, not implemented", "notes": "GRANT priv ON db.table TO 'user'@'host'; requires GRANT OPTION; verify via information_schema.TABLE_PRIVILEGES. Host-qualified accounts must be mapped explicitly."},
-    "SQL Server": {"status": "designed, not implemented", "notes": "GRANT on schema/object to database users; roles via ALTER ROLE ... ADD MEMBER; verify via sys.database_permissions. Requires a contained or mapped login."},
-    "Oracle": {"status": "designed, not implemented", "notes": "Object grants need the owner or GRANT ANY OBJECT PRIVILEGE (too broad for least privilege); prefer grants to roles by the schema owner. Verify via DBA_TAB_PRIVS."},
-    "MongoDB": {"status": "designed, not implemented", "notes": "Privileges are role actions on {db, collection} resources (grantRolesToUser / createRole); no table/schema model. Verify via usersInfo / rolesInfo."},
+    # Designs only (docs/ADAPTER_DESIGNS.md). The server refuses connections for these engines.
+    "MySQL": {
+        "status": "designed, not implemented", "design": "docs/ADAPTER_DESIGNS.md#mysql-80--84", "transactional_grants": False,
+        "notes": "GRANT priv ON db.table TO 'user'@'host' with GRANT OPTION held by the connector; verify via mysql.tables_priv / mysql.db. "
+                 "GRANT/REVOKE commit implicitly, so execution needs compensation. Host-qualified accounts must be mapped explicitly.",
+        "planned_privileges": {"SELECT": "table / database", "INSERT": "table / database", "UPDATE": "table / database", "DELETE": "table / database",
+                               "CREATE": "database", "ALTER": "table / database", "DROP": "table / database", "EXECUTE": "database"},
+        "planned_unsupported": {"ADMIN": "Requires ALL PRIVILEGES WITH GRANT OPTION, CREATE USER or SYSTEM_USER."},
+    },
+    "SQL Server": {
+        "status": "designed, not implemented", "design": "docs/ADAPTER_DESIGNS.md#microsoft-sql-server-2019--2022", "transactional_grants": True,
+        "notes": "GRANT on OBJECT::/SCHEMA:: to database users or roles inside a transaction; never DENY; verify via sys.database_permissions. "
+                 "Connector must not be db_securityadmin or db_owner.",
+        "planned_privileges": {"SELECT": "object / schema", "INSERT": "object / schema", "UPDATE": "object / schema", "DELETE": "object / schema",
+                               "EXECUTE": "schema / procedure", "CREATE": "CREATE TABLE + ALTER on schema", "ALTER": "schema / object"},
+        "planned_unsupported": {"DROP": "No separate permission; implied by ALTER/CONTROL.", "ADMIN": "CONTROL / db_owner are not delegated."},
+    },
+    "Oracle": {
+        "status": "designed, not implemented", "design": "docs/ADAPTER_DESIGNS.md#oracle-database-19c--23ai", "transactional_grants": False,
+        "notes": "Object privileges granted to the connector WITH GRANT OPTION by each schema owner (never GRANT ANY OBJECT PRIVILEGE); "
+                 "schema scope enumerates tables; verify via ALL_TAB_PRIVS. GRANT/REVOKE are DDL and commit implicitly.",
+        "planned_privileges": {"SELECT": "object", "INSERT": "object", "UPDATE": "object", "DELETE": "object", "EXECUTE": "procedure / package", "ALTER": "table"},
+        "planned_unsupported": {"CREATE": "Only via CREATE ANY TABLE (too broad).", "DROP": "Only via DROP ANY TABLE (too broad).", "ADMIN": "DBA / GRANT ANY are not delegated."},
+    },
+    "MongoDB": {
+        "status": "designed, not implemented", "design": "docs/ADAPTER_DESIGNS.md#mongodb-6--7", "transactional_grants": False,
+        "notes": "One PRIVEX-owned role per grant (createRole + grantRolesToUser) with actions on {db, collection}; verify via usersInfo/rolesInfo. "
+                 "The grantRole action cannot be limited, so managed mode needs a separate security review.",
+        "planned_privileges": {"SELECT": "find", "INSERT": "insert", "UPDATE": "update", "DELETE": "remove", "CREATE": "createCollection, createIndex",
+                               "DROP": "dropCollection, dropIndex", "ALTER": "collMod"},
+        "planned_unsupported": {"EXECUTE": "No stored-procedure model.", "ADMIN": "userAdmin / dbAdmin / root are not delegated."},
+    },
 }

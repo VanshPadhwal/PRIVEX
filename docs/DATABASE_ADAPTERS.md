@@ -13,10 +13,10 @@ generate + preview  →  approve (data owner or admin, never the requester)  →
 | Engine | Status | Connection test | Discovery | Grant / revoke | Verify |
 |---|---|---|---|---|---|
 | PostgreSQL | **Implemented and integration-tested** against PostgreSQL 16 | ✔ | ✔ (read-only) | ✔ (SELECT, INSERT, UPDATE, DELETE on tables; EXECUTE on functions in a schema; CREATE on a schema) | ✔ |
-| MySQL | Designed, **not implemented** | — | — | — | — |
-| SQL Server | Designed, **not implemented** | — | — | — | — |
-| Oracle | Designed, **not implemented** | — | — | — | — |
-| MongoDB | Designed, **not implemented** | — | — | — | — |
+| MySQL | [Designed](ADAPTER_DESIGNS.md), **not implemented** | — | — | — | — |
+| SQL Server | [Designed](ADAPTER_DESIGNS.md), **not implemented** | — | — | — | — |
+| Oracle | [Designed](ADAPTER_DESIGNS.md), **not implemented** | — | — | — | — |
+| MongoDB | [Designed](ADAPTER_DESIGNS.md), **not implemented** | — | — | — | — |
 
 Creating a connection for an unsupported engine is refused with HTTP 422. `GET /api/connectors/capabilities` returns this matrix with notes.
 
@@ -44,7 +44,7 @@ PostgreSQL has no grantable equivalent for these, so plans list them as unsuppor
 - Schema-wide grants cover tables that exist when executed. `ALTER DEFAULT PRIVILEGES` is not issued, so future tables are not covered.
 - Revocation leaves `USAGE` on the schema in place, because other grants may depend on it.
 - PRIVEX principals are mapped to target roles manually, by choosing the target role when planning. There is no automatic identity mapping.
-- The other engines are designs only. Their notes in the capability matrix describe the intended approach, and nothing is implemented or tested.
+- The other engines are designs only. [ADAPTER_DESIGNS.md](ADAPTER_DESIGNS.md) covers the privilege mapping, least-privileged connector accounts, statements, verification queries and the compensation needed where GRANT is not transactional (MySQL, Oracle, MongoDB). Nothing for these engines is implemented or tested, and `test_adapter_designs.py` fails if the matrix claims otherwise.
 
 ## Trying it locally
 ```bash

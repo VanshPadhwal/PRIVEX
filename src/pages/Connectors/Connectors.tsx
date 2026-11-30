@@ -202,6 +202,8 @@ export function Connectors() {
                     <td className="py-2.5 text-slate-600 dark:text-slate-300">
                       {c.privileges ? Object.entries(c.privileges).map(([p, s]) => `${p} (${s})`).join(', ') : c.notes}
                       {c.unsupported && <span className="mt-1 block text-[12px] text-slate-500">Not grantable: {Object.keys(c.unsupported).join(', ')}</span>}
+                      {c.planned_privileges && <span className="mt-1 block text-[12px] text-slate-500">Planned mapping: {Object.entries(c.planned_privileges).map(([p, s]) => `${p} → ${s}`).join(' · ')}{c.planned_unsupported && ` · not planned: ${Object.keys(c.planned_unsupported).join(', ')}`}</span>}
+                      {c.design && <span className="mt-1 block font-mono text-[11.5px] text-slate-400">{c.design}</span>}
                     </td>
                   </tr>
                 ))}

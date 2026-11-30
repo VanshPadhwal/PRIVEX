@@ -8,6 +8,10 @@ export interface Capability {
   privileges?: Record<string, string>;
   unsupported?: Record<string, string>;
   scopes?: string[];
+  transactional_grants?: boolean;
+  design?: string;
+  planned_privileges?: Record<string, string>;
+  planned_unsupported?: Record<string, string>;
 }
 
 export interface Connection {
