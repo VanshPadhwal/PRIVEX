@@ -235,3 +235,102 @@ def test_connector_endpoints_are_restricted(as_user):
     assert post(rahul, f"/api/connectors/{cid}/test").status_code == 403
     assert post(rahul, f"/api/connectors/{cid}/discover").status_code == 403
     assert post(rahul, "/api/connectors", {**TARGET, "database_id": "DB06", "password": "x"}).status_code == 403
+
+
+# ---------------------------------------------------------------- Phase 12: expiry removes access from the database
+
+
+def _applied_managed_grant(as_user):
+    admin, karthik = as_user(ADMIN), as_user(KARTHIK)
+    cid = _connect(admin, mode="managed").json()["id"]
+    gid = _approved_grant(as_user)
+    op = post(karthik, "/api/connector-operations", {"grant_id": gid, "kind": "grant", "target_role": "analyst_neha"}).json()
+    assert post(admin, f"/api/connector-operations/{op['id']}/decision", {"approve": True}).status_code == 200
+    assert post(admin, f"/api/connector-operations/{op['id']}/execute", {"confirm": True}).json()["status"] == "verified"
+    assert _has("analyst_neha", "marts.fct_transactions", "SELECT")
+    return admin, cid, gid
+
+
+def _expire(db, gid: str) -> None:
+    db.execute(text("UPDATE access_grants SET expires_at = now() - interval '1 minute' WHERE id = :g"), {"g": gid})
+    db.commit()
+
+
+def test_expiry_revokes_the_privilege_in_the_database(as_user, db):
+    from app.jobs.scheduler import run_jobs_once
+
+    _admin, _cid, gid = _applied_managed_grant(as_user)
+    _expire(db, gid)
+    res = run_jobs_once()
+    assert res["grant_expiry"] >= 1 and res["expiry_revocation"] == 1, res
+    assert not _has("analyst_neha", "marts.fct_transactions", "SELECT")  # checked directly in PostgreSQL
+    db.expire_all()
+    op = db.execute(
+        text("SELECT status, requested_by, approved_by FROM connector_operations WHERE grant_id = :g AND kind = 'revoke'"), {"g": gid}
+    ).one()
+    assert tuple(op) == ("verified", "system", "policy:expiry")
+    acts = [a for (a,) in db.execute(text("SELECT action FROM audit_events ORDER BY seq")).all()]
+    assert "ACCESS_EXPIRED" in acts and "DB_AUTO_REVOKED" in acts
+    # Idempotent: the next run finds nothing to do.
+    assert run_jobs_once()["expiry_revocation"] == 0
+
+
+def test_failed_expiry_revocation_raises_a_critical_incident(as_user, db, monkeypatch):
+    from app.adapters.base import AdapterError
+    from app.adapters.postgres import PostgresAdapter
+    from app.jobs.scheduler import run_jobs_once
+
+    _admin, _cid, gid = _applied_managed_grant(as_user)
+    _expire(db, gid)
+
+    def broken(self, cfg, kind, spec):  # type: ignore[no-untyped-def]
+        raise AdapterError("simulated: target database unreachable")
+
+    monkeypatch.setattr(PostgresAdapter, "execute", broken)
+    run_jobs_once()
+    assert _has("analyst_neha", "marts.fct_transactions", "SELECT")  # still there: the incident must say so
+    db.expire_all()
+    assert (
+        db.execute(text("SELECT status FROM connector_operations WHERE grant_id = :g AND kind = 'revoke'"), {"g": gid}).scalar() == "failed"
+    )
+    note = db.execute(
+        text("SELECT severity, recipient_id FROM notifications WHERE dedupe_key = :k"), {"k": f"auto-revoke-failed:{gid}"}
+    ).all()
+    assert note and all(sev == "critical" for sev, _ in note)
+    f = db.execute(text("SELECT severity, status FROM risk_findings WHERE key = :k"), {"k": f"revocation_failed:{gid}"}).one()
+    assert tuple(f) == ("Critical", "Open")
+    # A retry within 15 minutes is not attempted; once the fault is fixed and the window passed, it succeeds.
+    assert run_jobs_once()["expiry_revocation"] == 0
+    monkeypatch.undo()
+    db.execute(text("UPDATE connector_operations SET updated_at = now() - interval '20 minutes' WHERE grant_id = :g"), {"g": gid})
+    db.commit()
+    assert run_jobs_once()["expiry_revocation"] == 1
+    assert not _has("analyst_neha", "marts.fct_transactions", "SELECT")
+    db.expire_all()
+    assert db.execute(text("SELECT status FROM risk_findings WHERE key = :k"), {"k": f"revocation_failed:{gid}"}).scalar() == "Remediated"
+
+
+def test_expiry_on_a_read_only_connection_is_reported_not_ignored(as_user, db):
+    from app.jobs.scheduler import run_jobs_once
+    from tests.helpers import csrf
+
+    admin, cid, gid = _applied_managed_grant(as_user)
+    admin.patch(f"/api/connectors/{cid}", json={"mode": "read_only"}, headers=csrf(admin))
+    _expire(db, gid)
+    run_jobs_once()
+    assert _has("analyst_neha", "marts.fct_transactions", "SELECT")
+    db.expire_all()
+    f = db.execute(text("SELECT severity, status, description FROM risk_findings WHERE key = :k"), {"k": f"revocation_failed:{gid}"}).one()
+    assert f[0] == "Critical" and f[1] == "Open" and "read-only" in f[2]
+
+
+def test_auto_revoke_can_be_turned_off_by_policy(as_user, db):
+    from app.jobs.scheduler import run_jobs_once
+    from tests.helpers import csrf
+
+    admin, _cid, gid = _applied_managed_grant(as_user)
+    r = admin.patch("/api/org", json={"settings": {"auto_revoke_on_expiry": False}}, headers=csrf(admin))
+    assert r.status_code == 200, r.text
+    _expire(db, gid)
+    assert run_jobs_once()["expiry_revocation"] == 0
+    assert _has("analyst_neha", "marts.fct_transactions", "SELECT")

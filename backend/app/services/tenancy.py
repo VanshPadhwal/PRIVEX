@@ -7,9 +7,10 @@ the caller's tenant context; Row-Level Security limits all reads and writes to t
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select, text
@@ -49,6 +50,16 @@ class OrgSettings(BaseModel):
     request_sla_days: int = Field(7, ge=1, le=30)
     # Members may only be invited with addresses on these domains (empty = any domain).
     allowed_email_domains: list[str] = Field(default_factory=list, max_length=20)
+    # Identity policy (Phase 12).
+    require_mfa: bool = False
+    password_min_length: int = Field(12, ge=12, le=128)
+    # Sign-in and API use only from these networks (CIDR); empty = any address.
+    ip_allowlist: list[str] = Field(default_factory=list, max_length=50)
+    # Second distinct approver for access requests: none, privileged (CREATE/ALTER/DROP/ADMIN),
+    # production databases, either of those, or every request.
+    dual_approval: Literal["none", "privileged", "production", "production_or_privileged", "all"] = "none"
+    # When a temporary grant expires, revoke it on managed connections automatically and verify.
+    auto_revoke_on_expiry: bool = True
 
 
 def org_settings(org: Organization) -> OrgSettings:
@@ -188,6 +199,32 @@ def create_organization(
 # ---------------------------------------------------------------- settings
 
 
+def _normalise_networks(values: list[str]) -> list[str]:
+    out = []
+    for v in values:
+        v = v.strip()
+        if not v:
+            continue
+        try:
+            out.append(str(ipaddress.ip_network(v, strict=False)))
+        except ValueError:
+            raise PolicyViolation(f"Not a valid IP address or network: {v[:60]}") from None
+    return sorted(set(out))
+
+
+def ip_allowed(org: Organization, ip: str | None) -> bool:
+    nets = org_settings(org).ip_allowlist
+    if not nets:
+        return True
+    if not ip:
+        return False
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in ipaddress.ip_network(n, strict=False) for n in nets)
+
+
 def update_organization(db: Session, p: Principal, *, name: str | None, settings: dict[str, Any] | None, ip: str | None) -> Organization:
     org = current_organization(db)
     before = org_out(org)
@@ -203,6 +240,14 @@ def update_organization(db: Session, p: Principal, *, name: str | None, settings
         except ValidationError as exc:
             raise PolicyViolation("Invalid settings: " + "; ".join(e["msg"] for e in exc.errors()[:3])) from None
         parsed.allowed_email_domains = sorted({d.strip().lower().lstrip("@") for d in parsed.allowed_email_domains if d.strip()})
+        parsed.ip_allowlist = _normalise_networks(parsed.ip_allowlist)
+        if parsed.ip_allowlist:
+            probe = Organization(settings=parsed.model_dump())
+            if not ip_allowed(probe, ip):
+                # Never let an owner lock the organisation (and themselves) out by accident.
+                raise PolicyViolation("The allowlist must include the address you are connecting from.", code="ip_lockout")
+        if parsed.require_mfa and not db.scalar(select(UserAccount.mfa_enabled).where(UserAccount.employee_id == p.employee_id)):
+            raise PolicyViolation("Turn on two-factor authentication for your own account before requiring it for everyone.")
         org.settings = parsed.model_dump()
     audit.record(
         db,

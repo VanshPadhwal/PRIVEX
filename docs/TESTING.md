@@ -39,15 +39,16 @@ Since Phase 11 the application under test connects as a **non-owner, `NOBYPASSRL
 | `test_governance.py` | 16 | Scoped snapshot per role, request rules and mass assignment, owner approvals, no self-approval (service and database constraint), concurrent approvals (one wins, one gets 409), extensions, revoke and modify, reviews, Joiner/Mover/Leaver, private notifications, demo clock expiry, effective-permission parity with the frontend engine |
 | `test_risk_audit.py` | 11 | Risk-rule parity with the TypeScript engine, the new rules, reconciliation idempotency, remediation, recommendations, audit scoping and paging, append-only enforcement, tamper detection by a privileged database user |
 | `test_emergency_jobs.py` | 12 | Break-glass immediate vs approval path, the 8-hour cap at the database constraint, automatic expiry via jobs, job idempotency and advisory lock, failure isolation, housekeeping never deletes audit rows |
-| `test_connectors.py` | 9 | Read-only test and discovery, re-pointing a connection resets it to untested and read-only (admin only, audited), secret never exposed, wrong password reported without the secret, refusal of dangerous targets and injection, typed confirmation for high-risk plans, full plan → approve → execute → verify → revoke lifecycle against a real PostgreSQL target, endpoint restrictions, unsupported engines |
+| `test_connectors.py` | 13 | Read-only test and discovery, re-pointing a connection resets it to untested and read-only (admin only, audited), secret never exposed, wrong password reported without the secret, refusal of dangerous targets and injection, typed confirmation for high-risk plans, full plan → approve → execute → verify → revoke lifecycle against a real PostgreSQL target, endpoint restrictions, unsupported engines |
 | `test_adapter_designs.py` | 2 | The capability matrix cannot advertise a design-only engine as implemented; design links and privilege mappings are complete |
 | `test_security.py` | 7 | Body-size limit (declared and streamed), 500s reveal nothing and keep headers, database outage → 503 without driver details, session replay after logout, cross-user object access (IDOR), CSRF with a valid session, production hides docs and sends HSTS |
 | `test_db_role.py` | 2 | The runtime database role cannot UPDATE, DELETE, TRUNCATE or disable triggers on `audit_events`, cannot create tables or roles; the application (login, joiner, audit verification) works entirely under that role |
 | `test_seed.py` | 5 | Demo seed counts and accounts, refusal on non-empty databases, current timestamps |
 | `test_tenancy.py` | 16 | Adversarial multi-tenant isolation:<br>• snapshots and audit trails contain nothing of the other workspace;<br>• 12 cross-tenant writes and reads with manipulated ids fail with nothing changed;<br>• swapped session cookies;<br>• RLS as the runtime role (no context → no rows and no inserts; cross-tenant insert or move refused; lookup functions reveal only ids);<br>• the tenant context never outlives a transaction;<br>• platform-wide e-mail uniqueness without disclosure;<br>• invitations, role limits and owner protection; custom roles;<br>• plan limits; policy tightening and validation;<br>• suspension; deletion, retention and purge;<br>• per-tenant jobs;<br>• registration switch; operator CLI |
-| **Total** | **115** | |
+| `test_identity.py` | 10 | TOTP enrolment and sign-in, secret encrypted and never returned, replay refused, recovery codes single-use and hashed, wrong codes end the pending sign-in, MFA failures across new sessions lock the account, enabling MFA ends other sessions, disabling needs password + code, organisation-required MFA (enrolment state, owner must enrol first, admin reset), IP allowlist (lockout guard, sign-in and existing sessions), organisation password length, session list / remote end / foreign session 404, login history, dual approval on production (self-approval refused, same approver twice refused, rejection at any step) |
+| **Total** | **129** | |
 
-## Frontend suite (`npm run verify`, 99 checks)
+## Frontend suite (`npm run verify`, 100 checks)
 Drives the original client-side engines with the same pipeline as the prototype store:
 - seed integrity, inheritance paths, explainer output, cycle safety;
 - request and approval flows, expiry and extensions;
@@ -62,13 +63,14 @@ The server ports of these engines are checked against them for parity in the bac
 
 | Check | Result |
 |---|---|
-| `uv run pytest`, Phase 11 (multi-tenancy, app as non-owner RLS role) | **115 passed, 0 failed** (11 min 12 s) |
+| `uv run pytest`, Phase 12 (identity, dual approval, expiry → database revocation) | **129 passed, 0 failed, 0 skipped (21 min 33 s); 14 new tests (10 identity, 4 expiry revocation against real PostgreSQL)** |
+| `uv run pytest`, Phase 11 (multi-tenancy, app as non-owner RLS role) | 115 passed, 0 failed (11 min 12 s) |
 | `uv run pytest` (pytest 9.2.0, Phase 10) | 99 passed, 0 failed (11 min 0 s) |
 | `uv run pytest` (pytest 8.4.2, before the upgrade) | 99 passed, 0 failed (9 min 59 s) |
-| `ruff check` / `ruff format --check` (app, tests, scripts) | All checks passed; 89 files formatted |
+| `ruff check` / `ruff format --check` (app, tests, scripts) | All checks passed (Phase 12) |
 | `npm run typecheck` | Pass (0 errors) |
 | `npm run lint` | Pass (0 errors, 0 warnings) |
-| `npm run verify` | 99 passed, 0 failed |
+| `npm run verify` | 100 passed, 0 failed (Phase 12) |
 | `npm run build` | Pass, inside the `web` image build |
 | Browser QA (full stack) | See [DEMO_GUIDE.md](../DEMO_GUIDE.md#full-stack-qa-30-nov--1-dec-2026) |
 | Backup → restore → `verify-audit` | Pass ([BACKUP_RECOVERY.md](BACKUP_RECOVERY.md)) |
@@ -77,6 +79,11 @@ The server ports of these engines are checked against them for parity in the bac
 | Database outage (db container stopped) | Pass: `503 database_unavailable` with `Retry-After` in about 8 s; SPA still served; automatic recovery |
 | `scripts/e2e_deployed.py` against the deployment | **62 passed, 0 failed** (run 4 times in Phase 10; once more after the multi-tenancy upgrade of the live database) |
 | Live upgrade to multi-tenancy (1 Dec 2026) | Backup `privex-20261201T130019Z.dump` taken first. Migration `934cb8f0b33b` applied by the API container. Existing data became organisation `veridian-demo`, with one owner. `privex_app` has `rolbypassrls = false`; 39 `tenant_isolation` policies. `privex verify-audit`: 205 pre-upgrade (version 1) and new (version 2) events verify in one chain. |
+| Phase 12 deployment (1 Dec 2026) | Backup `privex-20261201T142041Z.dump` taken first. Migration `7663f3becad6` applied, runtime role least-privileged (44 tables). All three workspaces' audit chains verify. |
+| `scripts/e2e_deployed.py` after Phase 12 | **64 passed, 0 failed**. Includes: expiry revokes the privilege in PostgreSQL automatically (checked directly), the operation is recorded as approved by `policy:expiry`, `DB_AUTO_REVOKED` is audited, and the manual revoke path still works. |
+| Live Phase 12 checks via nginx (`northwind-analytics` test workspace) | **20 passed, 0 failed**: second factor required at sign-in; organisation-required MFA puts a new member in enrolment state (403 until enrolled); sessions listed with address and device, one ended remotely and then refused; login history; a production request needs two approvers (requester refused, same approver twice refused, second approver grants); audit events present; chain verifies |
+| Phase 12 UI in the browser | Settings → Sign-in security: MFA turned on (setup key, code, 10 recovery codes shown once). Sign-out → password → two-factor screen → code → signed in. Session list shows "Chrome on Windows", address and history. Organisation policy (require MFA, dual approval for production) saved from the UI and confirmed via the API. |
+| Revocation failure → critical incident | Tested against the real target PostgreSQL by fault injection (`test_connectors.py`): failed revoke operation, critical notifications, Critical `revocation_failed` finding, retry after 15 min, finding auto-resolved once the revoke is verified; a read-only connection also raises the finding. Not reproduced on the live deployment. |
 | Live isolation probe via nginx :8080 | A newly registered workspace sees no demo data. Its audit trail holds only its own events. Six cross-tenant reads and writes on demo ids (grant revoke, offboard, finding history, request on `DB01`, connector test, account disable) return 404. Its connector list is empty, and both chains verify. |
 | Registration and organisation UI in the browser | `/register` creates a workspace and signs the owner in. Settings shows the organisation (plan, usage against limits, policy), custom roles, deletion and members. No new console errors. |
 | Manual UI workflow on the deployment | Pass: account → activation → request → owner approval → plan → approval → execute → verified in PostgreSQL → revoke → verified absent ([DEMO_GUIDE.md](../DEMO_GUIDE.md#docker-deployment-verification-1-dec-2026)) |

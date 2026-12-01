@@ -5,6 +5,7 @@ import { Logo } from '../components/layout/Logo';
 import { useStore } from '../context/AppStore';
 import { ApiError, auth as authApi } from '../api/client';
 import { orgApi } from '../api/org';
+import { MfaEnrolment } from '../components/auth/MfaEnrolment';
 import { Callout, Field } from '../components/common/ui';
 
 /** Brand panel + form column shared by sign-in, activation and password reset. */
@@ -73,6 +74,7 @@ export function Login() {
   }, []);
 
   if (auth.status === 'ready') return <Navigate to="/" replace />;
+  if (auth.status === 'second_factor') return <SecondFactor />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -183,6 +185,57 @@ export function RegisterPage() {
         </form>
       )}
       <p className="mt-6 text-[13px] text-slate-500">Already have an account? <Link to="/login" className="link">Sign in</Link></p>
+    </AuthLayout>
+  );
+}
+
+/** Second step of sign-in: authenticator code (or recovery code), or MFA set-up when the organisation requires it. */
+function SecondFactor() {
+  const { auth } = useStore();
+  const nav = useNavigate();
+  const [code, setCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const enroll = auth.me?.mfa_state === 'enroll';
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await authApi.mfaVerify(useRecovery ? { recovery_code: code.trim() } : { code: code.replace(/\s/g, '') });
+      auth.retry();
+      nav('/', { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'mfa_locked') {
+        await auth.signOut();
+      }
+      setError(err instanceof ApiError ? err.message : 'Verification failed. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthLayout>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">{enroll ? 'Set up two-factor authentication' : 'Two-factor authentication'}</h2>
+      <p className="mt-1.5 text-sm text-slate-500">{enroll ? `${auth.me?.organization.name ?? 'Your organisation'} requires a second factor for every account.` : `Signed in as ${auth.me?.email ?? ''}. Enter the code from your authenticator app.`}</p>
+      {error && <Callout className="mt-6" tone="red" icon={Info}>{error}</Callout>}
+      {enroll ? (
+        <div className="mt-7"><MfaEnrolment onDone={() => { auth.retry(); nav('/', { replace: true }); }} /></div>
+      ) : (
+        <form className="mt-7 space-y-4" onSubmit={submit} noValidate>
+          <Field label={useRecovery ? 'Recovery code' : 'Authentication code'}>
+            <input className={useRecovery ? 'input font-mono' : 'input font-mono tracking-[0.3em]'} value={code} onChange={(e) => setCode(e.target.value)} inputMode={useRecovery ? 'text' : 'numeric'} autoComplete="one-time-code" maxLength={useRecovery ? 40 : 7} autoFocus />
+          </Field>
+          <button type="submit" className="btn-primary h-10 w-full text-[14px]" disabled={loading || (useRecovery ? code.trim().length < 10 : code.replace(/\s/g, '').length !== 6)}>
+            {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <>Verify <ArrowRight className="h-4 w-4" /></>}
+          </button>
+          <button type="button" className="link text-[13px]" onClick={() => { setUseRecovery((v) => !v); setCode(''); setError(null); }}>{useRecovery ? 'Use the authenticator app instead' : 'Use a recovery code'}</button>
+        </form>
+      )}
+      <button type="button" className="mt-6 text-[13px] text-slate-500 hover:underline" onClick={() => void auth.signOut()}>Cancel and sign out</button>
     </AuthLayout>
   );
 }

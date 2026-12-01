@@ -79,7 +79,18 @@ PRIVEX is a governance tool, so its own controls must be stronger than what it g
 
 ## Known gaps (not implemented)
 - No email delivery (password reset links are printed only in development).
-- No multi-factor authentication or SSO/OIDC integration.
+- TOTP multi-factor authentication exists (Phase 12, [IDENTITY.md](IDENTITY.md)) but is optional unless an organisation requires it. No SSO (OIDC/SAML) or passkeys.
+- When an organisation requires MFA, a member's **first** enrolment happens after a password-only sign-in (trust on first use). Someone who already knows a member's password before they enrol could enrol their own authenticator. Mitigations: enrol promptly after activation; administrators can reset a second factor; enrolment is audited (`MFA_ENABLED`).
+
+### Phase 12 security review
+| Finding | Severity | Resolution |
+|---|---|---|
+| A known password allowed unlimited TOTP guesses by opening new pending sessions (5 guesses each), and a successful password step reset the failure counter | High (MFA bypass by brute force) | Fixed. Wrong codes count toward the account lockout shared with wrong passwords. The counter is cleared only after the second factor succeeds. A locked account cannot complete a pending sign-in. Test: `test_guessing_codes_across_new_sessions_locks_the_account`. |
+| MFA-exempt paths were matched by prefix | Low | Fixed: exact paths plus the `/api/auth/mfa/` sub-tree |
+| An expired grant stayed usable in the database until a human revoked it | High (gap from the baseline assessment) | Fixed: automatic revoke and verify on managed connections; critical finding and notification on failure |
+| A pending (password-only) session reaching the MFA endpoints | Reviewed | `setup` and `enable` refuse when MFA is already on; `disable` and `recovery-codes` need a current code. Nothing else is reachable (`401 mfa_required`). |
+| TOTP secret at rest | Reviewed | Fernet-encrypted with the platform data key; never returned after set-up; not written to audit or logs |
+| Concurrent approvals of a multi-approver request | Reviewed | The request row is locked (`SELECT … FOR UPDATE`) for each decision; the same approver cannot record two approvals |
 - Write rate limiting is per process; multi-replica deployments should also rate-limit at the proxy.
 - React Router 6 carries a moderate open-redirect advisory fixed only in v7 (mitigated as described above).
 - No independent penetration test has been performed.

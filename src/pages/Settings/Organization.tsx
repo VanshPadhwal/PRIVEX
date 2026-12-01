@@ -81,7 +81,7 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
           )}
           <p className="text-[12.5px] text-slate-500">Plans set usage limits only. Billing is not implemented: plans are assigned by the PRIVEX operator.</p>
         </div>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(() => orgApi.update({ settings: { ...policy, allowed_email_domains: policy.allowed_email_domains.map((d) => d.trim()).filter(Boolean) } }), 'Policy saved'); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(() => orgApi.update({ settings: { ...policy, allowed_email_domains: policy.allowed_email_domains.map((d) => d.trim()).filter(Boolean), ip_allowlist: policy.ip_allowlist.map((d) => d.trim()).filter(Boolean) } }), 'Policy saved'); }}>
           <p className="text-[13px] font-medium text-slate-900 dark:text-white">Access policy {!isOwner && <span className="font-normal text-slate-400">(owners can change it)</span>}</p>
           <p className="text-[12.5px] text-slate-500">These can only make the platform limits stricter.</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -92,6 +92,24 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
           </div>
           <Field label="Allowed e-mail domains for new members" hint="Comma-separated; empty allows any domain.">
             <input className="input" disabled={!isOwner} value={policy.allowed_email_domains.join(', ')} onChange={(e) => setPolicy({ ...policy, allowed_email_domains: e.target.value.split(',') })} />
+          </Field>
+          <p className="pt-2 text-[13px] font-medium text-slate-900 dark:text-white">Sign-in and approvals</p>
+          <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5" disabled={!isOwner} checked={policy.require_mfa} onChange={(e) => setPolicy({ ...policy, require_mfa: e.target.checked })} /><span>Require two-factor authentication for every member<span className="block text-[12px] text-slate-500">Members without it must set it up at their next sign-in. Turn it on for your own account first.</span></span></label>
+          <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5" disabled={!isOwner} checked={policy.auto_revoke_on_expiry} onChange={(e) => setPolicy({ ...policy, auto_revoke_on_expiry: e.target.checked })} /><span>Revoke expired access in the database automatically<span className="block text-[12px] text-slate-500">On managed connections PRIVEX removes the privilege and verifies it is gone; failures raise a critical finding.</span></span></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {num('password_min_length', 'Minimum password length', 'Characters, 12–128', 12, 128)}
+            <Field label="Second approver required for" hint="A different person must also approve.">
+              <select className="input" disabled={!isOwner} value={policy.dual_approval} onChange={(e) => setPolicy({ ...policy, dual_approval: e.target.value as OrgPolicySettings['dual_approval'] })}>
+                <option value="none">No requests</option>
+                <option value="privileged">Privileged access (CREATE, ALTER, DROP, ADMIN)</option>
+                <option value="production">Production databases</option>
+                <option value="production_or_privileged">Production or privileged</option>
+                <option value="all">Every request</option>
+              </select>
+            </Field>
+          </div>
+          <Field label="Allowed networks (IP allowlist)" hint="Comma-separated addresses or CIDR ranges; empty allows any. Must include your current address.">
+            <input className="input font-mono text-[12.5px]" disabled={!isOwner} value={policy.ip_allowlist.join(', ')} onChange={(e) => setPolicy({ ...policy, ip_allowlist: e.target.value.split(',') })} />
           </Field>
           {isOwner && <button className="btn-primary" disabled={busy}>Save policy</button>}
         </form>

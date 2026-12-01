@@ -108,6 +108,8 @@ class AccessRequest(TenantMixin, TimestampMixin, Base):
     grant_id: Mapped[str | None] = mapped_column(IdStr, ForeignKey("access_grants.id", ondelete="SET NULL", use_alter=True))
     # Optimistic concurrency: two approvers deciding at once cannot both succeed.
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Distinct approvers needed (organisation approval policy, fixed when the request is submitted).
+    approvals_required: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
 
 class ApprovalRecord(TenantMixin, Base):

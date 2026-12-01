@@ -18,6 +18,7 @@ interface Account {
   custom_role_id: number | null;
   is_active: boolean;
   has_password: boolean;
+  mfa_enabled: boolean;
   locked_until: string | null;
   last_login_at: string | null;
 }
@@ -39,7 +40,7 @@ export function AccountsAdmin() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleFor, setRoleFor] = useState<Account | null>(null);
   const [link, setLink] = useState<LinkInfo | null>(null);
-  const [confirm, setConfirm] = useState<{ a: Account; kind: 'active' | 'sessions' } | null>(null);
+  const [confirm, setConfirm] = useState<{ a: Account; kind: 'active' | 'sessions' | 'mfa' } | null>(null);
   const isOwner = auth.me?.app_role === 'org_owner';
 
   const load = useCallback(async () => {
@@ -105,6 +106,7 @@ export function AccountsAdmin() {
                     <td className="px-3 py-2.5">
                       <Badge tone={a.app_role === 'employee' ? 'slate' : 'violet'}>{roleLabel(a.app_role)}</Badge>
                       {custom && <span className="ml-1.5"><Badge tone="slate">+ {custom.name}</Badge></span>}
+                      {a.mfa_enabled && <span className="ml-1.5"><Badge tone="green">2FA</Badge></span>}
                     </td>
                     <td className="px-3 py-2.5">{status(a)}</td>
                     <td className="px-3 py-2.5 text-slate-500">{a.last_login_at ? fmtDateTime(a.last_login_at) : '—'}</td>
@@ -113,6 +115,7 @@ export function AccountsAdmin() {
                         {!a.has_password && a.is_active && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => act(() => api.post<{ account: Account; activation_path: string; expires_hours: number }>(`/admin/accounts/${a.id}/activation-link`), (r) => setLink({ name: r.account.name, email: r.account.email, path: r.activation_path, expiresHours: r.expires_hours }))} title="Issue a new activation link"><Link2 className="h-3.5 w-3.5" /> Link</button>}
                         <button className="btn-ghost btn-sm" disabled={busy || self || ownerLocked} onClick={() => setRoleFor(a)} title={self ? 'You cannot change your own role' : ownerLocked ? 'Only an owner can change an owner' : undefined}><ShieldCheck className="h-3.5 w-3.5" /> Role</button>
                         <button className="btn-ghost btn-sm" disabled={busy || self || ownerLocked} onClick={() => setConfirm({ a, kind: 'active' })}><Power className="h-3.5 w-3.5" /> {a.is_active ? 'Disable' : 'Enable'}</button>
+                        {a.mfa_enabled && <button className="btn-ghost btn-sm" disabled={busy || self || ownerLocked} onClick={() => setConfirm({ a, kind: 'mfa' })} title="Lost device: remove their second factor">Reset 2FA</button>}
                         <button className="btn-ghost btn-sm" disabled={busy || self} onClick={() => setConfirm({ a, kind: 'sessions' })}><LogOut className="h-3.5 w-3.5" /> Sign out</button>
                       </div>
                     </td>
@@ -133,13 +136,13 @@ export function AccountsAdmin() {
           open
           danger
           onClose={() => setConfirm(null)}
-          title={confirm.kind === 'active' ? `${confirm.a.is_active ? 'Disable' : 'Enable'} ${confirm.a.name}'s sign-in?` : `Sign ${confirm.a.name} out everywhere?`}
-          body={confirm.kind === 'active' ? (confirm.a.is_active ? 'Their sessions end immediately and they cannot sign in until re-enabled. Their database access is unchanged: use the Leaver workflow for that.' : 'They can sign in again with their existing password.') : 'Every active session of this account ends now.'}
+          title={confirm.kind === 'active' ? `${confirm.a.is_active ? 'Disable' : 'Enable'} ${confirm.a.name}'s sign-in?` : confirm.kind === 'mfa' ? `Reset ${confirm.a.name}'s two-factor authentication?` : `Sign ${confirm.a.name} out everywhere?`}
+          body={confirm.kind === 'mfa' ? 'Use this only after confirming their identity, for a lost or replaced device. Their sessions end and they set up a new authenticator at the next sign-in if your organisation requires it.' : confirm.kind === 'active' ? (confirm.a.is_active ? 'Their sessions end immediately and they cannot sign in until re-enabled. Their database access is unchanged: use the Leaver workflow for that.' : 'They can sign in again with their existing password.') : 'Every active session of this account ends now.'}
           confirmLabel="Confirm"
           onConfirm={() => {
             const { a, kind } = confirm;
             void act(
-              () => (kind === 'active' ? api.put(`/admin/accounts/${a.id}/active`, { is_active: !a.is_active }) : api.post(`/admin/accounts/${a.id}/revoke-sessions`)),
+              () => (kind === 'active' ? api.put(`/admin/accounts/${a.id}/active`, { is_active: !a.is_active }) : kind === 'mfa' ? api.post(`/admin/accounts/${a.id}/mfa/reset`) : api.post(`/admin/accounts/${a.id}/revoke-sessions`)),
               () => toast('success', 'Account updated', 'The change is recorded in the audit trail.'),
             );
           }}

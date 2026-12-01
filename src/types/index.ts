@@ -185,6 +185,10 @@ export interface AccessRequest extends Scope {
   decidedBy?: string;
   comment?: string;
   assignmentId?: string;
+  /** Distinct approvers the organisation's policy requires (server); 1 when absent. */
+  approvalsRequired?: number;
+  /** Partial approvals recorded so far for a multi-approver request. */
+  approvals?: { by: string; at: string }[];
 }
 
 export type RiskType =
@@ -196,7 +200,12 @@ export type RiskType =
   | 'long_running_temporary'
   | 'conflicting_permissions'
   | 'sensitive_exposure'
-  | 'unusual_access';
+  | 'unusual_access'
+  // Server-only rules (detected by the API, never by the offline engine)
+  | 'privilege_escalation'
+  | 'expired_access'
+  | 'emergency_review_overdue'
+  | 'revocation_failed';
 
 export type FindingStatus = 'Open' | 'Investigating' | 'Remediated' | 'Risk Accepted' | 'False Positive';
 

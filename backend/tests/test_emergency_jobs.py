@@ -158,9 +158,17 @@ def test_jobs_idempotent_and_recorded(db):
     load_demo(db, create_accounts=False)
     first = run_jobs_once()
     second = run_jobs_once()
-    assert set(first) == {"grant_expiry", "emergency_expiry", "request_sla", "review_deadlines", "risk_reassessment", "housekeeping"}
+    assert set(first) == {
+        "grant_expiry",
+        "emergency_expiry",
+        "expiry_revocation",
+        "request_sla",
+        "review_deadlines",
+        "risk_reassessment",
+        "housekeeping",
+    }
     assert all(v == 0 for v in second.values()), second
-    assert db.execute(text("SELECT count(*) FROM job_runs WHERE ok")).scalar() == 12
+    assert db.execute(text("SELECT count(*) FROM job_runs WHERE ok")).scalar() == 14  # 7 jobs x 2 runs
 
 
 def test_only_one_runner_holds_the_job_lock(fresh_db_url, db):

@@ -54,6 +54,10 @@ class MeOut(BaseModel):
     permissions: list[str]
     custom_role: str | None
     organization: OrgOut
+    # "ok", "pending" (second factor still required) or "enroll" (organisation requires MFA set-up).
+    mfa_state: str
+    mfa_enabled: bool
+    mfa_required_by_org: bool
     owned_database_ids: list[str]
     session_expires_at: datetime
     idle_timeout_minutes: int
@@ -68,6 +72,7 @@ class AccountOut(BaseModel):
     custom_role_id: int | None
     is_active: bool
     has_password: bool
+    mfa_enabled: bool
     locked_until: datetime | None
     last_login_at: datetime | None
 

@@ -103,5 +103,8 @@ export function remediationOptions(state: AppState, f: RiskFinding, now: Date): 
         { id: 'revoke', kind: 'revoke_assignments', label: 'Revoke group grant', description: 'Remove the database-wide grant entirely.', destructive: true, payload: { assignmentIds: [a.id] } },
       ];
     }
+    default:
+      // Server-only rules: their remediation options come from the API (GET /api/risks/{id}/options).
+      return [];
   }
 }

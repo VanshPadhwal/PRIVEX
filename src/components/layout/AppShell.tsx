@@ -35,7 +35,7 @@ export function AppShell() {
     return () => window.clearTimeout(t);
   }, []);
 
-  if (auth.status === 'anonymous') return <Navigate to="/login" replace />;
+  if (auth.status === 'anonymous' || auth.status === 'second_factor') return <Navigate to="/login" replace />;
   if (auth.status !== 'ready') {
     return (
       <div className="grid min-h-screen place-items-center bg-canvas p-6 dark:bg-navy-950">

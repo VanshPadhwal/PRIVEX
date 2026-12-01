@@ -7,6 +7,11 @@ export interface OrgPolicySettings {
   max_break_glass_hours: number;
   request_sla_days: number;
   allowed_email_domains: string[];
+  require_mfa: boolean;
+  password_min_length: number;
+  ip_allowlist: string[];
+  dual_approval: 'none' | 'privileged' | 'production' | 'production_or_privileged' | 'all';
+  auto_revoke_on_expiry: boolean;
 }
 
 export interface Organization {

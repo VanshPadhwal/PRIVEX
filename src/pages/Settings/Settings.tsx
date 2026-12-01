@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/dialogs/Modal';
 import { hasPermission, isGovernanceAdmin } from '../../services/authz';
 import { AccountsAdmin } from './AccountsAdmin';
 import { OrganizationSettings } from './Organization';
+import { SecuritySettings } from './Security';
 import { roleLabel } from '../../services/roles';
 import { DETECTION_THRESHOLDS, SOD_RULES } from '../../services/risk';
 import { fmtDateTime } from '../../utils/time';
@@ -146,6 +147,7 @@ export function SettingsPage() {
             </div>
           )}
         </Card>
+        <SecuritySettings />
         <OrganizationSettings canManageMembers={canMembers} />
         {canMembers && <AccountsAdmin />}
         <Card title={<span className="flex items-center gap-2"><Info className="h-4 w-4" /> About</span>}>

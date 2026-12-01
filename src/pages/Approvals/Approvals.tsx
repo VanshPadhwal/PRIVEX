@@ -151,6 +151,12 @@ export function Approvals() {
 
               <Card title="Decision">
                 {block && <Callout className="mb-4" tone="red" icon={ShieldAlert} title="You cannot decide on this request">{block}</Callout>}
+                {(req.approvalsRequired ?? 1) > 1 && (
+                  <Callout className="mb-4" tone={req.approvals?.length ? 'amber' : 'slate'} title={`Needs ${req.approvalsRequired} different approvers · ${req.approvals?.length ?? 0} given`}>
+                    {req.approvals?.length ? `Approved so far by ${req.approvals.map((x) => L.empName(x.by)).join(', ')}. Another person must give the next approval.` : 'Your organisation requires a second, independent approval for this request.'}
+                    {req.approvals?.some((x) => x.by === state.currentUserId) && <span className="mt-1 block font-medium">You have already approved this request.</span>}
+                  </Callout>
+                )}
                 <div className="grid gap-4 md:grid-cols-[220px_1fr]">
                   <Field label="Approved duration" hint="Approvers may shorten the requested duration.">
                     <Select value={effDuration === null ? 'perm' : String(effDuration)} onChange={(e) => setDuration(e.target.value === 'perm' ? null : Number(e.target.value))}>
@@ -215,13 +221,15 @@ export function Approvals() {
         onClose={() => setConfirm(null)}
         danger={confirm === 'reject'}
         title={confirm === 'approve' ? `Approve ${req?.id}?` : `Reject ${req?.id}?`}
-        confirmLabel={confirm === 'approve' ? 'Approve & grant' : 'Reject request'}
+        confirmLabel={confirm === 'approve' ? ((req?.approvalsRequired ?? 1) - (req?.approvals?.length ?? 0) > 1 ? 'Record my approval' : 'Approve & grant') : 'Reject request'}
         body={confirm === 'approve' ? `A ${effDuration === null ? 'permanent' : `${hoursLabel(effDuration)} temporary`} grant of ${req?.privileges.join(', ')} will be recorded for ${requester?.name}. The target database changes only when a connector operation is approved and executed.` : `${requester?.name} will be notified that the request was rejected.`}
         onConfirm={async () => {
           if (!req) return;
           const approve = confirm === 'approve';
-          if (!(await actions.decideRequest(req.id, approve, comment.trim(), duration))) return;
-          toast(approve ? 'success' : 'info', approve ? `${req.id} approved` : `${req.id} rejected`, approve ? 'Grant recorded in PRIVEX and audit events written.' : 'Decision recorded in the audit trail.');
+          const res = await actions.decideRequest(req.id, approve, comment.trim(), duration);
+          if (!res) return;
+          const partial = approve && typeof res === 'object' && 'grantId' in res && !res.grantId;
+          toast(approve ? 'success' : 'info', partial ? `Approval recorded for ${req.id}` : approve ? `${req.id} approved` : `${req.id} rejected`, partial ? 'A second, different approver must approve before access is granted.' : approve ? 'Grant recorded in PRIVEX and audit events written.' : 'Decision recorded in the audit trail.');
           setParams({});
         }}
       />

@@ -45,6 +45,7 @@ RISK_TYPE_LABEL = {
     "privilege_escalation": "Privilege escalation via role nesting",
     "expired_access": "Expired access still active",
     "emergency_review_overdue": "Break-glass review overdue",
+    "revocation_failed": "Expired access not removed from database",
 }
 
 DETECTION_THRESHOLDS = {
@@ -556,7 +557,52 @@ def _context(db: Session) -> tuple[OrgGraph, dict[str, int], list[EmergencySessi
 
 def detect_current(db: Session) -> list[Detection]:
     g, approved, ems = _context(db)
-    return detect_risks(g, business_now(db), approved_extensions=approved, emergencies=ems)
+    return detect_risks(g, business_now(db), approved_extensions=approved, emergencies=ems) + detect_revocation_failures(db)
+
+
+def detect_revocation_failures(db: Session) -> list[Detection]:
+    """Expired grants still applied in a database after a revocation attempt failed (or could not run).
+
+    Evidence comes from connector operation records, not inference: the grant was verified as
+    applied, it has expired, and no verified revocation followed. The finding resolves itself once a
+    revocation is verified.
+    """
+    from app.services.connectors import expired_still_applied
+
+    out = []
+    from app.models import DbConnection
+
+    for gr, applied, last in expired_still_applied(db):
+        reason = None
+        if last is not None and last.status == "failed":
+            reason = f"revoking it from role {applied.target_role} failed: {last.error or 'unknown error'}"
+        elif last is None:
+            c = db.get(DbConnection, applied.connection_id)
+            if c is None or c.status == "disabled" or c.mode != "managed":
+                reason = "the connection is disabled or read-only, so PRIVEX cannot revoke it"
+        if reason is None:
+            continue  # not attempted yet (the job runs next) or a human revoke is in progress
+        out.append(
+            Detection(
+                key=f"revocation_failed:{gr.id}",
+                type="revocation_failed",
+                severity="Critical",
+                title=f"Expired access {gr.id} is still present in the database",
+                resource=gr.database_id,
+                description=f"Grant {gr.id} ({', '.join(gr.privileges)}) expired in PRIVEX, but {reason}.",
+                evidence=[
+                    f"Applied by operation {applied.id} (verified)",
+                    f"Revocation operation {last.id}: {last.status}" if last else "No revocation could be attempted",
+                    f"Grant status in PRIVEX: {gr.status}",
+                ],
+                explanation="The person can still use the privilege although PRIVEX shows it as expired.",
+                remediation="Fix the connection (credentials, network, connector role rights), then plan and execute the revoke, or revoke it manually and re-verify.",
+                employee_id=gr.principal_id if gr.principal_type == "employee" else None,
+                database_id=gr.database_id,
+                grant_ids=[gr.id],
+            )
+        )
+    return out
 
 
 def _history(db: Session, f: RiskFinding, actor: str, frm: str | None, to: str, note: str | None = None) -> None:

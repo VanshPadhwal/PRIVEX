@@ -10,7 +10,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import AppError, Conflict, NotAuthenticated, NotFound, PolicyViolation, RateLimited
+from app.core.errors import AppError, Conflict, Forbidden, NotAuthenticated, NotFound, PolicyViolation, RateLimited
 from app.core.rbac import ADMIN_ROLES
 from app.core.security import hash_password, needs_rehash, new_token, password_policy_error, token_hash, verify_password
 from app.db.session import set_tenant
@@ -171,25 +171,48 @@ def login(db: Session, *, email: str, password: str, ip: str | None, user_agent:
 
     if needs_rehash(user.password_hash or ""):
         user.password_hash = hash_password(password)
-    user.failed_login_count = 0
-    user.locked_until = None
+    if not user.mfa_enabled:
+        # With MFA the sign-in is not complete yet: the failure counter is cleared only after the
+        # second factor succeeds, so new sessions cannot be used to reset guesses at the code.
+        user.failed_login_count = 0
+        user.locked_until = None
+    from app.services.tenancy import ip_allowed, org_settings
+
+    org = db.get(Organization, user.org_id)
+    if org is not None and not ip_allowed(org, ip):
+        fail("Address not on the organisation's IP allowlist.")
+        db.commit()
+        raise Forbidden("Sign-in from this network is not allowed by your organisation.", code="ip_not_allowed")
     user.last_login_at = now
     db.add(LoginAttempt(email=email_n, ip=ip, success=True))
-    issued = _open_session(db, user, ip, user_agent)
-    audit.record(
-        db,
-        action="LOGIN_SUCCEEDED",
-        actor_id=user.employee_id,
-        employee_id=user.employee_id,
-        resource="session",
-        details=f"Signed in ({user.app_role}).",
-        ip=ip,
-    )
+    mfa_state = "pending" if user.mfa_enabled else ("enroll" if org is not None and org_settings(org).require_mfa else "ok")
+    issued = _open_session(db, user, ip, user_agent, mfa_state=mfa_state)
+    if mfa_state == "pending":
+        audit.record(
+            db,
+            action="LOGIN_MFA_REQUIRED",
+            actor_id=user.employee_id,
+            employee_id=user.employee_id,
+            resource="session",
+            details="Password verified; waiting for the second factor.",
+            ip=ip,
+        )
+    else:
+        audit.record(
+            db,
+            action="LOGIN_SUCCEEDED",
+            actor_id=user.employee_id,
+            employee_id=user.employee_id,
+            resource="session",
+            details=f"Signed in ({user.app_role})."
+            + (" Two-factor enrolment required by the organisation." if mfa_state == "enroll" else ""),
+            ip=ip,
+        )
     db.commit()
     return user, issued
 
 
-def _open_session(db: Session, user: UserAccount, ip: str | None, user_agent: str) -> IssuedSession:
+def _open_session(db: Session, user: UserAccount, ip: str | None, user_agent: str, *, mfa_state: str = "ok") -> IssuedSession:
     s = get_settings()
     token, csrf = new_token(), new_token()
     now = utcnow()
@@ -202,6 +225,7 @@ def _open_session(db: Session, user: UserAccount, ip: str | None, user_agent: st
         expires_at=now + timedelta(hours=s.session_absolute_hours),
         ip=ip,
         user_agent=(user_agent or "")[:300],
+        mfa_state=mfa_state,
     )
     db.add(sess)
     db.flush()
@@ -269,7 +293,18 @@ def revoke_all_sessions(
 
 
 def _check_policy(user: UserAccount, password: str) -> None:
-    err = password_policy_error(password, email=user.email, min_length=get_settings().password_min_length)
+    from sqlalchemy.orm import object_session
+
+    from app.services.tenancy import org_settings
+
+    # The organisation may require longer passwords than the platform minimum, never shorter.
+    min_len = get_settings().password_min_length
+    sess = object_session(user)
+    if sess is not None and user.org_id:
+        org = sess.get(Organization, user.org_id)
+        if org is not None:
+            min_len = max(min_len, org_settings(org).password_min_length)
+    err = password_policy_error(password, email=user.email, min_length=min_len)
     if err:
         raise PolicyViolation(err, code="weak_password")
 

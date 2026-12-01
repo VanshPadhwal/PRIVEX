@@ -707,7 +707,8 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
 
 export type Actions = ApiActions;
 
-export type AuthStatus = 'loading' | 'anonymous' | 'ready' | 'unavailable';
+// second_factor: the password was accepted but the session still needs its TOTP code (or MFA set-up).
+export type AuthStatus = 'loading' | 'anonymous' | 'second_factor' | 'ready' | 'unavailable';
 
 export interface AuthState {
   status: AuthStatus;
@@ -763,6 +764,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const who = await authApi.me();
       setMe(who);
       setIdentity({ employeeId: who.employee_id, appRole: who.app_role, permissions: who.permissions ?? [] });
+      if (who.mfa_state !== 'ok') {
+        setStatus('second_factor');
+        return;
+      }
       await loadState();
       setStatus('ready');
     } catch (e) {
@@ -855,6 +860,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setMe(who);
       setIdentity({ employeeId: who.employee_id, appRole: who.app_role, permissions: who.permissions ?? [] });
       setNotice(null);
+      if (who.mfa_state !== 'ok') {
+        setStatus('second_factor');
+        return;
+      }
       await loadState();
       setStatus('ready');
     },

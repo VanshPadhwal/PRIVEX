@@ -55,4 +55,5 @@ Order is chosen so that each phase builds on a verified foundation: tenancy firs
 | Phase | Status | Commit |
 |---|---|---|
 | 11 Multi-tenancy | Done: see [TENANCY.md](TENANCY.md) | (this commit) |
+| 12 Identity (TOTP MFA, recovery codes, session/device list, login history, org sign-in policy, dual approval) and expiry → database revocation | Done: see [IDENTITY.md](IDENTITY.md). WebAuthn, OIDC and SAML are not done (they need approved downloads). | (this commit) |
 | All others | Not started | — |

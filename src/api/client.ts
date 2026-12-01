@@ -88,6 +88,10 @@ export interface Me {
   permissions: string[];
   custom_role: string | null;
   organization: { id: number; name: string; slug: string; plan: string; status: string };
+  /** ok · pending (second factor still required) · enroll (organisation requires MFA set-up) */
+  mfa_state: 'ok' | 'pending' | 'enroll';
+  mfa_enabled: boolean;
+  mfa_required_by_org: boolean;
   owned_database_ids: string[];
   session_expires_at: string;
   idle_timeout_minutes: number;
@@ -102,7 +106,27 @@ export const auth = {
   forgot: (email: string) => api.post<{ status: string }>('/auth/password/forgot', { email }, { quietAuth: true }),
   reset: (token: string, new_password: string) => api.post<void>('/auth/password/reset', { token, new_password }, { quietAuth: true }),
   activate: (token: string, new_password: string) => api.post<void>('/auth/activate', { token, new_password }, { quietAuth: true }),
+  mfaVerify: (body: { code?: string; recovery_code?: string }) => api.post<Me>('/auth/mfa/verify', body, { quietAuth: true }),
+  mfaStatus: () => api.get<{ enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number; requiredByOrganisation: boolean }>('/auth/mfa'),
+  mfaSetup: () => api.post<{ secret: string; otpauthUri: string }>('/auth/mfa/setup', undefined, { quietAuth: true }),
+  mfaEnable: (code: string) => api.post<{ recoveryCodes: string[] }>('/auth/mfa/enable', { code }, { quietAuth: true }),
+  mfaDisable: (password: string, code: string) => api.post<void>('/auth/mfa/disable', { password, code }),
+  mfaRecoveryCodes: (code: string) => api.post<{ recoveryCodes: string[] }>('/auth/mfa/recovery-codes', { code }),
+  sessions: () => api.get<SessionInfo[]>('/auth/sessions'),
+  endSession: (id: number) => api.del<void>(`/auth/sessions/${id}`),
+  loginHistory: () => api.get<{ at: string; ip: string | null; success: boolean }[]>('/auth/login-history'),
 };
+
+export interface SessionInfo {
+  id: number;
+  current: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  ip: string | null;
+  userAgent: string;
+  mfaState: string;
+}
 
 export interface AuditVerification {
   ok: boolean;

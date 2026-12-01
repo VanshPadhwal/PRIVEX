@@ -93,7 +93,9 @@ More detail: [BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) · [DATABAS
 | MySQL, SQL Server, Oracle, MongoDB connectors | **Designed, not implemented** ([ADAPTER_DESIGNS.md](docs/ADAPTER_DESIGNS.md)); the API refuses them |
 | Demo organisation, usage statistics, demo clock | **Demo data**, labelled. Available only with `PRIVEX_DEMO_MODE=true`, never in production. |
 | Email delivery | **Not implemented.** Password-reset links are printed to the dev console only; administrators issue activation links in the UI. |
-| SSO / MFA | **Not implemented** |
+| MFA | **Real.** TOTP (RFC 6238, `pyotp`) with single-use recovery codes, replay protection, organisation-wide enforcement and admin reset ([IDENTITY.md](docs/IDENTITY.md)) |
+| SSO (OIDC / SAML), passkeys | **Not implemented** (planned; needs a test identity provider) |
+| Expiry of access | **Real in the database too.** On managed PostgreSQL connections, expired grants are revoked and verified automatically; failures raise a critical finding. |
 | PRIVEX Assistant | Deterministic keyword answers over local data; not a language model |
 
 ## Security
@@ -110,7 +112,7 @@ Implemented controls:
 
 Details: [SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md), [AUTHENTICATION.md](docs/AUTHENTICATION.md), [AUTHORIZATION_MATRIX.md](docs/AUTHORIZATION_MATRIX.md).
 
-Known gaps before production use: no independent review or penetration test, no SSO/MFA, no email provider, per-process write rate limits, and a moderate React Router advisory accepted with mitigation. The full list is in [DEPLOYMENT.md](docs/DEPLOYMENT.md#before-production) and [TESTING.md](docs/TESTING.md).
+Known gaps before production use: no independent review or penetration test, no SSO (OIDC/SAML) or passkeys, no email provider, per-process write rate limits, and a moderate React Router advisory accepted with mitigation. The full list is in [DEPLOYMENT.md](docs/DEPLOYMENT.md#before-production) and [TESTING.md](docs/TESTING.md).
 
 ## Testing
 
@@ -128,6 +130,7 @@ What is covered, the latest results, and what is not covered: [docs/TESTING.md](
 |---|---|
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, migrations, tests |
 | [docs/TENANCY.md](docs/TENANCY.md) | Multi-tenancy: isolation model, roles, organisation lifecycle, operator commands |
+| [docs/IDENTITY.md](docs/IDENTITY.md) | Two-factor authentication, sign-in policy, sessions, dual approval, automatic revocation on expiry |
 | [docs/COMMERCIAL_ROADMAP.md](docs/COMMERCIAL_ROADMAP.md) | Engineering assessment and phase-by-phase roadmap with status |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Installation, configuration reference, TLS/proxies, operations, pre-production checklist |
 | [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) | Backups, tested restore procedure, audit-chain anchoring |

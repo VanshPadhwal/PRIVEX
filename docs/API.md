@@ -60,6 +60,17 @@ Every response carries `X-Request-ID` and security headers. HSTS is added in pro
 | POST | `/auth/password/forgot` | anyone | `{email}`; same response whether or not the account exists |
 | POST | `/auth/password/reset` | token holder | `{token, new_password}`; single-use token |
 | POST | `/auth/activate` | token holder | `{token, new_password}`; activates a new account |
+| POST | `/auth/mfa/setup` | signed in | Generates a TOTP secret, returned once with an `otpauth://` URI |
+| POST | `/auth/mfa/enable` | signed in | `{code}`; turns MFA on, returns 10 recovery codes once, ends other sessions |
+| POST | `/auth/mfa/verify` | pending session | `{code}` or `{recovery_code}`; completes sign-in. 5 failures end the session. Rate-limited. |
+| GET | `/auth/mfa` | signed in | `{enabled, enabledAt, recoveryCodesLeft, requiredByOrganisation}` |
+| POST | `/auth/mfa/disable` | signed in | `{password, code}`; refused while the organisation requires MFA |
+| POST | `/auth/mfa/recovery-codes` | signed in | `{code}`; replaces the recovery codes |
+| GET / DELETE | `/auth/sessions[/{id}]` | signed in | Own active sessions (devices); end one |
+| GET | `/auth/login-history` | signed in | Own last 50 sign-in attempts |
+| POST | `/admin/accounts/{id}/mfa/reset` | `members.manage` | Lost device: removes the member's second factor and ends their sessions |
+
+Sessions waiting for a second factor answer `401 mfa_required`, and sessions whose organisation requires MFA set-up answer `403 mfa_enrollment_required`, on every endpoint except `/auth/me`, `/auth/logout` and `/auth/mfa*`. An organisation IP allowlist answers `403 ip_not_allowed`. See [IDENTITY.md](IDENTITY.md).
 | GET | `/admin/accounts` | `members.manage` | List accounts of the organisation |
 | POST | `/admin/accounts` | `members.manage` | Create an account for an existing employee (no password; returns an activation link). Only owners may create owners. Plan user limit applies. |
 | POST | `/admin/accounts/{id}/activation-link` | `members.manage` | Issue a new one-time link |

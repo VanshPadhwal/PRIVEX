@@ -98,7 +98,7 @@ Requirements: Docker Engine 24+ with Compose v2, about 2 GB RAM, and a TLS-termi
 ## Before production
 These are not done in this repository and are needed for a real deployment:
 - [ ] Independent security review and penetration test
-- [ ] SSO/OIDC or MFA in front of the password sign-in. PRIVEX has password authentication only, with no second factor.
+- [ ] Turn on `require_mfa` for each organisation (TOTP is built in; see [IDENTITY.md](IDENTITY.md)). SSO via OIDC/SAML is not implemented yet.
 - [ ] An email provider for password-reset mail. Without one, the console mailer sends nothing in production; administrators issue activation links instead.
 - [ ] TLS everywhere, including `sslmode=verify-full` for connectors and for the PRIVEX database if it is remote
 - [ ] Off-host backups, restore drills and external head-hash anchoring ([BACKUP_RECOVERY.md](BACKUP_RECOVERY.md))

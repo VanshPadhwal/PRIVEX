@@ -13,6 +13,7 @@ import { simNow } from '../src/utils/time';
 import { nativeGrant } from '../src/services/engines';
 import { hasPermission, isGovernanceAdmin, setIdentity } from '../src/services/authz';
 import { APP_ROLES, roleLabel } from '../src/services/roles';
+import { RISK_TYPE_LABEL } from '../src/services/risk';
 import type { AppState } from '../src/types';
 
 let state: AppState = createSeedState();
@@ -247,6 +248,7 @@ setIdentity({ employeeId: 'E051', appRole: 'org_owner', permissions: ['governanc
 check('owner with governance.admin counts as administrator', isGovernanceAdmin('E051'));
 setIdentity(null);
 check('every built-in role has a label', APP_ROLES.length === 6 && APP_ROLES.every((r) => roleLabel(r) !== r));
+check('server-only risk types have labels (incl. revocation_failed)', (['privilege_escalation', 'expired_access', 'emergency_review_overdue', 'revocation_failed'] as const).every((t) => typeof RISK_TYPE_LABEL[t] === 'string' && RISK_TYPE_LABEL[t].length > 5));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

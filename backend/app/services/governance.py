@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, Forbidden, NotFound, PolicyViolation
+from app.db.session import require_org
 from app.models import AccessGrant, AccessRequest, ApprovalRecord, Employee, GrantExtension
 from app.services import audit
 from app.services.authz import (
@@ -146,6 +147,7 @@ def submit_request(
         status="Pending",
         submitted_at=business_now(db),
         submitted_by=p.employee_id,
+        approvals_required=approvals_required(db, database_id, privs),
     )
     db.add(r)
     db.flush()
@@ -202,6 +204,41 @@ def cancel_request(db: Session, p: Principal, request_id: str) -> AccessRequest:
     return r
 
 
+def approvals_required(db: Session, database_id: str, privileges: list[str]) -> int:
+    """Distinct approvers the organisation's approval policy requires for this request (1 or 2)."""
+    from app.models import DatabaseAsset, Organization
+    from app.models.common import PRIVILEGED
+    from app.services.tenancy import org_settings
+
+    org = db.get(Organization, require_org(db))
+    rule = org_settings(org).dual_approval if org else "none"
+    asset = db.get(DatabaseAsset, database_id)
+    privileged = any(x in PRIVILEGED for x in privileges)
+    production = bool(asset and asset.environment == "Production")
+    needs_two = (
+        rule == "all"
+        or (rule == "privileged" and privileged)
+        or (rule == "production" and production)
+        or (rule == "production_or_privileged" and (privileged or production))
+    )
+    return 2 if needs_two else 1
+
+
+def request_approvals(db: Session, request_id: str) -> list[ApprovalRecord]:
+    """Partial approvals recorded so far for a pending multi-approver request."""
+    return list(
+        db.scalars(
+            select(ApprovalRecord)
+            .where(
+                ApprovalRecord.subject_type == "access_request",
+                ApprovalRecord.subject_id == request_id,
+                ApprovalRecord.decision == "Approval recorded",
+            )
+            .order_by(ApprovalRecord.id)
+        )
+    )
+
+
 def decide_request(
     db: Session, p: Principal, request_id: str, *, approve: bool, comment: str, duration_hours: int | None | type[...] = ...
 ) -> AccessRequest:
@@ -221,6 +258,44 @@ def decide_request(
             raise PolicyViolation("Approvers can shorten the requested duration but not extend it.")
         validate_request_policy(list(r.privileges), final_hours, r.justification, effective_policy(db))
     now = business_now(db)
+    if approve and r.approvals_required > 1:
+        prior = request_approvals(db, r.id)
+        if any(a.decided_by == p.employee_id for a in prior):
+            raise PolicyViolation("You have already approved this request; a different approver must give the next approval.")
+        if len(prior) + 1 < r.approvals_required:
+            # Separation of duties: record this approval, keep the request pending for another approver.
+            db.add(
+                ApprovalRecord(
+                    subject_type="access_request",
+                    subject_id=r.id,
+                    decision="Approval recorded",
+                    decided_by=p.employee_id,
+                    comment=comment or None,
+                    details=f"Approval {len(prior) + 1} of {r.approvals_required}; duration {final_hours or 'permanent'} h.",
+                )
+            )
+            r.version += 1
+            audit.record(
+                db,
+                action="REQUEST_APPROVAL_RECORDED",
+                actor_id=p.employee_id,
+                employee_id=r.requester_id,
+                resource=scope_label(db, r.database_id, r.schema_name, r.table_name),
+                database_id=r.database_id,
+                previous_state="Pending",
+                new_state=f"Pending ({len(prior) + 1} of {r.approvals_required} approvals)",
+                details=f"{r.id}: approval {len(prior) + 1} of {r.approvals_required} by {p.name}. Comment: {comment or '—'}",
+            )
+            notify(
+                db,
+                [*owners_of(db, r.database_id), ADMINS],
+                title="Second approval needed",
+                body=f"{r.id} has {len(prior) + 1} of {r.approvals_required} approvals and needs another approver.",
+                severity="warning",
+                link="/approvals",
+            )
+            db.commit()
+            return r
     r.status = "Approved" if approve else "Rejected"
     r.decided_at = now
     r.decided_by = p.employee_id

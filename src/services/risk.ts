@@ -19,6 +19,10 @@ export const RISK_TYPE_LABEL: Record<RiskType, string> = {
   conflicting_permissions: 'Conflicting permissions (SoD)',
   sensitive_exposure: 'Sensitive database exposure',
   unusual_access: 'Unusual access pattern',
+  privilege_escalation: 'Privilege escalation via role nesting',
+  expired_access: 'Expired access still active',
+  emergency_review_overdue: 'Break-glass review overdue',
+  revocation_failed: 'Expired access not removed from database',
 };
 
 export const DETECTION_THRESHOLDS = {

@@ -12,6 +12,7 @@ Only the PostgreSQL adapter is implemented; other engines report ``Unsupported``
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -434,3 +435,165 @@ def reverify(db: Session, p: Principal, op_id: int) -> dict[str, Any]:
     )
     db.commit()
     return check
+
+
+# ---------------------------------------------------------------- automatic revocation on expiry
+
+AUTO_APPROVER = "policy:expiry"  # recorded as approver of system-initiated expiry revocations
+RETRY_AFTER = timedelta(minutes=15)
+
+
+def _applied_grant_op(db: Session, grant_id: str) -> ConnectorOperation | None:
+    """The verified operation that applied this grant to the database, if any."""
+    return db.scalar(
+        select(ConnectorOperation)
+        .where(ConnectorOperation.grant_id == grant_id, ConnectorOperation.kind == "grant", ConnectorOperation.status == "verified")
+        .order_by(ConnectorOperation.id.desc())
+        .limit(1)
+    )
+
+
+def expired_still_applied(db: Session) -> list[tuple[AccessGrant, ConnectorOperation, ConnectorOperation | None]]:
+    """Expired grants that were applied to a database and have no verified revocation yet.
+
+    Returns (grant, applying operation, latest revoke operation or None).
+    """
+    out = []
+    for g in db.scalars(select(AccessGrant).where(AccessGrant.status == "expired")):
+        applied = _applied_grant_op(db, g.id)
+        if not applied:
+            continue
+        last_revoke = db.scalar(
+            select(ConnectorOperation)
+            .where(ConnectorOperation.grant_id == g.id, ConnectorOperation.kind == "revoke", ConnectorOperation.id > applied.id)
+            .order_by(ConnectorOperation.id.desc())
+            .limit(1)
+        )
+        if last_revoke and last_revoke.status == "verified":
+            continue
+        out.append((g, applied, last_revoke))
+    return out
+
+
+def revoke_expired_grants(db: Session) -> int:
+    """Background job: remove expired grants from managed databases and verify the removal.
+
+    Removing a grant that has expired only reduces access, so it is pre-authorised by the
+    organisation's ``auto_revoke_on_expiry`` policy (on by default). It is recorded as a connector
+    operation requested by ``system`` and approved by ``policy:expiry``, with the same execution
+    and verification as a manual revoke. A failure leaves a ``failed`` operation, a critical
+    notification to the data owners and administrators, and a ``revocation_failed`` risk finding
+    (raised by the risk engine) that stays open until the privilege is verifiably gone. Failed
+    attempts are retried after 15 minutes; a human-planned revoke in progress is left alone.
+    """
+    from app.services.tenancy import org_settings
+
+    org = db.get(Organization, require_org(db))
+    if not org or not org_settings(org).auto_revoke_on_expiry:
+        return 0
+    changed = 0
+    now = utcnow()
+    for g, applied, last in expired_still_applied(db):
+        if last and last.status in ("planned", "approved", "executing"):
+            continue  # someone is already handling it
+        if last and last.status == "failed" and last.updated_at and now - last.updated_at < RETRY_AFTER:
+            continue
+        c = db.get(DbConnection, applied.connection_id)
+        if not c or c.status == "disabled" or c.mode != "managed":
+            _revocation_alert(db, g, "the connection is disabled or read-only", dedupe=f"auto-revoke-blocked:{g.id}")
+            continue
+        spec = PermissionSpec(applied.target_role, list(applied.spec["privileges"]), applied.spec.get("schema"), applied.spec.get("table"))
+        adapter = adapter_for(c.adapter)
+        try:
+            plan = adapter.plan(_cfg(c), "revoke", spec)
+        except AdapterError as exc:
+            _revocation_alert(db, g, str(exc), dedupe=f"auto-revoke-failed:{g.id}")
+            continue
+        o = ConnectorOperation(
+            connection_id=c.id,
+            grant_id=g.id,
+            kind="revoke",
+            target_role=applied.target_role,
+            spec={
+                "privileges": spec.privileges,
+                "schema": spec.schema,
+                "table": spec.table,
+                "unsupported": plan.unsupported,
+                "notes": [*plan.notes, "Automatic revocation after expiry (organisation policy)."],
+            },
+            statements=plan.statements,
+            high_risk=plan.high_risk,
+            status="approved",
+            requested_by="system",
+            approved_by=AUTO_APPROVER,
+            approved_at=now,
+            executed_by="system",
+            executed_at=now,
+        )
+        db.add(o)
+        db.flush()
+        db.add(
+            ApprovalRecord(
+                subject_type="connector_operation",
+                subject_id=str(o.id),
+                decision="approved",
+                decided_by=AUTO_APPROVER,
+                details=f"Pre-authorised: grant {g.id} expired and auto_revoke_on_expiry is on.",
+            )
+        )
+        changed += 1
+        try:
+            adapter.execute(_cfg(c), "revoke", spec)
+            check = adapter.verify(_cfg(c), "revoke", spec)
+        except AdapterError as exc:
+            o.status, o.error = "failed", str(exc)
+            audit.record(
+                db,
+                action="DB_AUTO_REVOKE_FAILED",
+                actor_id="system",
+                resource=f"operation {o.id} ({g.id})",
+                database_id=g.database_id,
+                previous_state="expired in PRIVEX",
+                new_state="still in database",
+                details=str(exc),
+            )
+            _revocation_alert(db, g, str(exc), dedupe=f"auto-revoke-failed:{g.id}")
+            continue
+        o.result = {"verification": check}
+        if check["ok"]:
+            o.status, o.verified_at = "verified", utcnow()
+            audit.record(
+                db,
+                action="DB_AUTO_REVOKED",
+                actor_id="system",
+                resource=f"operation {o.id} ({g.id})",
+                database_id=g.database_id,
+                previous_state=f"{', '.join(spec.privileges)} for role {spec.role}",
+                new_state="revoked and verified absent",
+                details=f"Grant {g.id} expired; {len(plan.statements)} statement(s) executed and verified.",
+            )
+        else:
+            o.status, o.error = "failed", "Revoke executed, but the privilege is still present."
+            audit.record(
+                db,
+                action="DB_AUTO_REVOKE_FAILED",
+                actor_id="system",
+                resource=f"operation {o.id} ({g.id})",
+                database_id=g.database_id,
+                new_state="still in database",
+                details=o.error,
+            )
+            _revocation_alert(db, g, o.error, dedupe=f"auto-revoke-failed:{g.id}")
+    return changed
+
+
+def _revocation_alert(db: Session, g: AccessGrant, reason: str, *, dedupe: str) -> None:
+    notify(
+        db,
+        [*owners_of(db, g.database_id), ADMINS],
+        title="Expired access could not be removed from the database",
+        body=f"Grant {g.id} expired in PRIVEX but its database privilege is still present: {reason[:300]}",
+        severity="critical",
+        link="/connectors",
+        dedupe_key=dedupe,
+    )

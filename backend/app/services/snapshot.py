@@ -27,6 +27,7 @@ from app.models import (
     AccessGrant,
     AccessRequest,
     ActivityDaily,
+    ApprovalRecord,
     AuditEvent,
     DismissedRecommendation,
     EmergencySession,
@@ -218,10 +219,19 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
     rq = select(AccessRequest).order_by(AccessRequest.id)
     if not p.sees_all:
         rq = rq.where(or_(AccessRequest.requester_id == me, AccessRequest.database_id.in_(owned) if owned else False))
+    partial: dict[str, list[dict[str, str]]] = {}
+    for a in db.scalars(
+        select(ApprovalRecord)
+        .where(ApprovalRecord.subject_type == "access_request", ApprovalRecord.decision == "Approval recorded")
+        .order_by(ApprovalRecord.id)
+    ):
+        partial.setdefault(a.subject_id, []).append({"by": a.decided_by, "at": iso(a.decided_at)})
     requests = [
         _opt(
             {
                 "id": r.id,
+                "approvalsRequired": r.approvals_required,
+                "approvals": partial.get(r.id, []),
                 "requesterId": r.requester_id,
                 "databaseId": r.database_id,
                 "schema": r.schema_name,

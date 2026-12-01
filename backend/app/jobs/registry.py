@@ -20,6 +20,12 @@ def _risk_reassessment(db: Session) -> int:
     return reconcile_hook(db)
 
 
+def _expiry_revocation(db: Session) -> int:
+    from app.services.connectors import revoke_expired_grants
+
+    return revoke_expired_grants(db)
+
+
 def _housekeeping(db: Session) -> int:
     """Prune authentication bookkeeping (never audit events)."""
     from app.models import AuthSession, AuthToken, LoginAttempt
@@ -46,6 +52,8 @@ def _housekeeping(db: Session) -> int:
 JOBS: dict[str, JobFn] = {
     "grant_expiry": lifecycle.process_expiry,
     "emergency_expiry": lifecycle.process_emergency_expiry,
+    # After expiry: remove expired grants from managed databases and verify (Phase 12).
+    "expiry_revocation": _expiry_revocation,
     "request_sla": lifecycle.process_request_sla,
     "review_deadlines": lifecycle.process_review_deadlines,
     "risk_reassessment": _risk_reassessment,

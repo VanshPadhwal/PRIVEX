@@ -297,20 +297,37 @@ def main() -> int:
     check("demo clock advanced 25 h", r.status_code == 200, r.text[:120])
     g = [x for x in admin.get("/api/state").json()["assignments"] if x["id"] == grant_id]
     check("grant expired in PRIVEX", bool(g) and g[0]["status"] == "expired", g[0]["status"] if g else "missing")
+    # Phase 12: the expiry_revocation background job removes the privilege from the database by
+    # itself (organisation policy auto_revoke_on_expiry) and verifies it. Wait for the next job tick.
+    gone = False
+    for _ in range(30):
+        if target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f":
+            gone = True
+            break
+        time.sleep(3)
+    check("expiry revoked the privilege in PostgreSQL automatically (checked directly)", gone)
+    ops = [o for o in owner.get("/api/connector-operations").json() if o.get("grantId") == grant_id and o.get("kind") == "revoke"]
     check(
-        "expired privilege still in PostgreSQL until revoked",
-        target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "t",
+        "automatic revoke recorded as a verified operation approved by policy",
+        bool(ops)
+        and ops[0]["status"] == "verified"
+        and ops[0].get("approvedBy") == "policy:expiry"
+        and ops[0].get("requestedBy") == "system",
+        str(ops[0])[:200] if ops else "none",
     )
+    acts = [e["action"] for e in admin.get("/api/audit", params={"limit": 100}).json()["events"]]
+    check("audit has DB_AUTO_REVOKED", "DB_AUTO_REVOKED" in acts)
+    # The manual path still works for the same grant (idempotent REVOKE): plan, approve, execute, verify.
     r = owner.post("/api/connector-operations", {"grant_id": grant_id, "kind": "revoke", "target_role": role})
-    check("owner plans the revoke", r.status_code == 201, r.text[:160])
+    check("owner plans a manual revoke", r.status_code == 201, r.text[:160])
     rop = r.json()
     check(
         "administrator approves revoke", admin.post(f"/api/connector-operations/{rop['id']}/decision", {"approve": True}).status_code == 200
     )
     r = owner.post(f"/api/connector-operations/{rop['id']}/execute", {"confirm": True})
-    check("revoke executed and verified", r.status_code == 200 and r.json()["status"] == "verified", r.text[:200])
+    check("manual revoke executed and verified", r.status_code == 200 and r.json()["status"] == "verified", r.text[:200])
     check(
-        "privilege gone from PostgreSQL (checked directly)",
+        "privilege still absent from PostgreSQL (checked directly)",
         target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f",
     )
     rv = owner.post(f"/api/connector-operations/{op['id']}/verify").json()

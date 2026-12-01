@@ -37,6 +37,8 @@ RISK_TYPES = (
     "privilege_escalation",
     "expired_access",
     "emergency_review_overdue",
+    # Phase 12: an expired grant whose database privilege PRIVEX could not revoke
+    "revocation_failed",
 )
 SEVERITIES = ("Critical", "High", "Medium", "Low")
 FINDING_STATUSES = ("Open", "Investigating", "Remediated", "Risk Accepted", "False Positive")

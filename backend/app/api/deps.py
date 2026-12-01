@@ -57,12 +57,30 @@ class Ctx:
     ip: str | None
 
 
+# Paths a session may use before its second factor is verified (or enrolled, when required).
+MFA_EXEMPT_PATHS = frozenset({"/api/auth/me", "/api/auth/logout", "/api/auth/mfa"})
+
+
+def _mfa_exempt(path: str) -> bool:
+    return path in MFA_EXEMPT_PATHS or path.startswith("/api/auth/mfa/")
+
+
 def current_ctx(request: Request, db: Session = Depends(get_db)) -> Ctx:
     s = get_settings()
     resolved = auth_service.resolve_session(db, request.cookies.get(s.session_cookie_name))
     if not resolved:
         raise NotAuthenticated("Your session has expired. Sign in again.", code="session_expired")
     sess, user = resolved
+    from app.models import Organization
+    from app.services.tenancy import ip_allowed
+
+    org = db.get(Organization, user.org_id)
+    if org is not None and not ip_allowed(org, client_ip(request)):
+        raise Forbidden("Access from this network is not allowed by your organisation.", code="ip_not_allowed")
+    if sess.mfa_state != "ok" and not _mfa_exempt(request.url.path):
+        if sess.mfa_state == "pending":
+            raise NotAuthenticated("Enter the code from your authenticator app to finish signing in.", code="mfa_required")
+        raise Forbidden("Your organisation requires two-factor authentication. Set it up to continue.", code="mfa_enrollment_required")
     if request.method in UNSAFE:
         if not _same_origin(request):
             raise Forbidden("Cross-origin request rejected.", code="bad_origin")

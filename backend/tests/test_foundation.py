@@ -40,7 +40,7 @@ def test_migrations_upgrade_downgrade_upgrade(empty_db_url):
     eng = create_engine(empty_db_url)
     with eng.connect() as c:
         n = c.execute(text("select count(*) from information_schema.tables where table_schema='public'")).scalar()
-    assert n == 43  # 42 tables (incl. organizations, org_roles) + alembic_version
+    assert n == 44  # 43 tables (incl. organizations, org_roles, mfa_recovery_codes) + alembic_version
     run_migrations(empty_db_url, "base", down=True)
     with eng.connect() as c:
         n = c.execute(text("select count(*) from information_schema.tables where table_schema='public'")).scalar()
