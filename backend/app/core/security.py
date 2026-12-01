@@ -14,8 +14,18 @@ _hasher = PasswordHasher()
 
 # A small deny-list of passwords that satisfy length rules but are trivially guessable.
 COMMON_PASSWORDS = {
-    "password1234", "passwordpassword", "123456789012", "qwertyuiopas", "letmein12345", "welcome12345",
-    "administrator", "privexprivex", "changeme1234", "iloveyou1234", "admin1234567", "p@ssw0rd1234",
+    "password1234",
+    "passwordpassword",
+    "123456789012",
+    "qwertyuiopas",
+    "letmein12345",
+    "welcome12345",
+    "administrator",
+    "privexprivex",
+    "changeme1234",
+    "iloveyou1234",
+    "admin1234567",
+    "p@ssw0rd1234",
 }
 
 

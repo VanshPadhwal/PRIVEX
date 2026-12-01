@@ -13,12 +13,12 @@ dependencies = [
   "pydantic-settings>=2.6,<3",
   "email-validator>=2.2,<3",
   "argon2-cffi>=23.1,<26",
-  "cryptography>=43,<47",
+  "cryptography>=50,<51",
 ]
 
 [dependency-groups]
 dev = [
-  "pytest>=8.3,<9",
+  "pytest>=9.0.3,<10",
   "httpx>=0.27,<1",
   "ruff>=0.8,<1",
 ]
@@ -44,4 +44,5 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S"]
-ignore = ["S101", "B008"]
+# E501: line length is handled by `ruff format`; it intentionally leaves long string literals intact.
+ignore = ["S101", "B008", "E501"]

@@ -1,1 +1,1 @@
-﻿"""PRIVEX API server."""
+"""PRIVEX API server."""

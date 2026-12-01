@@ -7,6 +7,7 @@ trigger never has to be bypassed.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import uuid
 from argparse import Namespace
@@ -15,6 +16,8 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -39,8 +42,9 @@ def _with_db(url: str, name: str) -> str:
 
 
 def _run_migrations(url: str, revision: str = "head", down: bool = False) -> None:
-    from alembic import command
     from alembic.config import Config
+
+    from alembic import command
 
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
@@ -52,10 +56,8 @@ def _reset_caches() -> None:
     from app.core.config import get_settings
     from app.db.session import get_engine, get_sessionmaker
 
-    try:
+    with contextlib.suppress(Exception):
         get_engine().dispose()
-    except Exception:  # noqa: BLE001
-        pass
     get_engine.cache_clear()
     get_sessionmaker.cache_clear()
     get_settings.cache_clear()
@@ -132,6 +134,39 @@ def client(fresh_db_url: str):  # type: ignore[no-untyped-def]
 
     with TestClient(create_app(), base_url="http://testserver") as c:
         yield c
+
+
+# ---------------------------------------------------------------- seeded demo organisation
+
+
+@pytest.fixture
+def demo(db):
+    from app.services.seed import load_demo
+
+    creds = load_demo(db)
+    emails = {r[0]: r[1] for r in db.execute(text("SELECT employee_id, email FROM user_accounts")).all()}
+    return {eid: (email, creds[email]) for eid, email in emails.items()}
+
+
+@pytest.fixture
+def as_user(fresh_db_url, demo):
+    from app.main import create_app
+
+    app = create_app()
+    clients: list[TestClient] = []
+
+    def _login(emp_id: str) -> TestClient:
+        c = TestClient(app)
+        c.__enter__()
+        clients.append(c)
+        email, pw = demo[emp_id]
+        r = c.post("/api/auth/login", json={"email": email, "password": pw})
+        assert r.status_code == 200, r.text
+        return c
+
+    yield _login
+    for c in clients:
+        c.__exit__(None, None, None)
 
 
 run_migrations = _run_migrations

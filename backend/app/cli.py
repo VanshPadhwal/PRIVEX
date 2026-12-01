@@ -33,7 +33,11 @@ def cmd_create_admin(args: argparse.Namespace) -> None:
     from app.services.auth import set_password
 
     with get_sessionmaker()() as db:
-        emp = db.get(Employee, args.employee_id) if args.employee_id else db.scalar(select(Employee).where(Employee.email == args.email.lower()))
+        emp = (
+            db.get(Employee, args.employee_id)
+            if args.employee_id
+            else db.scalar(select(Employee).where(Employee.email == args.email.lower()))
+        )
         if not emp:
             if not (args.email and args.name):
                 raise SystemExit("Employee not found. Pass --email and --name to create a directory record.")
@@ -43,7 +47,14 @@ def cmd_create_admin(args: argparse.Namespace) -> None:
                 db.add(dept)
                 db.flush()
             emp_id = args.employee_id or f"E{db.execute(text("SELECT nextval('seq_employee')")).scalar():03d}"
-            emp = Employee(id=emp_id, name=args.name, email=args.email.lower(), title=args.title or "Governance Administrator", department_id=dept.id, hire_date=date.today())
+            emp = Employee(
+                id=emp_id,
+                name=args.name,
+                email=args.email.lower(),
+                title=args.title or "Governance Administrator",
+                department_id=dept.id,
+                hire_date=date.today(),
+            )
             db.add(emp)
             db.flush()
         if db.scalar(select(UserAccount).where(UserAccount.employee_id == emp.id)):
@@ -55,7 +66,14 @@ def cmd_create_admin(args: argparse.Namespace) -> None:
             set_password(db, user, _read_password(args.password_stdin))
         except AppError as e:
             raise SystemExit(e.message) from None
-        audit.record(db, action="ACCOUNT_CREATED", actor_id="system", employee_id=emp.id, resource="account", new_state="role=governance_admin (bootstrap CLI)")
+        audit.record(
+            db,
+            action="ACCOUNT_CREATED",
+            actor_id="system",
+            employee_id=emp.id,
+            resource="account",
+            new_state="role=governance_admin (bootstrap CLI)",
+        )
         db.commit()
         print(f"Governance administrator account created for {emp.name} <{emp.email}>.")
 
@@ -80,6 +98,20 @@ def cmd_set_password(args: argparse.Namespace) -> None:
         audit.record(db, action="PASSWORD_SET_CLI", actor_id="system", employee_id=user.employee_id, resource="account")
         db.commit()
         print("Password updated; existing sessions were signed out.")
+
+
+def cmd_grant_app_role(args: argparse.Namespace) -> None:
+    """Create/update the least-privileged runtime role (from PRIVEX_DATABASE_URL) using the owner URL."""
+    from app.db.roles import ensure_app_role
+
+    s = get_settings()
+    if not s.migration_database_url:
+        raise SystemExit("Set PRIVEX_MIGRATION_DATABASE_URL (owner account) and a separate PRIVEX_DATABASE_URL role.")
+    try:
+        for line in ensure_app_role(s.migration_database_url.get_secret_value(), s.database_url.get_secret_value()):
+            print(line)
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
 
 
 def cmd_seed_demo(args: argparse.Namespace) -> None:
@@ -116,7 +148,9 @@ def cmd_verify_audit(_: argparse.Namespace) -> None:
 
     with get_sessionmaker()() as db:
         r = verify_chain(db)
-    print(("OK" if r.ok else "BROKEN") + f": {r.events} events verified" + ("" if r.ok else f"; first bad seq {r.first_bad_seq}: {r.reason}"))
+    print(
+        ("OK" if r.ok else "BROKEN") + f": {r.events} events verified" + ("" if r.ok else f"; first bad seq {r.first_bad_seq}: {r.reason}")
+    )
     if not r.ok:
         raise SystemExit(2)
 
@@ -151,6 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     v = sub.add_parser("verify-audit", help="Verify the audit hash chain")
     v.set_defaults(fn=cmd_verify_audit)
+
+    g = sub.add_parser("grant-app-role", help="Create/update the least-privileged runtime database role (idempotent)")
+    g.set_defaults(fn=cmd_grant_app_role)
 
     j = sub.add_parser("run-jobs", help="Run every background job once")
     j.set_defaults(fn=cmd_run_jobs)

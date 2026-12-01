@@ -150,7 +150,7 @@ export function Approvals() {
               </Card>
 
               <Card title="Decision">
-                {block && <Callout className="mb-4" tone="red" icon={ShieldAlert} title="You cannot decide on this request">{block} Switch persona from the profile menu to act as an authorised approver.</Callout>}
+                {block && <Callout className="mb-4" tone="red" icon={ShieldAlert} title="You cannot decide on this request">{block}</Callout>}
                 <div className="grid gap-4 md:grid-cols-[220px_1fr]">
                   <Field label="Approved duration" hint="Approvers may shorten the requested duration.">
                     <Select value={effDuration === null ? 'perm' : String(effDuration)} onChange={(e) => setDuration(e.target.value === 'perm' ? null : Number(e.target.value))}>

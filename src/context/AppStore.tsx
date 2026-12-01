@@ -273,7 +273,7 @@ export function createActions(mutate: <T>(fn: (d: Draft) => T) => T) {
             requestId: r.id,
           });
           r.assignmentId = a.id;
-          log(d, { actorId: 'system', action: 'ACCESS_GRANTED', employeeId: r.requesterId, resource: scopeLabel(a, d.databases), databaseId: a.databaseId, previousState: 'Not granted', newState: `${a.privileges.join(', ')}${a.isTemporary ? ` (temporary until ${a.expiresAt?.slice(0, 16).replace('T', ' ')})` : ' (permanent)'}`, details: `Grant ${a.id} activated from ${r.id} (simulated — no real database was modified).` });
+          log(d, { actorId: 'system', action: 'ACCESS_GRANTED', employeeId: r.requesterId, resource: scopeLabel(a, d.databases), databaseId: a.databaseId, previousState: 'Not granted', newState: `${a.privileges.join(', ')}${a.isTemporary ? ` (temporary until ${a.expiresAt?.slice(0, 16).replace('T', ' ')})` : ' (permanent)'}`, details: `Grant ${a.id} activated from ${r.id} (prototype engine — no database was modified).` });
         }
         notify(d, { title: `Request ${approve ? 'approved' : 'rejected'}`, body: `${r.id} for ${nm(d, r.requesterId)} was ${approve ? 'approved' : 'rejected'}.`, severity: approve ? 'success' : 'warning', link: '/access-requests' });
         return r.assignmentId ?? null;

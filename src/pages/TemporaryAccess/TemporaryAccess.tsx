@@ -103,7 +103,7 @@ export function TemporaryAccess() {
           ) : <EmptyState icon={Timer} title="No temporary grants yet" />}
         </Card>
 
-        <Card title={<span className="flex items-center gap-2">Time simulation <SimulatedTag label="Demo control" /></span>} subtitle="Advance the PRIVEX clock to demonstrate warnings and expirations using real date calculations.">
+        {state.demoMode ? <Card title={<span className="flex items-center gap-2">Time simulation <SimulatedTag label="Demo control" /></span>} subtitle="Advance the PRIVEX clock to demonstrate warnings and expirations using real date calculations.">
           <div className="ink p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-ink-muted"><Clock className="h-3.5 w-3.5" /> Simulated now</p>
             <p className="mt-1 font-mono text-xl font-semibold">{fmtDateTime(now.toISOString())}</p>
@@ -117,7 +117,11 @@ export function TemporaryAccess() {
           <button className="btn-ghost btn-sm mt-2 w-full" disabled={!state.timeOffsetMs || !isGovernanceAdmin(state.currentUserId)} onClick={async () => { if (await actions.setTimeOffset(0)) toast('info', 'Clock reset to real time'); }}><RotateCcw className="h-3.5 w-3.5" /> Reset to real time</button>
           {!isGovernanceAdmin(state.currentUserId) && <p className="mt-3 text-[11.5px] font-medium text-warning-700 dark:text-warning-500">Only a governance administrator can move the demo clock.</p>}
           <p className="mt-3 text-[11.5px] text-slate-500">Expired grants are not re-activated when the clock is reset — just as in production, expiry is permanent.</p>
-        </Card>
+        </Card> : (
+          <Card title="Expiry processing" subtitle="Runs on the server on a schedule.">
+            <p className="text-[13px] text-slate-600 dark:text-slate-300">Expiry warnings and expirations are processed by the PRIVEX background jobs against real time. The demo clock is available only when the server runs in demo mode.</p>
+          </Card>
+        )}
       </div>
 
       <Card pad={false}>
@@ -159,7 +163,7 @@ export function TemporaryAccess() {
           <DataTable
             rows={history}
             rowKey={(a) => a.id}
-            empty={<EmptyState title="No expired grants yet" body="Use the time simulation to watch a grant expire." />}
+            empty={<EmptyState title="No expired grants yet" body={state.demoMode ? 'Use the time simulation to watch a grant expire.' : 'Expired and revoked grants appear here.'} />}
             columns={[
               { key: 'who', header: 'Holder', render: (a) => <span className="text-[13px] font-medium">{L.empName(a.principalId)} <span className="mono text-slate-400">{a.id}</span></span> },
               { key: 'res', header: 'Access', render: (a) => <span><span className="font-mono text-[12px]">{scopeLabel(a, state.databases)}</span> <PrivilegeList privs={a.privileges} /></span> },
@@ -184,7 +188,7 @@ export function TemporaryAccess() {
           <Field label="Reason" required error={extErr}><Textarea rows={3} value={extReason} onChange={(e) => setExtReason(e.target.value)} /></Field>
         </div>
       </Modal>
-      <ConfirmDialog open={!!revoke} onClose={() => setRevoke(null)} danger title="Revoke temporary access now?" body={revoke && `${L.empName(revoke.principalId)} will immediately lose ${revoke.privileges.join(', ')} on ${scopeLabel(revoke, state.databases)}.`} confirmLabel="Revoke" onConfirm={async () => { if (revoke && (await actions.revokeAssignment(revoke.id, 'Revoked early from Temporary Access.'))) { toast('success', 'Access revoked', revoke.id); } }} />
+      <ConfirmDialog open={!!revoke} onClose={() => setRevoke(null)} danger title="Revoke temporary access now?" body={revoke && `PRIVEX records that ${L.empName(revoke.principalId)} no longer holds ${revoke.privileges.join(', ')} on ${scopeLabel(revoke, state.databases)}. If this grant was applied to the database through DB Connectors, remove it there with a revoke operation.`} confirmLabel="Revoke" onConfirm={async () => { if (revoke && (await actions.revokeAssignment(revoke.id, 'Revoked early from Temporary Access.'))) { toast('success', 'Access revoked in PRIVEX', `${revoke.id}. Plan a revoke in DB Connectors if it was applied to the database.`); } }} />
     </div>
   );
 }

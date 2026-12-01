@@ -31,11 +31,11 @@ export function AccessReviews() {
   const [mod, setMod] = useState<Privilege[]>([]);
   const [err, setErr] = useState('');
   const [createOpen, setCreateOpen] = useState(params.get('new') === '1');
-  const canDecide = campaign && (campaign.reviewerId === state.currentUserId || state.currentUserId === 'E001');
+  const canDecide = campaign && (campaign.reviewerId === state.currentUserId || isGovernanceAdmin(state.currentUserId));
 
   useEffect(() => { if (params.get('new') === '1') setCreateOpen(true); }, [params]);
 
-  const items = campaign ? campaign.items.filter((i) => filter === 'all' || !i.decision) : [];
+  const items = useMemo(() => (campaign ? campaign.items.filter((i) => filter === 'all' || !i.decision) : []), [campaign, filter]);
   const byEmp = useMemo(() => {
     const m = new Map<string, ReviewItem[]>();
     for (const i of items) m.set(i.employeeId, [...(m.get(i.employeeId) ?? []), i]);
@@ -116,7 +116,7 @@ export function AccessReviews() {
           }
           pad={false}
         >
-          {!canDecide && <Callout className="m-4" tone="amber" icon={AlertTriangle} title="Read-only">Only the assigned reviewer ({L.empName(campaign.reviewerId)}) or a governance administrator can record decisions. Switch persona from the profile menu.</Callout>}
+          {!canDecide && <Callout className="m-4" tone="amber" icon={AlertTriangle} title="Read-only">Only the assigned reviewer ({L.empName(campaign.reviewerId)}) or a governance administrator can record decisions.</Callout>}
           {byEmp.length === 0 ? <EmptyState icon={Check} title="All items reviewed" body="This campaign is complete." /> : byEmp.map(([empId, list]) => {
             const emp = L.emp(empId)!;
             return (

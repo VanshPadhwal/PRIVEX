@@ -41,7 +41,7 @@ export function Reports() {
           </ul>
         </Card>
         <div className="min-w-0 space-y-4">
-          <div className="print-only"><div className="flex items-center gap-3"><LogoMark size={36} /><div><p className="text-xl font-semibold">PRIVEX · {report.title}</p><p className="text-sm">Generated {fmtDateTime(now.toISOString())} · {rows.length} rows · simulated academic data</p></div></div></div>
+          <div className="print-only"><div className="flex items-center gap-3"><LogoMark size={36} /><div><p className="text-xl font-semibold">PRIVEX · {report.title}</p><p className="text-sm">Generated {fmtDateTime(now.toISOString())} · {rows.length} rows{state.demoMode ? ' · demo organisation (fictional data)' : ''}</p></div></div></div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {report.summary.map((s) => <div key={s.label} className="card p-4"><p className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">{s.value}</p><p className="text-[12.5px] text-slate-500">{s.label}</p></div>)}
             <div className="card p-4"><p className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">{rows.length}</p><p className="text-[12.5px] text-slate-500">Rows after filters</p></div>

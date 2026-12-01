@@ -38,7 +38,14 @@ The frontend hides or disables controls only for convenience.
 | Post-incident review | `POST /api/emergency/{id}/review` | ✔ except own | *owned DB*, except own | ✖ |
 | Break-glass eligible groups | `PUT /api/emergency/policy/groups` | ✔ (audited as security setting) | ✖ | ✖ |
 | Job history | `GET /api/system/jobs` | ✔ | ✖ | ✖ |
-| Connector operations | see Phase 7 | | | |
+| Engine capability matrix | `GET /api/connectors/capabilities` | ✔ | ✔ | ✔ |
+| List connections | `GET /api/connectors` | ✔ | *owned DB* | ✖ (empty list) |
+| Create / update connection (secret, read-only ↔ managed, disable) | `POST`, `PATCH /api/connectors…` | ✔ | ✖ | ✖ |
+| Test connection, discover permissions | `POST /api/connectors/{id}/test`, `/discover` | ✔ | *owned DB* | ✖ |
+| Plan a database change | `POST /api/connector-operations` | ✔ | *owned DB* | ✖ |
+| Approve / reject a database change | `POST /api/connector-operations/{id}/decision` | ✔ except own plan | *owned DB*, except own plan | ✖ |
+| Execute (connection must be *managed*; typed confirmation for high risk) | `POST /api/connector-operations/{id}/execute` | ✔ | *owned DB* | ✖ |
+| Re-verify (drift check) | `POST /api/connector-operations/{id}/verify` | ✔ | *owned DB* | ✖ |
 
 ## Policy rules enforced in services and by database constraints
 - **No self-approval.** No one decides their own request, extension or break-glass review, governance administrators included. The service refuses, and a database `CHECK` constraint also blocks it on `access_requests`, `emergency_sessions` and `connector_operations`.

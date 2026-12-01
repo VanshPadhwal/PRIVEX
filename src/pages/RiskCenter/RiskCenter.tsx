@@ -146,7 +146,7 @@ export function RiskCenter() {
 
             {isOpenFinding(finding) && !P.isAdmin && <Callout tone="amber" title="Read-only">{ADMIN_ONLY_MESSAGE}</Callout>}
             {isOpenFinding(finding) && P.isAdmin && (
-              <Card title="Remediate" subtitle="Each action is simulated, applied to PRIVEX state and recorded in the audit trail.">
+              <Card title="Remediate" subtitle="Each action is applied to PRIVEX records and the audit trail. Database changes go through DB Connectors.">
                 {options.length === 0 ? <p className="text-[13px] text-slate-500">No automated remediation is available; use the status controls below.</p> : (
                   <div className="space-y-2.5">
                     {options.map((o) => (

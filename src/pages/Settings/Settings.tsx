@@ -8,6 +8,7 @@ import { cx } from '../../utils/format';
 import { Avatar, Badge, Callout, Card, Field, KeyValue, PageHeader, Segmented } from '../../components/common/ui';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
 import { isGovernanceAdmin } from '../../services/authz';
+import { AccountsAdmin } from './AccountsAdmin';
 import { DETECTION_THRESHOLDS, SOD_RULES } from '../../services/risk';
 import { fmtDateTime } from '../../utils/time';
 import { LogoMark } from '../../components/layout/Logo';
@@ -141,6 +142,7 @@ export function SettingsPage() {
             </div>
           )}
         </Card>
+        {admin && <AccountsAdmin />}
         <Card title={<span className="flex items-center gap-2"><Info className="h-4 w-4" /> About</span>}>
           <div className="flex items-center gap-3"><LogoMark size={44} /><div><p className="text-base font-semibold tracking-[0.14em]">PRIVEX</p><p className="text-[12.5px] text-slate-500">Intelligent Database Access Governance · v1.0</p></div></div>
           <p className="mt-3 text-[13px] italic text-slate-600 dark:text-slate-300">Secure access. Smarter permissions. Complete visibility.</p>

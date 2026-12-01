@@ -9,15 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <title>PRIVEX — Intelligent Database Access Governance</title>
-    <script>
-      // Apply the saved theme mode before first paint (hybrid by default). Mirrors readMode() in UiContext.
-      (function () {
-        var m = 'hybrid';
-        try { var s = localStorage.getItem('privex.themeMode'); if (s === 'hybrid' || s === 'light' || s === 'dark') m = s; else if (localStorage.getItem('privex.theme') === 'dark') m = 'dark'; } catch (e) {}
-        document.documentElement.dataset.theme = m;
-        if (m === 'dark') document.documentElement.classList.add('dark');
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

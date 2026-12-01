@@ -20,6 +20,9 @@ class Settings(BaseSettings):
 
     env: Literal["development", "test", "production"] = "development"
     database_url: SecretStr = Field(description="SQLAlchemy URL, e.g. postgresql+psycopg://user:pass@host:5432/privex")
+    # Owner account used for migrations and for granting the runtime role. When unset, migrations use
+    # database_url (simple development setup, not hardened: see docs/SECURITY_ARCHITECTURE.md).
+    migration_database_url: SecretStr | None = None
     # Key used to encrypt connector secrets at rest (Fernet, 32 url-safe base64 bytes).
     data_encryption_key: SecretStr
     log_level: str = "INFO"
@@ -82,6 +85,13 @@ class Settings(BaseSettings):
             problems.append("PRIVEX_DEMO_MODE must be false in production")
         if "*" in self.cors_origins:
             problems.append("PRIVEX_CORS_ORIGINS must not contain '*'")
+        if not self.migration_database_url:
+            problems.append("PRIVEX_MIGRATION_DATABASE_URL must be set so the API runs as a separate least-privileged role")
+        else:
+            from sqlalchemy.engine import make_url
+
+            if make_url(self.migration_database_url.get_secret_value()).username == make_url(self.database_url.get_secret_value()).username:
+                problems.append("PRIVEX_DATABASE_URL must use a different (least-privileged) role than PRIVEX_MIGRATION_DATABASE_URL")
         if problems:
             raise ValueError("Unsafe production configuration: " + "; ".join(problems))
         return self

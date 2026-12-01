@@ -26,8 +26,15 @@ SYSTEM_SCHEMAS = ("pg_catalog", "information_schema", "pg_toast")
 def _connect(cfg: ConnectionConfig, *, read_only: bool):
     try:
         conn = psycopg.connect(
-            host=cfg.host, port=cfg.port, dbname=cfg.dbname, user=cfg.username, password=cfg.password, sslmode=cfg.ssl_mode,
-            connect_timeout=cfg.connect_timeout, application_name="privex-connector", autocommit=False,
+            host=cfg.host,
+            port=cfg.port,
+            dbname=cfg.dbname,
+            user=cfg.username,
+            password=cfg.password,
+            sslmode=cfg.ssl_mode,
+            connect_timeout=cfg.connect_timeout,
+            application_name="privex-connector",
+            autocommit=False,
         )
     except psycopg.OperationalError as exc:
         # The driver message may contain host/user but never the password.
@@ -56,7 +63,9 @@ class PostgresAdapter:
                 version, user, superuser, createrole = cur.fetchone()  # type: ignore[misc]
                 warnings = []
                 if superuser:
-                    warnings.append("The connector account is a superuser. Use a least-privileged account that holds only the privileges it may grant (WITH GRANT OPTION).")
+                    warnings.append(
+                        "The connector account is a superuser. Use a least-privileged account that holds only the privileges it may grant (WITH GRANT OPTION)."
+                    )
                 if createrole:
                     warnings.append("The connector account can create roles; PRIVEX does not need this.")
                 return TestResult(True, version.split(",")[0], user, bool(superuser), warnings)
@@ -68,7 +77,10 @@ class PostgresAdapter:
         with _connect(cfg, read_only=True) as conn, conn.cursor() as cur:
             cur.execute("SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' ORDER BY 1")
             schemas = [r[0] for r in cur.fetchall()]
-            cur.execute("SELECT table_schema, table_name FROM information_schema.tables WHERE table_type = 'BASE TABLE' AND table_schema <> ALL(%s) ORDER BY 1, 2", (list(SYSTEM_SCHEMAS),))
+            cur.execute(
+                "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type = 'BASE TABLE' AND table_schema <> ALL(%s) ORDER BY 1, 2",
+                (list(SYSTEM_SCHEMAS),),
+            )
             tables = [{"schema": s, "table": t} for s, t in cur.fetchall()]
             cur.execute("SELECT rolname, rolcanlogin, rolsuper FROM pg_roles WHERE rolname NOT LIKE 'pg\\_%' ORDER BY 1")
             roles = [{"role": r, "login": bool(lg), "superuser": bool(su)} for r, lg, su in cur.fetchall()]
@@ -83,7 +95,9 @@ class PostgresAdapter:
                 (list(SYSTEM_SCHEMAS),),
             )
             grants = [{"grantee": g, "schema": s, "table": t, "privilege": p, "grantable": bool(gr)} for g, s, t, p, gr in cur.fetchall()]
-            cur.execute("SELECT r.rolname, m.rolname FROM pg_auth_members am JOIN pg_roles r ON r.oid = am.roleid JOIN pg_roles m ON m.oid = am.member ORDER BY 2, 1")
+            cur.execute(
+                "SELECT r.rolname, m.rolname FROM pg_auth_members am JOIN pg_roles r ON r.oid = am.roleid JOIN pg_roles m ON m.oid = am.member ORDER BY 2, 1"
+            )
             memberships = [{"role": r, "member": m} for r, m in cur.fetchall()]
             conn.rollback()
         return {"schemas": schemas, "tables": tables, "roles": roles, "tableGrants": grants, "memberships": memberships}
@@ -136,7 +150,9 @@ class PostgresAdapter:
                     if kind == "grant":
                         stmts.append(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(sql.Identifier(s), role))
                     stmts.append(sql.SQL("{} {} ON ALL TABLES IN SCHEMA {} {} {}").format(verb, privs, sql.Identifier(s), prep, role))
-                notes.append("Schema-wide grants apply to tables that exist now; tables created later are not covered (no ALTER DEFAULT PRIVILEGES is issued).")
+                notes.append(
+                    "Schema-wide grants apply to tables that exist now; tables created later are not covered (no ALTER DEFAULT PRIVILEGES is issued)."
+                )
         if "EXECUTE" in spec.privileges:
             for s in schemas:
                 stmts.append(sql.SQL("{} EXECUTE ON ALL FUNCTIONS IN SCHEMA {} {} {}").format(verb, sql.Identifier(s), prep, role))
@@ -187,7 +203,10 @@ class PostgresAdapter:
                 if spec.table:
                     targets = [(spec.schema, spec.table)]
                 else:
-                    cur.execute("SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema = ANY(%s)", (schemas,))
+                    cur.execute(
+                        "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema = ANY(%s)",
+                        (schemas,),
+                    )
                     targets = cur.fetchall()
                 for s, t in targets:
                     for p in table_privs:

@@ -363,6 +363,8 @@ export interface AppState {
   version: number;
   currentUserId: string;
   timeOffsetMs: number;
+  /** Server runs in demo mode (fictional organisation, demo clock). Absent in prototype data. */
+  demoMode?: boolean;
   seq: { event: number; request: number; assignment: number; risk: number; emergency: number; notification: number; campaign: number; employee: number };
   departments: Department[];
   employees: Employee[];

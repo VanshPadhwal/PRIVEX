@@ -8,7 +8,7 @@ import { Tooltip } from '../common/Tooltip';
 import { Popover, Swap } from '../../motion';
 import { globalSearch } from '../../services/search';
 import { Avatar, Badge } from '../common/ui';
-import { cx } from '../../utils/format';
+import { cx, safeInternalPath } from '../../utils/format';
 import { fmtDateTime, relative } from '../../utils/time';
 
 const THEME_OPTIONS: { id: ThemeMode; label: string; hint: string; icon: typeof Sun }[] = [
@@ -158,7 +158,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                     key={n.id}
                     onClick={() => {
                       actions.markNotificationRead(n.id);
-                      if (n.link) nav(n.link);
+                      const to = safeInternalPath(n.link);
+                      if (to) nav(to);
                       setNotifOpen(false);
                     }}
                     className={cx('flex w-full gap-3 border-b border-slate-100 px-4 py-3 text-left transition-colors duration-150 last:border-0 hover:bg-slate-50 dark:border-white/[0.04] dark:hover:bg-white/[0.04]', !n.read && 'bg-brand-50/50 dark:bg-brand-500/[0.06]')}

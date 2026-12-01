@@ -58,7 +58,7 @@ export function RequestForm({ draft, setDraft, errors, allowRequesterChange }: {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
       <div className="space-y-4">
-        <Field label="Requesting employee" required error={errors.requesterId} hint={!allowRequesterChange ? 'Requests are raised for the signed-in persona.' : undefined}>
+        <Field label="Requesting employee" required error={errors.requesterId} hint={!allowRequesterChange ? 'Requests are raised for yourself.' : undefined}>
           <Select value={draft.requesterId} disabled={!allowRequesterChange} onChange={(e) => setDraft({ ...draft, requesterId: e.target.value })}>
             {state.employees.filter((e) => e.status === 'active').map((e) => <option key={e.id} value={e.id}>{e.name} — {e.title}</option>)}
           </Select>

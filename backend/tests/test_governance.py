@@ -8,9 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from tests.helpers import audit_actions, post, put
+from tests.helpers import ADMIN, KARTHIK, NEHA, PRIYA, RAHUL, ROHAN, SANJAY, VIKRAM, audit_actions, post, put  # noqa: F401  (re-exported for older imports)
 
-ADMIN, PRIYA, SANJAY, RAHUL, NEHA, VIKRAM, KARTHIK, ROHAN = "E001", "E010", "E013", "E003", "E012", "E002", "E007", "E009"
 GOOD_JUSTIFICATION = "Investigate reconciliation differences for the quarterly audit."
 
 
@@ -20,36 +19,6 @@ def _reset_limits():
 
     auth_limiter.reset()
     api_write_limiter.reset()
-
-
-@pytest.fixture
-def demo(db):
-    from app.services.seed import load_demo
-
-    creds = load_demo(db)
-    emails = {r[0]: r[1] for r in db.execute(text("SELECT employee_id, email FROM user_accounts")).all()}
-    return {eid: (email, creds[email]) for eid, email in emails.items()}
-
-
-@pytest.fixture
-def as_user(fresh_db_url, demo):
-    from app.main import create_app
-
-    app = create_app()
-    clients: list[TestClient] = []
-
-    def _login(emp_id: str) -> TestClient:
-        c = TestClient(app)
-        c.__enter__()
-        clients.append(c)
-        email, pw = demo[emp_id]
-        r = c.post("/api/auth/login", json={"email": email, "password": pw})
-        assert r.status_code == 200, r.text
-        return c
-
-    yield _login
-    for c in clients:
-        c.__exit__(None, None, None)
 
 
 def _state(c):
@@ -81,14 +50,22 @@ def test_state_is_scoped_per_role(as_user):
 
 def test_submit_request_rules(as_user):
     rahul = as_user(RAHUL)
-    body = {"database_id": "DB06", "schema_name": "marts", "privileges": ["SELECT"], "duration_hours": 24, "justification": GOOD_JUSTIFICATION}
+    body = {
+        "database_id": "DB06",
+        "schema_name": "marts",
+        "privileges": ["SELECT"],
+        "duration_hours": 24,
+        "justification": GOOD_JUSTIFICATION,
+    }
     r = post(rahul, "/api/requests", body)
     assert r.status_code == 201 and r.json()["id"].startswith("REQ-")
     assert post(rahul, "/api/requests", body).status_code == 409  # duplicate pending
     assert post(rahul, "/api/requests", {**body, "requester_id": NEHA}).status_code == 403  # not for others
     assert post(rahul, "/api/requests", {**body, "schema_name": "nope"}).status_code == 422
     assert post(rahul, "/api/requests", {**body, "schema_name": "staging", "privileges": ["SUPERUSER"]}).status_code == 422
-    assert post(rahul, "/api/requests", {**body, "schema_name": "staging", "privileges": ["DROP"], "duration_hours": None}).status_code == 422  # 72h policy
+    assert (
+        post(rahul, "/api/requests", {**body, "schema_name": "staging", "privileges": ["DROP"], "duration_hours": None}).status_code == 422
+    )  # 72h policy
     # Mass assignment: status / decided_by cannot be smuggled in.
     assert post(rahul, "/api/requests", {**body, "schema_name": "staging", "status": "Approved"}).status_code == 422
     # SQL-ish identifiers are rejected by validation.
@@ -120,10 +97,30 @@ def test_owner_cannot_decide_other_databases_and_employee_cannot_decide(as_user)
 
 def test_no_self_approval_even_for_admin_and_owner(as_user):
     admin, priya = as_user(ADMIN), as_user(PRIYA)
-    rid = post(admin, "/api/requests", {"database_id": "DB04", "schema_name": "reporting", "privileges": ["SELECT"], "duration_hours": 8, "justification": GOOD_JUSTIFICATION}).json()["id"]
+    rid = post(
+        admin,
+        "/api/requests",
+        {
+            "database_id": "DB04",
+            "schema_name": "reporting",
+            "privileges": ["SELECT"],
+            "duration_hours": 8,
+            "justification": GOOD_JUSTIFICATION,
+        },
+    ).json()["id"]
     r = post(admin, f"/api/requests/{rid}/decision", {"approve": True})
     assert r.status_code == 403 and "own request" in r.json()["error"]["message"]
-    rid2 = post(priya, "/api/requests", {"database_id": "DB04", "schema_name": "ledger", "privileges": ["SELECT"], "duration_hours": 8, "justification": GOOD_JUSTIFICATION}).json()["id"]
+    rid2 = post(
+        priya,
+        "/api/requests",
+        {
+            "database_id": "DB04",
+            "schema_name": "ledger",
+            "privileges": ["SELECT"],
+            "duration_hours": 8,
+            "justification": GOOD_JUSTIFICATION,
+        },
+    ).json()["id"]
     assert post(priya, f"/api/requests/{rid2}/decision", {"approve": True}).status_code == 403
     assert post(admin, f"/api/requests/{rid2}/decision", {"approve": True}).status_code == 200  # someone else may
 
@@ -133,7 +130,10 @@ def test_rejection_requires_comment_and_duration_only_shortens(as_user):
     assert post(priya, "/api/requests/REQ-1002/decision", {"approve": False}).status_code == 422
     admin = as_user(ADMIN)
     # REQ-1001 requested 72h: approver may shorten to 24h but not extend to 100h.
-    assert post(admin, "/api/requests/REQ-1001/decision", {"approve": True, "override_duration": True, "duration_hours": 100}).status_code == 422
+    assert (
+        post(admin, "/api/requests/REQ-1001/decision", {"approve": True, "override_duration": True, "duration_hours": 100}).status_code
+        == 422
+    )
     r = post(admin, "/api/requests/REQ-1001/decision", {"approve": True, "override_duration": True, "duration_hours": 24})
     assert r.status_code == 200
 
@@ -207,7 +207,10 @@ def test_review_campaign_rules(as_user, db):
     item = next(i for i in camp["items"] if not i.get("decision"))
     assert post(rahul, f"/api/reviews/CMP-001/items/{item['id']}/decision", {"decision": "keep"}).status_code == 403
     assert post(vikram, f"/api/reviews/CMP-001/items/{item['id']}/decision", {"decision": "revoke"}).status_code == 422  # needs comment
-    assert post(vikram, f"/api/reviews/CMP-001/items/{item['id']}/decision", {"decision": "keep", "comment": "Needed daily."}).status_code == 200
+    assert (
+        post(vikram, f"/api/reviews/CMP-001/items/{item['id']}/decision", {"decision": "keep", "comment": "Needed daily."}).status_code
+        == 200
+    )
     assert post(vikram, f"/api/reviews/CMP-001/items/{item['id']}/decision", {"decision": "keep"}).status_code == 409
     # Creating campaigns is admin-only; reviewer cannot be in scope.
     body = {"name": "Ad hoc review", "reviewer_id": VIKRAM, "employee_ids": [RAHUL], "deadline_days": 7}
@@ -220,14 +223,26 @@ def test_review_campaign_rules(as_user, db):
 
 def test_joiner_mover_leaver(as_user, db):
     admin, rahul = as_user(ADMIN), as_user(RAHUL)
-    joiner = {"name": "Test Joiner", "email": "test.joiner@veridian.example", "title": "Analyst", "department_id": "DATA", "location": "Pune", "group_ids": ["G06"]}
+    joiner = {
+        "name": "Test Joiner",
+        "email": "test.joiner@veridian.example",
+        "title": "Analyst",
+        "department_id": "DATA",
+        "location": "Pune",
+        "group_ids": ["G06"],
+    }
     assert post(rahul, "/api/people", joiner).status_code == 403
     dept = db.execute(text("SELECT id FROM departments ORDER BY id LIMIT 1")).scalar()
     r = post(admin, "/api/people", {**joiner, "department_id": dept})
     assert r.status_code == 201
     new_id = r.json()["id"]
     assert db.execute(text("SELECT count(*) FROM group_members WHERE employee_id=:e"), {"e": new_id}).scalar() == 1
-    assert post(admin, f"/api/people/{new_id}/transfer", {"department_id": dept, "title": "Senior Analyst", "remove_group_ids": ["G06"]}).status_code == 200
+    assert (
+        post(
+            admin, f"/api/people/{new_id}/transfer", {"department_id": dept, "title": "Senior Analyst", "remove_group_ids": ["G06"]}
+        ).status_code
+        == 200
+    )
     # Leaver: Rahul is offboarded → his session stops working and he cannot sign in again.
     assert post(admin, f"/api/people/{RAHUL}/offboard").status_code == 200
     assert rahul.get("/api/state").status_code == 401

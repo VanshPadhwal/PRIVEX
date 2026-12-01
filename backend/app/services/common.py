@@ -68,7 +68,15 @@ def notify(
                 continue
         db.add(
             Notification(
-                id=next_id(db, "seq_notification", "NTF-{}"), recipient_id=r, at=business_now(db), title=title[:200], body=body, severity=severity, link=link, read=False, dedupe_key=dedupe_key,
+                id=next_id(db, "seq_notification", "NTF-{}"),
+                recipient_id=r,
+                at=business_now(db),
+                title=title[:200],
+                body=body,
+                severity=severity,
+                link=link,
+                read=False,
+                dedupe_key=dedupe_key,
             )
         )
         created += 1

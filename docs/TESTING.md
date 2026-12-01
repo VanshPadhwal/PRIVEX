@@ -1,0 +1,103 @@
+# Testing
+
+PRIVEX has two automated suites, plus manual browser QA recorded in [DEMO_GUIDE.md](../DEMO_GUIDE.md#verification-log).
+
+> Tests show that the behaviours they check work as intended. They do not prove the absence of vulnerabilities, and **passing them does not make PRIVEX production-secure.** No independent penetration test has been performed.
+
+## Running the tests
+
+**Backend** needs the PostgreSQL container (`docker compose up -d db`). Each test gets a fresh database cloned from a migrated template. Nothing touches your development data.
+```sh
+cd backend
+uv run pytest                       # whole suite
+uv run pytest tests/test_security.py -q
+uv run ruff check app tests scripts && uv run ruff format --check app tests scripts
+```
+End-to-end check of a **running deployment** (demo data loaded, sample target database running with its connector password set). It walks the whole workflow through the public API, sending `Origin` and CSRF headers like a browser, and checks privileges directly in PostgreSQL:
+```sh
+uv run python scripts/e2e_deployed.py --base http://127.0.0.1:8080
+```
+Connector integration tests run against the sample target database. Start it with `docker compose --profile connectors up -d target-pg` and set the connector password ([DATABASE_ADAPTERS.md](DATABASE_ADAPTERS.md#trying-it-locally)). Without it, those tests are **skipped with a reason**; they never pass silently.
+
+**Frontend:**
+```sh
+npm run typecheck      # strict TypeScript
+npm run lint           # ESLint (TypeScript + React hooks rules)
+npm run verify         # headless business-logic checks
+npm run build          # production bundle
+```
+
+## Backend suite (pytest, real PostgreSQL 16)
+
+| Module | Tests | Covers |
+|---|---|---|
+| `test_foundation.py` | 10 | Health endpoints, migrations upgrade → downgrade → upgrade, models match migrations, security headers, JSON errors, production config validation (including the required separate runtime database role), CLI |
+| `test_auth.py` | 20 | Sign-in, cookies, CSRF, lockout, IP throttling, rate limits, identical errors for wrong password vs unknown email, idle and absolute timeouts, logout / logout-all, password change / reset (single use, expiry, no enumeration), activation, admin account rules (no self-demotion, last admin protected) |
+| `test_authz_rules.py` | 5 | Decision rights, revoke rights, privilege and scope validation |
+| `test_governance.py` | 16 | Scoped snapshot per role, request rules and mass assignment, owner approvals, no self-approval (service and database constraint), concurrent approvals (one wins, one gets 409), extensions, revoke and modify, reviews, Joiner/Mover/Leaver, private notifications, demo clock expiry, effective-permission parity with the frontend engine |
+| `test_risk_audit.py` | 11 | Risk-rule parity with the TypeScript engine, the new rules, reconciliation idempotency, remediation, recommendations, audit scoping and paging, append-only enforcement, tamper detection by a privileged database user |
+| `test_emergency_jobs.py` | 12 | Break-glass immediate vs approval path, the 8-hour cap at the database constraint, automatic expiry via jobs, job idempotency and advisory lock, failure isolation, housekeeping never deletes audit rows |
+| `test_connectors.py` | 9 | Read-only test and discovery, re-pointing a connection resets it to untested and read-only (admin only, audited), secret never exposed, wrong password reported without the secret, refusal of dangerous targets and injection, typed confirmation for high-risk plans, full plan → approve → execute → verify → revoke lifecycle against a real PostgreSQL target, endpoint restrictions, unsupported engines |
+| `test_adapter_designs.py` | 2 | The capability matrix cannot advertise a design-only engine as implemented; design links and privilege mappings are complete |
+| `test_security.py` | 7 | Body-size limit (declared and streamed), 500s reveal nothing and keep headers, database outage → 503 without driver details, session replay after logout, cross-user object access (IDOR), CSRF with a valid session, production hides docs and sends HSTS |
+| `test_db_role.py` | 2 | The runtime database role cannot UPDATE, DELETE, TRUNCATE or disable triggers on `audit_events`, cannot create tables or roles; the application (login, joiner, audit verification) works entirely under that role |
+| `test_seed.py` | 5 | Demo seed counts and accounts, refusal on non-empty databases, current timestamps |
+| **Total** | **99** | |
+
+## Frontend suite (`npm run verify`, 95 checks)
+Drives the original client-side engines with the same pipeline as the prototype store:
+- seed integrity, inheritance paths, explainer output, cycle safety;
+- request and approval flows, expiry and extensions;
+- risk remediation, recommendations, Joiner/Mover/Leaver, emergency access, reviews;
+- assistant intents, the eight reports, CSV escaping;
+- the same-origin path guard used for notification links.
+
+The server ports of these engines are checked against them for parity in the backend suite.
+
+## Latest results
+
+| Check | Result |
+|---|---|
+| `uv run pytest` (pytest 9.2.0, final) | **99 passed, 0 failed** (11 min 0 s) |
+| `uv run pytest` (pytest 8.4.2, before the upgrade) | 99 passed, 0 failed (9 min 59 s) |
+| `ruff check` / `ruff format --check` (app, tests, scripts) | All checks passed; 80 files formatted |
+| `npm run typecheck` | Pass (0 errors) |
+| `npm run lint` | Pass (0 errors, 0 warnings) |
+| `npm run verify` | 95 passed, 0 failed |
+| `npm run build` | Pass, inside the `web` image build |
+| Browser QA (full stack) | See [DEMO_GUIDE.md](../DEMO_GUIDE.md#full-stack-qa-30-nov--1-dec-2026) |
+| Backup → restore → `verify-audit` | Pass ([BACKUP_RECOVERY.md](BACKUP_RECOVERY.md)) |
+| Container deployment (`docker compose --profile connectors up -d --build`) | Pass: db and api healthy, web serving. Migrations at head; API running as `privex_app` (log: least-privileged) |
+| Deployed HTTP surface via nginx :8080 | Pass: health, SPA deep links, `/api` routing; security headers on pages, assets, 404s, API errors and nginx 413s; 413 for oversized bodies (nginx and API); no CORS for foreign origins; foreign `Origin` and bad CSRF → 403; forged `X-Forwarded-For` ignored |
+| Database outage (db container stopped) | Pass: `503 database_unavailable` with `Retry-After` in about 8 s; SPA still served; automatic recovery |
+| `scripts/e2e_deployed.py` against the deployment | **62 passed, 0 failed** (run 4 times; the last 2 with the restricted role and browser-style `Origin`) |
+| Manual UI workflow on the deployment | Pass: account → activation → request → owner approval → plan → approval → execute → verified in PostgreSQL → revoke → verified absent ([DEMO_GUIDE.md](../DEMO_GUIDE.md#docker-deployment-verification-1-dec-2026)) |
+| Runtime role on the live database | `privex_app`: not superuser, owns nothing; only SELECT and INSERT on `audit_events`; UPDATE, DELETE, TRUNCATE and DISABLE TRIGGER refused |
+
+## Dependency audit
+Run on 1 Dec 2026:
+
+| Tool | Before | Action | After |
+|---|---|---|---|
+| `pip-audit` (runtime dependencies from `uv.lock`) | `cryptography` 46.0.7: 4 advisories | Upgraded to 50.0.2 (constraint `>=50,<51`) | No known vulnerabilities |
+| `pip-audit` (dev dependencies) | `pytest` 8.4.2: PYSEC-2026-1845 | Upgraded to pytest 9.2.0 (constraint `>=9.0.3,<10`); full suite re-run | No known vulnerabilities in any of the 46 runtime and dev packages |
+| `npm audit` | 6 (5 high, 1 moderate): react-router-dom, vite/esbuild, postcss | `npm audit fix` (react-router-dom 6.30.6, postcss 8.5.34), vite 5 → 6.4.6; ESLint 9 added later | 2 moderate, both from `react-router` 6.30.x (reported for `react-router` and `react-router-dom`); 0 high, 0 critical |
+
+**Accepted:** two moderate advisories in `react-router` are fixed only in v7, a major upgrade:
+- GHSA-wrjc-x8rr-h8h6, open redirect via backslash paths in `<Link>` / `useNavigate`. Reviewed every navigation in `src/`:
+  - all targets except notification links are built in code from fixed paths (`/access-explorer`, `/approvals`, …), and record IDs only go into the query string;
+  - notification links, which the server generates, go through `safeInternalPath`, which rejects `//`, `/\`, absolute and scheme URLs. `npm run verify` checks this.
+
+  Residual risk: low.
+- GHSA-337j-9hxr-rhxg, SSR hydration. It does not apply: PRIVEX does not use server-side rendering.
+
+Re-run both audits before each release.
+
+## Not covered by automated tests
+- Browser end-to-end tests: flows were checked manually in the browser pane, not with Playwright or Cypress.
+- Load and concurrency beyond the two-request approval race.
+- Multi-replica deployment (per-process write limits, scheduler lock contention under load).
+- The nginx configuration: covered by the deployment checks and `scripts/e2e_deployed.py`, not by pytest.
+- Expiry → database: when a grant expires in PRIVEX, the PostgreSQL privilege remains until someone runs a revoke operation. This is by design (every database change needs approval). The E2E script checks both halves.
+- MySQL, SQL Server, Oracle and MongoDB connectors (not implemented).
+- Accessibility audit and cross-browser testing (Firefox, Safari).

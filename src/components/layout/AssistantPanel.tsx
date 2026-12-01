@@ -72,7 +72,7 @@ export function AssistantPanel() {
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
         <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[12.5px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-          <span>Deterministic local analysis — no external AI service and no API key. Recommendations are simulated from the prototype's mock usage data.</span>
+          <span>Deterministic analysis of PRIVEX data — no external AI service and no API key. Usage-based suggestions rely on stored usage statistics, which are synthetic in the demo organisation.</span>
         </div>
         {msgs.length === 0 && (
           <div>

@@ -176,8 +176,24 @@ class OrgGraph:
 
 def grant_from_row(a: AccessGrant) -> Grant:
     return Grant(
-        a.id, a.principal_type, a.principal_id, a.database_id, a.schema_name, a.table_name, list(a.privileges), a.granted_by, a.granted_at,
-        a.expires_at, a.is_temporary, a.status, a.source, a.request_id, a.emergency_id, a.last_used_at, a.usage_count_30d, a.note,
+        a.id,
+        a.principal_type,
+        a.principal_id,
+        a.database_id,
+        a.schema_name,
+        a.table_name,
+        list(a.privileges),
+        a.granted_by,
+        a.granted_at,
+        a.expires_at,
+        a.is_temporary,
+        a.status,
+        a.source,
+        a.request_id,
+        a.emergency_id,
+        a.last_used_at,
+        a.usage_count_30d,
+        a.note,
     )
 
 
@@ -189,10 +205,25 @@ def load_graph(db: Session, *, include_catalogue: bool = True) -> OrgGraph:
 
     emps: dict[str, Emp] = {}
     for e in db.scalars(select(Employee).order_by(Employee.id)):
-        emps[e.id] = Emp(e.id, e.name, e.email, e.title, e.department_id, e.manager_id, e.status, e.account_type, e.location, e.hire_date, e.termination_date, e.owner_id)
+        emps[e.id] = Emp(
+            e.id,
+            e.name,
+            e.email,
+            e.title,
+            e.department_id,
+            e.manager_id,
+            e.status,
+            e.account_type,
+            e.location,
+            e.hire_date,
+            e.termination_date,
+            e.owner_id,
+        )
     for a in db.scalars(select(EmployeeActivity)):
         if a.employee_id in emps:
-            emps[a.employee_id].activity = Activity(a.last_login_at, a.login_count_30d, a.off_hours_sessions_30d, a.rows_read_30d, a.failed_logins_30d, a.anomaly_acknowledged)
+            emps[a.employee_id].activity = Activity(
+                a.last_login_at, a.login_count_30d, a.off_hours_sessions_30d, a.rows_read_30d, a.failed_logins_30d, a.anomaly_acknowledged
+            )
     for gm in db.scalars(select(GroupMember).order_by(GroupMember.group_id)):
         if gm.employee_id in emps:
             emps[gm.employee_id].group_ids.append(gm.group_id)
@@ -205,7 +236,10 @@ def load_graph(db: Session, *, include_catalogue: bool = True) -> OrgGraph:
         if gr.group_id in groups:
             groups[gr.group_id].role_ids.append(gr.role_id)
 
-    roles = {r.id: Role(r.id, r.name, r.kind, r.description, r.native_name, r.database_id) for r in db.scalars(select(GovernanceRole).order_by(GovernanceRole.id))}
+    roles = {
+        r.id: Role(r.id, r.name, r.kind, r.description, r.native_name, r.database_id)
+        for r in db.scalars(select(GovernanceRole).order_by(GovernanceRole.id))
+    }
     for rp in db.scalars(select(RoleParent).order_by(RoleParent.parent_role_id)):
         if rp.role_id in roles:
             roles[rp.role_id].parent_role_ids.append(rp.parent_role_id)
@@ -219,8 +253,36 @@ def load_graph(db: Session, *, include_catalogue: bool = True) -> OrgGraph:
         schemas: list[Schema] = []
         if include_catalogue:
             for s in d.schemas:
-                schemas.append(Schema(s.name, s.description, [Table(t.name, t.description, t.noun, t.row_count, [Column(c.name, c.type, c.data_class, c.description) for c in t.columns]) for t in s.tables]))
-        dbs[d.id] = Db(d.id, d.name, d.engine, d.version, d.environment, d.criticality, d.sensitivity, d.host, d.description, d.department_id, owners.get(d.id), schemas)
+                schemas.append(
+                    Schema(
+                        s.name,
+                        s.description,
+                        [
+                            Table(
+                                t.name,
+                                t.description,
+                                t.noun,
+                                t.row_count,
+                                [Column(c.name, c.type, c.data_class, c.description) for c in t.columns],
+                            )
+                            for t in s.tables
+                        ],
+                    )
+                )
+        dbs[d.id] = Db(
+            d.id,
+            d.name,
+            d.engine,
+            d.version,
+            d.environment,
+            d.criticality,
+            d.sensitivity,
+            d.host,
+            d.description,
+            d.department_id,
+            owners.get(d.id),
+            schemas,
+        )
 
     grants = [grant_from_row(a) for a in db.scalars(select(AccessGrant).order_by(AccessGrant.id))]
     return OrgGraph(depts, emps, groups, roles, dbs, grants)

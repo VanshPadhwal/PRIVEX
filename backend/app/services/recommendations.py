@@ -42,8 +42,17 @@ class Recommendation:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "kind": self.kind, "employeeId": self.employee_id, "assignmentId": self.assignment_id, "title": self.title, "current": self.current,
-            "recommended": self.recommended, "reason": self.reason, "benefit": self.benefit, "confidence": self.confidence, "simulated": self.simulated,
+            "id": self.id,
+            "kind": self.kind,
+            "employeeId": self.employee_id,
+            "assignmentId": self.assignment_id,
+            "title": self.title,
+            "current": self.current,
+            "recommended": self.recommended,
+            "reason": self.reason,
+            "benefit": self.benefit,
+            "confidence": self.confidence,
+            "simulated": self.simulated,
         }
 
 
@@ -71,35 +80,83 @@ def generate(db: Session) -> list[Recommendation]:
             covering = [e for e in inherited if covers(e.database_id, e.schema, e.table, a.database_id, a.schema, a.table)]
             inherited_privs = {p for e in covering for p in expand_privileges(e.privileges)}
             if all(p in inherited_privs for p in expand_privileges(a.privileges)):
-                recs.append(Recommendation(f"REC-redundant-{a.id}", "remove_redundant", emp.id, a.id, f"Remove redundant direct grant for {emp.name}",
-                                           {"privileges": a.privileges, "scope": sc}, None,
-                                           f"Every privilege in this direct grant is already inherited through {'; '.join(dict.fromkeys(e.via_label for e in covering))}.",
-                                           "Removes a duplicate path that would survive if the role were later removed.", "High", simulated=False))
+                recs.append(
+                    Recommendation(
+                        f"REC-redundant-{a.id}",
+                        "remove_redundant",
+                        emp.id,
+                        a.id,
+                        f"Remove redundant direct grant for {emp.name}",
+                        {"privileges": a.privileges, "scope": sc},
+                        None,
+                        f"Every privilege in this direct grant is already inherited through {'; '.join(dict.fromkeys(e.via_label for e in covering))}.",
+                        "Removes a duplicate path that would survive if the role were later removed.",
+                        "High",
+                        simulated=False,
+                    )
+                )
                 continue
             writes = [p for p in a.privileges if p != "SELECT"]
             if writes and idle >= 30 and not a.is_temporary:
                 dept = g.departments.get(emp.department_id)
-                recs.append(Recommendation(f"REC-downgrade-{a.id}", "downgrade_to_read", emp.id, a.id, f"Downgrade {emp.name} to read-only on {scope_label(g, a.database_id, a.schema, a.table)}",
-                                           {"privileges": a.privileges, "scope": sc}, {"privileges": ["SELECT"], "scope": sc},
-                                           f"{', '.join(writes)} has not been exercised for {idle} days ({a.usage_count_30d or 0} uses in the last 30 days). {emp.name} is in {dept.name if dept else emp.department_id}, which does not own {d.name}.",
-                                           f"Eliminates the ability to {'delete or ' if 'DELETE' in writes else ''}modify {d.environment.lower()} data while preserving read access.",
-                                           "High" if idle >= 60 else "Medium"))
+                recs.append(
+                    Recommendation(
+                        f"REC-downgrade-{a.id}",
+                        "downgrade_to_read",
+                        emp.id,
+                        a.id,
+                        f"Downgrade {emp.name} to read-only on {scope_label(g, a.database_id, a.schema, a.table)}",
+                        {"privileges": a.privileges, "scope": sc},
+                        {"privileges": ["SELECT"], "scope": sc},
+                        f"{', '.join(writes)} has not been exercised for {idle} days ({a.usage_count_30d or 0} uses in the last 30 days). {emp.name} is in {dept.name if dept else emp.department_id}, which does not own {d.name}.",
+                        f"Eliminates the ability to {'delete or ' if 'DELETE' in writes else ''}modify {d.environment.lower()} data while preserving read access.",
+                        "High" if idle >= 60 else "Medium",
+                    )
+                )
                 continue
             if d.environment == "Production" and any(p in DDL for p in a.privileges) and not a.is_temporary:
-                recs.append(Recommendation(f"REC-jit-{a.id}", "convert_to_jit", emp.id, a.id, f"Replace standing DDL with just-in-time access for {emp.name}",
-                                           {"privileges": a.privileges, "scope": sc}, {"privileges": [p for p in a.privileges if p not in DDL], "scope": sc},
-                                           f"Standing {', '.join(a.privileges)} on a {d.criticality.lower()}-criticality production database. Schema changes happened {a.usage_count_30d or 0} times in 30 days — infrequent enough for time-bound access.",
-                                           "Removes permanent schema-change rights; changes are made through approved, time-boxed grants that are fully audited.", "High"))
+                recs.append(
+                    Recommendation(
+                        f"REC-jit-{a.id}",
+                        "convert_to_jit",
+                        emp.id,
+                        a.id,
+                        f"Replace standing DDL with just-in-time access for {emp.name}",
+                        {"privileges": a.privileges, "scope": sc},
+                        {"privileges": [p for p in a.privileges if p not in DDL], "scope": sc},
+                        f"Standing {', '.join(a.privileges)} on a {d.criticality.lower()}-criticality production database. Schema changes happened {a.usage_count_30d or 0} times in 30 days — infrequent enough for time-bound access.",
+                        "Removes permanent schema-change rights; changes are made through approved, time-boxed grants that are fully audited.",
+                        "High",
+                    )
+                )
         if a.principal_type != "employee" and not a.schema and d.sensitivity == "Restricted" and "ADMIN" not in a.privileges:
             has_tx = any(t.name == "transactions" for s in d.schemas if s.name == "public" for t in s.tables)
-            target = {"databaseId": d.id, "schema": "public", "table": "transactions"} if has_tx else {"databaseId": d.id, "schema": d.schemas[0].name if d.schemas else None}
+            target = (
+                {"databaseId": d.id, "schema": "public", "table": "transactions"}
+                if has_tx
+                else {"databaseId": d.id, "schema": d.schemas[0].name if d.schemas else None}
+            )
             target = {k: v for k, v in target.items() if v is not None}
-            principal = g.groups[a.principal_id].name if a.principal_type == "group" and a.principal_id in g.groups else (g.roles[a.principal_id].name if a.principal_id in g.roles else a.principal_id)
+            principal = (
+                g.groups[a.principal_id].name
+                if a.principal_type == "group" and a.principal_id in g.groups
+                else (g.roles[a.principal_id].name if a.principal_id in g.roles else a.principal_id)
+            )
             n_tables = sum(len(s.tables) for s in d.schemas)
-            recs.append(Recommendation(f"REC-narrow-{a.id}", "narrow_scope", None, a.id, f"Narrow {principal}'s database-wide access on {d.name}",
-                                       {"privileges": a.privileges, "scope": sc}, {"privileges": sort_privileges([p for p in a.privileges if p == "SELECT"]), "scope": target},
-                                       f"Query history shows this group only reads {scope_label(g, d.id, target.get('schema'), target.get('table'))}, but the grant covers all {n_tables} tables including customer PII and the audit log.",
-                                       f"Removes exposure to {n_tables - 1} restricted tables while keeping the analytics workload working.", "Medium"))
+            recs.append(
+                Recommendation(
+                    f"REC-narrow-{a.id}",
+                    "narrow_scope",
+                    None,
+                    a.id,
+                    f"Narrow {principal}'s database-wide access on {d.name}",
+                    {"privileges": a.privileges, "scope": sc},
+                    {"privileges": sort_privileges([p for p in a.privileges if p == "SELECT"]), "scope": target},
+                    f"Query history shows this group only reads {scope_label(g, d.id, target.get('schema'), target.get('table'))}, but the grant covers all {n_tables} tables including customer PII and the audit log.",
+                    f"Removes exposure to {n_tables - 1} restricted tables while keeping the analytics workload working.",
+                    "Medium",
+                )
+            )
     return [r for r in recs if r.id not in dismissed]
 
 
@@ -119,10 +176,28 @@ def apply(db: Session, p: Principal, rec_id: str) -> Recommendation:
         prev = f"{', '.join(g.privileges)} on {scope_label(graph, g.database_id, g.schema_name, g.table_name)}"
         sc = rec.recommended["scope"]
         g.privileges, g.schema_name, g.table_name = sort_privileges(rec.recommended["privileges"]), sc.get("schema"), sc.get("table")
-        audit.record(db, action="ACCESS_MODIFIED", actor_id=p.employee_id, employee_id=rec.employee_id, resource=scope_label(graph, g.database_id, g.schema_name, g.table_name),
-                     database_id=g.database_id, previous_state=prev, new_state=f"{', '.join(g.privileges)} on {scope_label(graph, g.database_id, g.schema_name, g.table_name)}", details=reason)
-    audit.record(db, action="RECOMMENDATION_APPLIED", actor_id=p.employee_id, employee_id=rec.employee_id, resource=scope_label(graph, g.database_id, rec.current["scope"].get("schema"), rec.current["scope"].get("table")),
-                 database_id=g.database_id, previous_state=", ".join(rec.current["privileges"]), new_state=", ".join(rec.recommended["privileges"]) if rec.recommended else "Removed", details=rec.reason)
+        audit.record(
+            db,
+            action="ACCESS_MODIFIED",
+            actor_id=p.employee_id,
+            employee_id=rec.employee_id,
+            resource=scope_label(graph, g.database_id, g.schema_name, g.table_name),
+            database_id=g.database_id,
+            previous_state=prev,
+            new_state=f"{', '.join(g.privileges)} on {scope_label(graph, g.database_id, g.schema_name, g.table_name)}",
+            details=reason,
+        )
+    audit.record(
+        db,
+        action="RECOMMENDATION_APPLIED",
+        actor_id=p.employee_id,
+        employee_id=rec.employee_id,
+        resource=scope_label(graph, g.database_id, rec.current["scope"].get("schema"), rec.current["scope"].get("table")),
+        database_id=g.database_id,
+        previous_state=", ".join(rec.current["privileges"]),
+        new_state=", ".join(rec.recommended["privileges"]) if rec.recommended else "Removed",
+        details=rec.reason,
+    )
     db.add(DismissedRecommendation(recommendation_key=rec.id, dismissed_by=p.employee_id))
     db.commit()
     return rec

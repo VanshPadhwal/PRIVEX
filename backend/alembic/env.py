@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 
 def _url() -> str:
     # A test can pass its own URL with -x url=...; otherwise use the configured database.
-    return context.get_x_argument(as_dictionary=True).get("url") or get_settings().database_url.get_secret_value()
+    return context.get_x_argument(as_dictionary=True).get("url") or (get_settings().migration_database_url or get_settings().database_url).get_secret_value()
 
 
 def run_migrations_offline() -> None:

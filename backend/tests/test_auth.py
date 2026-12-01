@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 import pytest
 from sqlalchemy import text
 
@@ -138,10 +136,15 @@ def test_logout_all_revokes_other_sessions(fresh_db_url, db):
 def test_change_password(client, db):
     make_user(db, "E1")
     login(client, "e1@corp.test")
-    assert post(client, "/api/auth/password/change", {"current_password": "nope", "new_password": "Another-Strong-Pass-77"}).status_code == 400
+    assert (
+        post(client, "/api/auth/password/change", {"current_password": "nope", "new_password": "Another-Strong-Pass-77"}).status_code == 400
+    )
     r = post(client, "/api/auth/password/change", {"current_password": PASSWORD, "new_password": "short"})
     assert r.status_code == 422 and r.json()["error"]["code"] == "weak_password"
-    assert post(client, "/api/auth/password/change", {"current_password": PASSWORD, "new_password": "Another-Strong-Pass-77"}).status_code == 204
+    assert (
+        post(client, "/api/auth/password/change", {"current_password": PASSWORD, "new_password": "Another-Strong-Pass-77"}).status_code
+        == 204
+    )
     assert client.get("/api/auth/me").status_code == 200  # current session kept
     assert login(client, "e1@corp.test", PASSWORD).status_code == 401
     assert login(client, "e1@corp.test", "Another-Strong-Pass-77").status_code == 200
@@ -205,7 +208,10 @@ def test_employee_cannot_use_admin_endpoints_or_escalate(client, db):
     assert client.get("/api/admin/accounts").status_code == 403
     assert put(client, f"/api/admin/accounts/{u2.id}/role", {"app_role": "governance_admin"}).status_code == 403
     # Role cannot be smuggled into login or any body: extra fields are rejected.
-    assert client.post("/api/auth/login", json={"email": "e2@corp.test", "password": PASSWORD, "app_role": "governance_admin"}).status_code == 422
+    assert (
+        client.post("/api/auth/login", json={"email": "e2@corp.test", "password": PASSWORD, "app_role": "governance_admin"}).status_code
+        == 422
+    )
     assert client.get("/api/auth/me").json()["app_role"] == "employee"
 
 

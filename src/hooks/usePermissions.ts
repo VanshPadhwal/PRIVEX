@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../context/AppStore';
 import { canDecideOnDatabase, canRevokeGrant, decisionBlockReason, isGovernanceAdmin } from '../services/authz';
 
-/** What the signed-in persona is allowed to do (mirrors the guards in AppStore). */
+/** What the signed-in person may do: presentation hints only; the server enforces every rule. */
 export function usePermissions() {
   const { state } = useStore();
   const me = state.currentUserId;

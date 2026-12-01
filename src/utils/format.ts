@@ -29,3 +29,13 @@ export function cx(...classes: (string | false | null | undefined)[]): string {
 export function padId(prefix: string, n: number, width = 3): string {
   return `${prefix}-${String(n).padStart(width, '0')}`;
 }
+
+/**
+ * Returns `path` only if it is a same-origin app path ("/x/y?z"), otherwise null.
+ * Rejects protocol-relative ("//host"), backslash ("/\host") and absolute URLs, which some router
+ * versions would treat as external redirects (GHSA-wrjc-x8rr-h8h6).
+ */
+export function safeInternalPath(path: string | null | undefined): string | null {
+  if (!path || path.length > 512) return null;
+  return /^\/(?![/\\])[^\s\\]*$/.test(path) ? path : null;
+}

@@ -6,10 +6,22 @@ from datetime import date
 
 from sqlalchemy import text
 
-PASSWORD = "Correct-Horse-Battery-42"
+PASSWORD = "Correct-Horse-Battery-42"  # noqa: S105  (test-only account password)
+
+# Demo personas (seeded organisation): admin, owners and employees.
+ADMIN, PRIYA, SANJAY, RAHUL, NEHA, VIKRAM, KARTHIK, ROHAN = "E001", "E010", "E013", "E003", "E012", "E002", "E007", "E009"
 
 
-def make_person(db, emp_id: str, *, name: str | None = None, email: str | None = None, dept: str = "D1", status: str = "active", account_type: str = "human") -> None:
+def make_person(
+    db,
+    emp_id: str,
+    *,
+    name: str | None = None,
+    email: str | None = None,
+    dept: str = "D1",
+    status: str = "active",
+    account_type: str = "human",
+) -> None:
     from app.models import Department, Employee
 
     if not db.get(Department, dept):
@@ -17,8 +29,14 @@ def make_person(db, emp_id: str, *, name: str | None = None, email: str | None =
         db.flush()
     db.add(
         Employee(
-            id=emp_id, name=name or f"Person {emp_id}", email=email or f"{emp_id.lower()}@corp.test", title="Tester",
-            department_id=dept, hire_date=date(2024, 1, 1), status=status, account_type=account_type,
+            id=emp_id,
+            name=name or f"Person {emp_id}",
+            email=email or f"{emp_id.lower()}@corp.test",
+            title="Tester",
+            department_id=dept,
+            hire_date=date(2024, 1, 1),
+            status=status,
+            account_type=account_type,
         )
     )
     db.commit()
@@ -29,7 +47,9 @@ def make_account(db, emp_id: str, *, role: str = "employee", password: str = PAS
     from app.models import Employee, UserAccount
 
     emp = db.get(Employee, emp_id)
-    u = UserAccount(employee_id=emp_id, email=emp.email, app_role=role, is_active=active, password_hash=hash_password(password) if password else None)
+    u = UserAccount(
+        employee_id=emp_id, email=emp.email, app_role=role, is_active=active, password_hash=hash_password(password) if password else None
+    )
     db.add(u)
     db.commit()
     return u

@@ -1,8 +1,8 @@
 # PRIVEX backend architecture
 
-Status: design for the full-stack migration (Phase 1). Sections marked *Phase n* are implemented in that phase; this document is updated as phases land.
+Status: **implemented**. All ten phases in section 5a are complete. Section 1 records the browser-only starting point before the migration; the remaining sections describe the current system. Commits: Phase 1 b735f98, 2 8025bd2, 3 0ddbedc, 4 433c88a, 5 713fdb2, 6 5fadecf, 7 cd984b9, 8 b991b01, 9 5904e0c; Phase 10 is the final security, deployment and documentation commit.
 
-## 1. Starting point (inspected 30 Nov 2026)
+## 1. Starting point before the migration (inspected 30 Nov 2026)
 
 | Area | Before the migration |
 |---|---|

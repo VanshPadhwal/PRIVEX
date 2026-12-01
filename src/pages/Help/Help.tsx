@@ -6,23 +6,25 @@ import { cx } from '../../utils/format';
 
 const SCENARIOS = [
   { t: 'Visual permission inheritance', s: 'Open Access Explorer → Rahul Sharma. Follow Rahul → Engineering Team → Developer → core_banking_app_rw → core_banking_readonly to see every effective permission and its origin. Click a permission node for the plain-English explanation.', to: '/access-explorer?person=E003' },
-  { t: 'Request → approve → audit', s: 'Request SELECT on core-banking-prod › public.accounts for 24 hours (as Rahul via persona switch), then switch to Ananya and approve it in Approvals. The grant appears in Temporary Access and the audit trail.', to: '/access-requests?new=1' },
+  { t: 'Request → approve → audit', s: 'Request SELECT on core-banking-prod › public.accounts for 24 hours (signed in as Rahul), then sign in as the data owner Vikram Desai and approve it in Approvals. The grant appears in Temporary Access and the audit trail.', to: '/access-requests?new=1' },
   { t: 'Just-in-time expiry', s: 'In Temporary Access, trace Rohan Gupta’s grant A27 (expires < 24h). Use the time simulation (+1d) and watch it move through Expiry warning → Expiration → Audit event.', to: '/temporary-access' },
   { t: 'Leaver with orphaned access', s: 'Risk Center shows Suresh Iyengar (terminated) still has access. Remediate with “Run Leaver de-provisioning” — the finding resolves and the risk score improves.', to: '/risk-center' },
   { t: 'Mover comparison', s: 'People & Teams → Joiner · Mover · Leaver → Mover. Transfer Neha Joshi from Finance to Data & Analytics — PRIVEX proposes removing Finance Operations (payments and ledger access), adds the Data Team baseline, and shows the before/after comparison table by table.', to: '/people?tab=jml&mode=mover&emp=E012' },
   { t: 'Segregation of duties', s: 'Amit Patel can both create and approve vendor payments. Open his finding and remove him from Payment Approvers.', to: '/risk-center' },
   { t: 'Least-privilege recommendations', s: 'Access Explorer → Least-privilege recommendations. Apply “Narrow Data Team’s database-wide access on core-banking-prod” and see the exposure finding auto-resolve.', to: '/access-explorer?tab=recommendations' },
+  { t: 'Apply a grant to a real database', s: 'DB Connectors → add a read-only PostgreSQL connection, Test and Discover, plan the change for an active grant (SQL preview only), have the data owner approve it, then execute with explicit confirmation and verify by reading the privileges back.', to: '/connectors' },
   { t: 'Break-glass', s: 'Emergency Access → Activate break-glass with an INC- reference. Then complete the mandatory post-incident review for EMG-001.', to: '/emergency-access' },
   { t: 'Assistant', s: 'Press Ctrl J and ask “Who can access salary_records?” or “What happens if I remove the Developer role?”.', to: '/' },
 ];
 
 const FAQ = [
-  { q: 'Is PRIVEX connected to real databases?', a: 'No. This is an academic prototype. Every database, person and activity record is mock data, and the SQL shown is illustrative. No statement is ever executed.' },
+  { q: 'Is PRIVEX connected to real databases?', a: 'Only through DB Connectors, and only for PostgreSQL. Approving a request records a grant in PRIVEX; the target database changes only when a connector operation for that grant is approved by someone other than its planner, executed with explicit confirmation and verified. MySQL, SQL Server, Oracle and MongoDB connectors are designed but not implemented. The demo organisation, its people and its usage statistics are fictional.' },
   { q: 'How is effective access calculated?', a: 'PRIVEX resolves (1) direct grants to the person, (2) roles assigned directly, and (3) group memberships, including roles granted to groups, recursively following nested roles (cycle-safe). Each resulting permission keeps the full path that produced it.' },
   { q: 'What is the difference between direct and inherited access?', a: 'Direct access is granted to the person themselves. Inherited access arrives through a group or role. Inherited access is removed by removing the membership; PRIVEX previews the side-effects first.' },
-  { q: 'How are risks detected?', a: 'Nine deterministic rules run after every change. Findings keep their ID and status across re-scans; when the underlying condition disappears they are automatically marked as remediated.' },
+  { q: 'How are risks detected?', a: 'Twelve deterministic rules run on the server after every change and on a schedule. Findings keep their ID and status across re-scans; when the underlying condition disappears they are automatically marked as remediated.' },
   { q: 'Is the PRIVEX Assistant an AI model?', a: 'No. It uses deterministic local logic: keyword intent detection plus the same permission engine used everywhere else. No API key or network call is involved.' },
-  { q: 'Where is my data stored?', a: 'In your browser’s LocalStorage. Use Settings → Reset demo data to restore the original organisation.' },
+  { q: 'Where is my data stored?', a: 'In the PRIVEX server’s PostgreSQL database. Your browser keeps only display preferences (theme and sidebar); your session is an HttpOnly cookie. Every change is written to the hash-chained audit trail.' },
+  { q: 'Who decides what I may do?', a: 'The server, from your signed-in session. Buttons you cannot use are disabled with an explanation, but even a modified browser cannot bypass the checks: the API refuses the request.' },
 ];
 
 export function Help() {
@@ -30,7 +32,7 @@ export function Help() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Help & documentation" title="Using PRIVEX" description="Concepts, guided demonstration scenarios and answers to common questions." />
-      <Callout tone="blue" icon={FlaskConical} title="Simulated features">PRIVEX demonstrates governance workflows against a fictional organisation (Veridian Finserv). Grants, revocations and remediations change PRIVEX's own state only. <SimulatedTag /></Callout>
+      <Callout tone="blue" icon={FlaskConical} title="Demo data">In demo mode PRIVEX runs against a fictional organisation (Veridian Finserv) with synthetic usage statistics, and the demo clock can be advanced. Grants, revocations and remediations change PRIVEX's records and audit trail. A real database changes only through an executed connector operation. <SimulatedTag label="Demo data" /></Callout>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><PlayCircle className="h-4 w-4 text-slate-400" /> Demonstration scenarios</span>}>
           <ol className="space-y-3">

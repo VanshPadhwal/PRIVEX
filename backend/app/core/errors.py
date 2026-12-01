@@ -64,7 +64,9 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
         # Field locations and messages only — never echo submitted values (could contain secrets).
         details = [{"field": ".".join(str(p) for p in e.get("loc", [])[1:]), "message": e.get("msg", "invalid")} for e in exc.errors()]
-        return JSONResponse(status_code=422, content={"error": {"code": "validation_error", "message": "Invalid request.", "details": details}})
+        return JSONResponse(
+            status_code=422, content={"error": {"code": "validation_error", "message": "Invalid request.", "details": details}}
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:

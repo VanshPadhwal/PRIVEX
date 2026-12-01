@@ -10,11 +10,19 @@ import pytest
 from sqlalchemy import text
 
 from app.services.seed import SEED_FILE, load_demo
-from tests.helpers import post
-from tests.test_governance import ADMIN, PRIYA, RAHUL, as_user, demo  # noqa: F401  (fixtures)
+from tests.helpers import ADMIN, PRIYA, RAHUL, post
 
-ORIGINAL_TYPES = {"dormant_account", "excessive_privilege", "unused_permission", "shared_credentials", "former_employee",
-                  "long_running_temporary", "conflicting_permissions", "sensitive_exposure", "unusual_access"}
+ORIGINAL_TYPES = {
+    "dormant_account",
+    "excessive_privilege",
+    "unused_permission",
+    "shared_credentials",
+    "former_employee",
+    "long_running_temporary",
+    "conflicting_permissions",
+    "sensitive_exposure",
+    "unusual_access",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +79,11 @@ def test_new_rule_expired_access_and_overdue_review(db):
 
     load_demo(db, create_accounts=False)
     db.execute(text("UPDATE access_grants SET expires_at = now() - interval '2 hours' WHERE id='A28'"))  # still 'active'
-    db.execute(text("UPDATE emergency_sessions SET ended_at = now() - interval '100 hours', activated_at = now() - interval '104 hours', expires_at = now() - interval '100 hours' WHERE id='EMG-001'"))
+    db.execute(
+        text(
+            "UPDATE emergency_sessions SET ended_at = now() - interval '100 hours', activated_at = now() - interval '104 hours', expires_at = now() - interval '100 hours' WHERE id='EMG-001'"
+        )
+    )
     db.commit()
     keys = {d.key for d in detect_current(db)}
     assert "expired_access:A28" in keys
@@ -121,7 +133,12 @@ def test_risk_actions_are_admin_only_and_findings_scoped(as_user, db):
     assert rahul.get("/api/recommendations").status_code == 403
     # Accepting a risk needs a justification.
     assert post(admin, f"/api/risks/{fid}/status", {"status": "Risk Accepted", "note": "ok"}).status_code == 422
-    assert post(admin, f"/api/risks/{fid}/status", {"status": "Risk Accepted", "note": "Compensating control: quarterly manual review."}).status_code == 200
+    assert (
+        post(
+            admin, f"/api/risks/{fid}/status", {"status": "Risk Accepted", "note": "Compensating control: quarterly manual review."}
+        ).status_code
+        == 200
+    )
     r = post(admin, "/api/risks/scan")
     assert r.status_code == 200 and r.json()["open"] >= 1
 

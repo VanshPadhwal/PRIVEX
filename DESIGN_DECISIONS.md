@@ -2,7 +2,7 @@
 
 Each decision records the context, the choice, and its trade-off.
 
-## D1. Client-only architecture with a single store
+## D1. Client-only architecture with a single store *(superseded by D17)*
 **Context:** academic prototype; must run with `npm run dev`, no infrastructure.
 **Decision:** no backend. One `AppState`, mutated only through `AppStore.mutate()`, persisted to LocalStorage.
 **Trade-off:** single-user, single-browser. In exchange every module reads the same state, so a change made anywhere (a review decision, a remediation) is reflected everywhere immediately.
@@ -59,11 +59,11 @@ Each decision records the context, the choice, and its trade-off.
 - The inheritance graph uses dashed amber edges for direct grants and solid teal for inherited paths; it scales to fit and highlights paths on hover.
 - Logo: a flat teal shield containing a "P" formed like an access path, with a light "granted" node; it reads on both dark and light surfaces.
 
-## D12. Persona-based sign-in
+## D12. Persona-based sign-in *(superseded by D18)*
 **Decision:** a persona picker with simulated SSO instead of username/password.
 **Why:** demonstrations need fast switching between administrator, approver and employee views, and the prototype should not collect credentials.
 
-## D13. Role-based permissions over a persona model
+## D13. Role-based permissions *(now enforced on the server; see D17)*
 **Context:** QA found that any persona could approve any request.
 **Decision:** three capability levels — governance administrator, data owner (per database), employee — implemented in `services/authz.ts`, enforced in store actions and reflected in the UI with an explanation instead of silent no-ops.
 **Why:** an access-governance tool that lets requesters' peers approve each other's access would undermine the controls it demonstrates. Seed decisions already follow the rule (every approved request was decided by the database owner).
@@ -94,20 +94,52 @@ Buttons and badges with white text use the 600/700 shades (teal `#0F766E`, succe
 
 **Cost:** `motion` is a separate cached chunk (about 60 KB gzipped). Pages are now code-split and preloaded on link hover and in idle time, so the main bundle fell from about 400 KB to about 190 KB.
 
+## D17. Server-owned state and authorisation
+**Context:** client-side state and checks could be edited from developer tools, so the prototype could not support real decisions.
+**Decision:**
+- FastAPI and PostgreSQL own all governance data. Each operation is authorised on the server from the session, never from role information sent by the client.
+- The SPA receives a snapshot scoped to the signed-in person and sends changes to the API.
+- The TypeScript rule engines were ported to Python. Parity tests check that both produce the same findings and effective access.
+
+**Trade-off:** the app now needs infrastructure (PostgreSQL, an API process), in exchange for enforceable controls, multi-user consistency and a durable audit trail.
+
+## D18. Password sign-in with server sessions; no persona switching
+**Decision:**
+- Email and password sign-in, with Argon2id hashes.
+- An opaque random session token in an HttpOnly cookie; only its hash is stored.
+- Double-submit CSRF token and Origin check; lockout and per-IP throttling.
+- Accounts are created by administrators and activated through one-time links. There is no default administrator: `privex create-admin` prompts for a password.
+- Demo accounts get random passwords, written to a git-ignored file.
+
+**Why:** persona switching let anyone act as the administrator. Opaque sessions (rather than JWTs) can be revoked immediately: sign out everywhere, deactivation, leaver processing.
+**Not done:** SSO/OIDC and MFA. Recommended in front of PRIVEX for production.
+
+## D19. Database changes are separate, approved operations
+**Decision:**
+- Approving a request records a grant in PRIVEX only.
+- Changing a real database is a separate *connector operation*: SQL generated from validated identifiers and previewed → approved by someone other than the planner → executed with explicit (and, for high-risk scope, typed) confirmation on a connection an administrator has switched to *managed* → verified by reading the catalogue back.
+- Connections start read-only. Arbitrary SQL is never accepted.
+
+**Why:** "generating SQL" must never be mistaken for "the permission changed". Every step is separately audited.
+
+## D20. Hash-chained, append-only audit trail
+**Decision:** a database trigger blocks UPDATE, DELETE and TRUNCATE on `audit_events`. Each event stores the hash of its content plus the previous hash, and events are inserted under an advisory lock so the chain stays linear.
+**Limit:** tamper-evident, not tamper-proof. A database superuser can rewrite the whole chain, so the head hash should be anchored externally.
+
 ## Limitations
 
-1. **No real integrations** — no database connections, identity provider, ticketing or notification delivery.
-2. **Single user / single browser** — state lives in LocalStorage; clearing site data resets it.
+1. **Limited integrations** — PostgreSQL connectors only (other engines are designs). No identity provider, ticketing or email delivery.
+2. *(Resolved)* State is server-side and multi-user.
 3. **Mock telemetry** — usage counts, last-used dates and off-hours activity are seeded, not observed; they do not change as you use PRIVEX.
 4. **Column-level privileges, row-level security, DENY semantics and object ownership** are not modelled.
-5. **Engine SQL is illustrative** — simplified and never executed.
+5. **Engine SQL in the Explorer and Inventory is illustrative** for non-PostgreSQL engines. PostgreSQL statements run only through connector operations.
 6. **Assistant** understands a fixed set of intents.
 7. **Roles cannot be created or edited in the UI** — membership changes, grants and revocations are supported; role definitions come from seed data.
 8. **Detection thresholds** are fixed in code (shown read-only in Settings).
 9. **Accessibility** has basic support (labels, keyboard shortcuts, focus rings, Escape to close) but has not been formally audited.
 10. **Bundle size** — Recharts is the largest dependency (≈118 kB gzipped); it is split into its own chunk.
 11. **Simulated clock and event order** — events recorded while the demo clock is advanced carry future timestamps; after resetting the clock, new events sort below them in the audit trail.
-12. **Permission model is persona-based and client-side** — there is no real authentication, so switching persona (including to the administrator) is unrestricted by design, and all checks run in the browser. See the README security section.
-13. **Audit trail integrity** — append-only within the application, but stored in LocalStorage without signatures or hash chaining, so it is not tamper-evident against someone editing browser storage.
-14. **Storage quota** — if LocalStorage is full, saving fails silently and changes are lost on refresh.
-15. **No linter is configured**; code quality relies on strict TypeScript (`noUnusedLocals`, `noUnusedParameters`) and the verification suite.
+12. *(Resolved)* Authentication and authorisation are server-side. No SSO or MFA yet.
+13. **Audit trail integrity** — append-only and hash-chained in PostgreSQL. Tamper-evident, but not proof against a database superuser rewriting the whole chain (D20).
+14. *(Resolved)* LocalStorage holds only display preferences.
+15. **Frontend linting** — no ESLint configuration; the frontend relies on strict TypeScript and the verification suite. The backend uses Ruff (lint and format).

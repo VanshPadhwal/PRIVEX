@@ -51,7 +51,7 @@ export function AuditTrail() {
         actions={<><button className="btn-secondary" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print report</button><ActionButton className="btn-primary" icon={Download} successLabel="Exported" onAction={exportCsv}>Export CSV</ActionButton></>}
       />
       <div className="print-only mb-6">
-        <div className="flex items-center gap-3"><LogoMark size={36} /><div><p className="text-xl font-semibold">PRIVEX Audit Report</p><p className="text-sm">Generated {fmtDateTime(new Date().toISOString())} · {rows.length} events · simulated academic data</p></div></div>
+        <div className="flex items-center gap-3"><LogoMark size={36} /><div><p className="text-xl font-semibold">PRIVEX Audit Report</p><p className="text-sm">Generated {fmtDateTime(new Date().toISOString())} · {rows.length} events{state.demoMode ? ' · demo organisation (fictional data)' : ''}</p></div></div>
       </div>
       <Card pad={false}>
         <div className="no-print grid gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] md:grid-cols-3 xl:grid-cols-6">

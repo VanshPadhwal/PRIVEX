@@ -39,7 +39,7 @@ export function RecommendationsView() {
   return (
     <div className="space-y-5">
       <Callout tone="blue" icon={Lightbulb} title="How recommendations work">
-        PRIVEX compares each grant against its usage history, the holder's department and inherited access, and suggests the narrowest grant that still supports the observed workload. <SimulatedTag label="Simulated intelligence" /> Usage data is part of the prototype's mock dataset.
+        PRIVEX compares each grant against its usage history, the holder's department and inherited access, and suggests the narrowest grant that still supports the observed workload. {state.demoMode && <><SimulatedTag label="Demo usage data" /> Usage statistics in the demo organisation are synthetic.</>}
       </Callout>
       {recs.length === 0 && <Card><EmptyState icon={Check} title="No least-privilege changes recommended" body="All active grants match observed usage. New recommendations appear as access changes." /></Card>}
       {recs.map((r) => {

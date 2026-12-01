@@ -34,9 +34,13 @@ admin = APIRouter(prefix="/admin/accounts", tags=["accounts"])
 def _set_session_cookies(response: Response, token: str, csrf: str) -> None:
     s = get_settings()
     max_age = int(timedelta(hours=s.session_absolute_hours).total_seconds())
-    response.set_cookie(s.session_cookie_name, token, max_age=max_age, httponly=True, secure=s.cookie_secure, samesite=s.cookie_samesite, path="/api")
+    response.set_cookie(
+        s.session_cookie_name, token, max_age=max_age, httponly=True, secure=s.cookie_secure, samesite=s.cookie_samesite, path="/api"
+    )
     # Readable by the SPA so it can echo it in the X-CSRF-Token header (double submit).
-    response.set_cookie(s.csrf_cookie_name, csrf, max_age=max_age, httponly=False, secure=s.cookie_secure, samesite=s.cookie_samesite, path="/")
+    response.set_cookie(
+        s.csrf_cookie_name, csrf, max_age=max_age, httponly=False, secure=s.cookie_secure, samesite=s.cookie_samesite, path="/"
+    )
 
 
 def _clear_cookies(response: Response) -> None:
@@ -62,7 +66,9 @@ def _me(ctx: Ctx) -> MeOut:
 
 @router.post("/login", response_model=MeOut, dependencies=[Depends(rate_limit_auth)])
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)) -> MeOut:
-    user, issued = svc.login(db, email=body.email, password=body.password, ip=client_ip(request), user_agent=request.headers.get("user-agent", ""))
+    user, issued = svc.login(
+        db, email=body.email, password=body.password, ip=client_ip(request), user_agent=request.headers.get("user-agent", "")
+    )
     _set_session_cookies(response, issued.token, issued.csrf)
     from app.services.authz import build_principal
 
@@ -121,8 +127,15 @@ def activate(body: TokenPasswordIn, request: Request, db: Session = Depends(get_
 def _account_out(db: Session, u: UserAccount) -> AccountOut:
     emp = db.get(Employee, u.employee_id)
     return AccountOut(
-        id=u.id, employee_id=u.employee_id, name=emp.name if emp else u.employee_id, email=u.email, app_role=u.app_role,
-        is_active=u.is_active, has_password=bool(u.password_hash), locked_until=u.locked_until, last_login_at=u.last_login_at,
+        id=u.id,
+        employee_id=u.employee_id,
+        name=emp.name if emp else u.employee_id,
+        email=u.email,
+        app_role=u.app_role,
+        is_active=u.is_active,
+        has_password=bool(u.password_hash),
+        locked_until=u.locked_until,
+        last_login_at=u.last_login_at,
     )
 
 
@@ -140,17 +153,26 @@ def list_accounts(ctx: Ctx = Depends(admin_ctx)) -> list[AccountOut]:
 
 @admin.post("", response_model=AccountCreatedOut, status_code=201)
 def create_account(body: AccountCreateIn, ctx: Ctx = Depends(admin_ctx)) -> AccountCreatedOut:
-    user, raw = svc.create_account(ctx.db, employee_id=body.employee_id, app_role=body.app_role, actor_id=ctx.principal.employee_id, ip=ctx.ip)
+    user, raw = svc.create_account(
+        ctx.db, employee_id=body.employee_id, app_role=body.app_role, actor_id=ctx.principal.employee_id, ip=ctx.ip
+    )
     hours = get_settings().activation_token_hours
     # The administrator hands this one-time link to the person out of band; it is never stored in clear.
-    return AccountCreatedOut(account=_account_out(ctx.db, user), activation_token=raw, activation_path=f"/activate?token={raw}", expires_hours=hours)
+    return AccountCreatedOut(
+        account=_account_out(ctx.db, user), activation_token=raw, activation_path=f"/activate?token={raw}", expires_hours=hours
+    )
 
 
 @admin.post("/{account_id}/activation-link", response_model=AccountCreatedOut)
 def reissue_activation(account_id: int, ctx: Ctx = Depends(admin_ctx)) -> AccountCreatedOut:
     user = _get_account(ctx.db, account_id)
     raw = svc.issue_activation_link(ctx.db, user, actor_id=ctx.principal.employee_id, ip=ctx.ip)
-    return AccountCreatedOut(account=_account_out(ctx.db, user), activation_token=raw, activation_path=f"/activate?token={raw}", expires_hours=get_settings().activation_token_hours)
+    return AccountCreatedOut(
+        account=_account_out(ctx.db, user),
+        activation_token=raw,
+        activation_path=f"/activate?token={raw}",
+        expires_hours=get_settings().activation_token_hours,
+    )
 
 
 @admin.put("/{account_id}/active", response_model=AccountOut)

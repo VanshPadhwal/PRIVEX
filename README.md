@@ -3,177 +3,158 @@
 **Intelligent Database Access Governance**
 *Secure access. Smarter permissions. Complete visibility.*
 
-PRIVEX helps organisations understand, control, monitor and govern access to their databases through permission visibility, approval workflows, least-privilege recommendations, temporary access management, risk detection and auditing.
+PRIVEX helps organisations understand, control, monitor and govern access to their databases:
+- effective-permission visibility across groups and nested roles;
+- request and approval workflows;
+- just-in-time and break-glass access;
+- explainable risk detection and least-privilege recommendations;
+- access reviews;
+- a tamper-evident audit trail.
 
-> **Academic prototype.** PRIVEX runs entirely in the browser against a fictional organisation (Veridian Finserv) with realistic mock data. It **never connects to or modifies a real database**. Engine-native SQL is shown for illustration only and is never executed. See [What is simulated](#what-is-simulated).
+Approved changes can be applied to real PostgreSQL databases through a separately approved, confirmed and verified connector operation.
+
+> **Status.** PRIVEX is a full-stack application with a FastAPI + PostgreSQL backend, server-side authentication and authorisation, and a React SPA. It is tested (see [Testing](#testing)) but has **not** had an independent security review or load test. **Passing tests does not make it production-secure.** See [Security](#security) and [DEPLOYMENT.md](docs/DEPLOYMENT.md#before-production).
 
 ---
 
-## Quick start
+## Quick start (development, with demo data)
 
-Requirements: Node.js 18+ (tested on Node 24) and npm.
+Requirements:
+- Node.js 20+ and npm;
+- Python 3.12 with [uv](https://docs.astral.sh/uv/);
+- Docker Desktop (for PostgreSQL).
 
-```bash
+```sh
+cp .env.example .env                                  # then replace every change-me value (see docs/DEVELOPMENT.md)
+docker compose up -d db                               # PostgreSQL on 127.0.0.1:5432
+cd backend && uv sync && uv run alembic upgrade head
+uv run privex seed-demo                               # demo mode only: fictional organisation + demo accounts
+uv run uvicorn app.main:app --port 8000               # API on http://127.0.0.1:8000
+```
+In a second terminal, from the repository root:
+```sh
 npm install
+npm run dev                                           # http://localhost:5173 (proxies /api to :8000)
+```
+Sign in with one of the generated demo accounts. `seed-demo` writes random passwords to `backend/.demo-credentials`, a git-ignored file. The passwords are never printed and there is no default password. [DEMO_GUIDE.md](DEMO_GUIDE.md) has a scripted walkthrough.
+
+**Full stack in containers:** `docker compose up -d --build` serves the SPA and API on http://127.0.0.1:8080. For production installation, configuration, TLS and the first administrator, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Architecture
+
+```
+React SPA (Vite, TypeScript)  ──/api, same origin──▶  FastAPI  ──▶  PostgreSQL 16 (PRIVEX data, hash-chained audit)
+  presentation only:                                   │  auth, sessions, CSRF, authorisation
+  session cookie is HttpOnly,                          │  governance services, risk engine, jobs
+  LocalStorage holds UI prefs only                     └──▶  governed databases via connectors (PostgreSQL implemented)
 ```
 
-```bash
-npm run dev
-```
-
-Open http://localhost:5173, choose a persona on the sign-in screen, and continue with the simulated SSO.
-
-| Command | Purpose |
+| Layer | Technology |
 |---|---|
-| `npm run dev` | Start the Vite development server on port 5173 |
-| `npm run build` | Type-check (`tsc -b`) and build the production bundle into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | TypeScript type-check only |
-| `npm run verify` | Run the headless verification suite (93 business-logic and security-regression checks) |
+| Frontend | React 18, TypeScript 5 (strict), Vite 6, Tailwind CSS 3, React Router 6, Recharts, Motion |
+| API | FastAPI, Pydantic 2, SQLAlchemy 2, psycopg 3, Alembic, Argon2id (argon2-cffi), Fernet (cryptography) |
+| Data | PostgreSQL 16. All governance data lives here; the audit trail is append-only (trigger) and hash-chained. |
+| Deployment | Docker Compose: `db`, `api` (non-root; migrations as owner, runtime as least-privileged `privex_app`; health checks), `web` (nginx with security headers) |
 
-To restore the original demo data at any time: **Settings → Reset demo data**.
-
----
+More detail: [BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) · [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) · [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) (permission model and workflows).
 
 ## Features
 
-### Core governance modules
 | Module | What it does |
 |---|---|
-| **Overview** | Executive dashboard: employees, assets, active permissions, pending requests, temporary grants, expiring access, high-risk findings, overprivileged accounts; access-activity, risk-distribution and permission-distribution charts; alerts, pending approvals, expiring access, recent events, quick actions. All figures are computed from state. |
-| **Access Explorer** | Person-centric and database-centric effective access, the **visual permission inheritance graph**, a what-if simulator for group/role changes, and least-privilege recommendations. |
-| **People & Teams** | Directory, profiles, departments, groups, roles (with nesting), and the **Joiner / Mover / Leaver** workflows with before/after access comparison. |
-| **Database Inventory** | 8 assets across PostgreSQL, MySQL, SQL Server, Oracle and MongoDB; Database → Schema → Table → Column exploration; privilege mapping to each engine's native concepts. |
-| **Access Requests** | Self-service requests with validation, plain-English explanation, existing-vs-requested comparison and impact preview. Statuses: Pending, Approved, Rejected, Expired, Cancelled. |
-| **Approvals** | Decision support: justification, requested permissions explained, existing vs requested access, consequences (impact preview, SoD conflicts, requester risks), duration override, comments, self-approval prevention, extension requests. |
-| **Temporary Access** | Just-in-time grants with lifecycle trace (Request → Approval → Activation → Expiry warning → Expiration → Audit event), extensions, revocation and a **time simulation control**. |
-| **Risk Center** | Nine explainable detection rules, findings with ID / severity / resource / description / evidence / explanation / remediation / status, investigation notes, one-click remediation and live risk metrics. |
-| **Access Reviews** | Certification campaigns with reviewer, deadline, completion %, and Keep / Revoke / Modify decisions applied immediately. |
-| **Emergency Access** | Break-glass activation without approval (incident reference, reason, expiry ≤ 8h), action log, early revocation and a mandatory post-incident review. |
-| **Audit Trail** | Append-only log of every change, with filters, event inspection, CSV export and a printable report. |
-| **Reports** | Eight reports (Effective Access, User Permission, Database Exposure, Privileged Account, Temporary Access, Expired Permission, Access Review, Security Risk) with filters, CSV export and print. |
+| **Overview** | Dashboard of people, assets, grants, pending requests, expiring access and risk, computed from server data |
+| **Access Explorer** | Effective access by person or database, the visual inheritance graph, what-if simulation, least-privilege recommendations |
+| **People & Teams** | Directory, groups, nested roles, Joiner / Mover / Leaver with before/after comparison. Leavers lose access and sign-in. |
+| **Database Inventory** | Governed assets on PostgreSQL, MySQL, SQL Server, Oracle and MongoDB, down to classified columns |
+| **Access Requests / Approvals** | Self-service requests with explanation and impact preview. Owner or admin decisions; nobody approves their own. |
+| **Temporary Access** | Time-bound grants, expiry warnings, extensions and automatic expiry (background job) |
+| **DB Connectors** | Real PostgreSQL connections. Plan (SQL preview) → approve (not the planner) → confirmed execute → verify → drift re-check. |
+| **Risk Center** | Twelve explainable detection rules, reconciliation, notes, remediation with impact preview |
+| **Access Reviews** | Certification campaigns with keep / revoke / modify decisions |
+| **Emergency Access** | Break-glass access: on-call responders activate immediately, others need approval. At most 8 hours, mandatory post-incident review. |
+| **Audit Trail** | Append-only, hash-chained log with filtering, export and chain verification |
+| **Reports** | Eight governance reports with CSV export |
+| **Settings** | Appearance, account and password, sign out everywhere, sign-in account administration (admins), audit-chain verification (admins) |
 
-### PRIVEX intelligence (deterministic, local)
-- **Permission Explainer** — e.g. `GRANT SELECT, UPDATE ON public.customers` → *"This user can view customer records and modify existing entries. They cannot delete records or create or change tables."*
-- **Access Impact Preview** — table-level before/after diff for any grant, revocation, membership change, transfer or review decision.
-- **Least-Privilege Recommendations** — downgrade unused write access, remove redundant direct grants, narrow database-wide grants, convert standing DDL to just-in-time.
-- **Access Comparison** — existing vs requested, before vs after transfer, current vs recommended.
-- **PRIVEX Assistant** (Ctrl J) — answers questions such as *"Who can access salary_records?"* or *"What happens if I remove the Developer role?"* from local data. No API key or external AI service.
+## What is real and what is not
 
-### Platform
-Hybrid (dark navigation, light workspace), light and dark theme modes · collapsible sidebar · global search (Ctrl K) · notifications · persona switching with role-based permissions (governance admin, data owner, employee) · LocalStorage persistence · toasts, modals, confirmations, empty states · responsive down to 375px phones · error boundary per page.
+| Area | Status |
+|---|---|
+| Sign-in, sessions, password reset, account activation | **Real.** Argon2id hashes, HttpOnly session cookie, CSRF protection, lockout and throttling |
+| Authorisation | **Real, server-side.** The browser only hides controls. |
+| Governance data, workflows, jobs, risk engine | **Real.** Persisted in PostgreSQL, enforced by the API, audited |
+| Audit trail | **Real.** Append-only and hash-chained. Tamper-*evident*, not tamper-proof; see [BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md#audit-integrity). |
+| Changes to PostgreSQL databases | **Real**, only through approved and confirmed connector operations, verified by reading privileges back |
+| MySQL, SQL Server, Oracle, MongoDB connectors | **Designed, not implemented** ([ADAPTER_DESIGNS.md](docs/ADAPTER_DESIGNS.md)); the API refuses them |
+| Demo organisation, usage statistics, demo clock | **Demo data**, labelled. Available only with `PRIVEX_DEMO_MODE=true`, never in production. |
+| Email delivery | **Not implemented.** Password-reset links are printed to the dev console only; administrators issue activation links in the UI. |
+| SSO / MFA | **Not implemented** |
+| PRIVEX Assistant | Deterministic keyword answers over local data; not a language model |
 
----
+## Security
 
-## Technology stack
-React 18 · TypeScript 5 (strict) · Vite 5 · Tailwind CSS 3 · React Router 6 · Recharts 2 · Lucide React · Motion · date-fns 4 · LocalStorage.
+Implemented controls:
+- **Authentication.** Argon2id hashing. Opaque session tokens, stored only as hashes. HttpOnly, SameSite and (in production) Secure cookies. 30-minute idle and 12-hour absolute timeouts.
+- **Abuse limits.** Account lockout, per-IP sign-in throttling and write rate limits.
+- **CSRF and origin checks.** Double-submit CSRF token and Origin check.
+- **Authorisation.** Server-side for every operation. No self-approval, enforced in the services and by database CHECK constraints. Row locks for concurrent decisions.
+- **Input handling.** Strict input validation (unknown fields rejected), a 1 MiB body limit, identifier validation and driver-quoted SQL. No arbitrary SQL is accepted.
+- **Secrets.** Connector secrets encrypted at rest (Fernet, rotatable) and never returned.
+- **HTTP hardening.** Security headers and CSP on API and SPA. Client IPs taken only from the trusted proxy. Generic 500s with request IDs. Production configuration refuses placeholder secrets, demo mode and insecure cookies.
+- **Audit.** Append-only, hash-chained audit trail with verification.
 
-No backend and no external API. Motion is used only for interface transitions.
+Details: [SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md), [AUTHENTICATION.md](docs/AUTHENTICATION.md), [AUTHORIZATION_MATRIX.md](docs/AUTHORIZATION_MATRIX.md).
 
----
+Known gaps before production use: no independent review or penetration test, no SSO/MFA, no email provider, per-process write rate limits, and a moderate React Router advisory accepted with mitigation. The full list is in [DEPLOYMENT.md](docs/DEPLOYMENT.md#before-production) and [TESTING.md](docs/TESTING.md).
+
+## Testing
+
+```sh
+cd backend && uv run pytest                                  # API, services, security, migrations, DB role, connector (real PostgreSQL)
+cd backend && uv run ruff check app tests scripts                    # backend lint
+npm run typecheck && npm run lint && npm run verify && npm run build
+cd backend && uv run python scripts/e2e_deployed.py          # full workflow against a running deployment (see docs/TESTING.md)
+```
+What is covered, the latest results, and what is not covered: [docs/TESTING.md](docs/TESTING.md).
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, migrations, tests |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Installation, configuration reference, TLS/proxies, operations, pre-production checklist |
+| [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) | Backups, tested restore procedure, audit-chain anchoring |
+| [docs/API.md](docs/API.md) | Endpoint reference and conventions |
+| [docs/TESTING.md](docs/TESTING.md) | Test strategy, coverage, results, dependency audit |
+| [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) | Threat model and controls |
+| [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) · [docs/AUTHORIZATION_MATRIX.md](docs/AUTHORIZATION_MATRIX.md) | Identity and permissions |
+| [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | PRIVEX's own schema |
+| [docs/DATABASE_ADAPTERS.md](docs/DATABASE_ADAPTERS.md) · [docs/ADAPTER_DESIGNS.md](docs/ADAPTER_DESIGNS.md) | PostgreSQL connector; designs for other engines |
+| [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) | Backend structure and background jobs |
+| [DEMO_GUIDE.md](DEMO_GUIDE.md) | Scripted demonstration and QA log |
+| [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) · [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) · [REQUIREMENTS.md](REQUIREMENTS.md) | Domain model, decisions, requirements |
 
 ## Project structure
 
 ```
-PRIVEX/
-├── index.html                 Browser title, favicon, theme bootstrap
-├── public/favicon.svg         Brand mark
-├── scripts/verify.ts          Headless verification suite (npm run verify)
-├── src/
-│   ├── App.tsx                Routes
-│   ├── main.tsx               Providers + branded loading screen
-│   ├── types/                 Strongly-typed domain model
-│   ├── data/mock/             Organisation, databases, seed builder
-│   ├── services/              Business logic (no React)
-│   │   ├── permissions.ts       Effective-access engine, coverage, diffs
-│   │   ├── explainer.ts         Permission Explainer
-│   │   ├── engines.ts           Engine adapters (native syntax/concepts)
-│   │   ├── impact.ts            Grant impact previews
-│   │   ├── risk.ts              Detection rules + reconciliation
-│   │   ├── remediation.ts       Remediation playbooks
-│   │   ├── recommendations.ts   Least-privilege recommendations
-│   │   ├── assistant.ts         PRIVEX Assistant
-│   │   ├── reports.ts           Report builders
-│   │   └── search.ts            Global search
-│   ├── context/               AppStore (state + actions), UI context (theme mode, sidebar, toasts)
-│   ├── hooks/                 useMetrics, useLookup
-│   ├── components/
-│   │   ├── layout/              Shell, sidebar, top bar, assistant, logo
-│   │   ├── common/              UI kit, badges, explainer, diff view, error boundary
-│   │   ├── charts/              Permission inheritance graph
-│   │   ├── tables/              Sortable, paginated DataTable
-│   │   └── dialogs/             Modal, Drawer, ConfirmDialog
+├── backend/                 FastAPI application
+│   ├── app/                   api/ (routes), services/, models/, adapters/ (connectors), jobs/, core/ (config, security, logging)
+│   ├── alembic/               Database migrations
+│   └── tests/                 pytest suite (runs against real PostgreSQL)
+├── src/                     React SPA
+│   ├── api/                   Typed API client
+│   ├── context/               Store (server-backed), UI context
 │   ├── pages/                 One folder per module
-│   ├── styles/                Tailwind layers and print styles
-│   └── utils/                 Time, formatting, CSV
-├── README.md · REQUIREMENTS.md · SYSTEM_DESIGN.md · DESIGN_DECISIONS.md · DEMO_GUIDE.md
+│   ├── services/              Presentation logic (explainer, permissions, reports); authz.ts is presentation hints only
+│   └── components/            Layout, UI kit, charts, dialogs
+├── deploy/                  nginx config, security headers, web Dockerfile, backup script, sample target DB
+├── docs/                    Documentation
+├── scripts/                 verify.ts (frontend checks), export-seed.ts (demo seed)
+└── docker-compose.yml
 ```
 
----
+## Demo organisation
 
-## Sample organisation
-
-| Entity | Count | Notes |
-|---|---|---|
-| Employees | 20 | Includes a terminated employee who still has access, a dormant account, a shared login and an unusual-activity user |
-| Departments | 5 | Engineering, Data & Analytics, Finance, Human Resources, Customer Operations |
-| Database engines | 5 | PostgreSQL, MySQL, SQL Server, Oracle, MongoDB |
-| Database assets | 8 | Production, analytics and development, with schemas, tables, columns and data classifications |
-| Roles | 15 | Business, database and administrative roles; nested up to three levels |
-| Groups | 10 | Department teams that receive roles |
-| Permission assignments | 31 | Role, group and direct grants, including temporary and an expired break-glass grant |
-| Access requests | 10 | Every status represented |
-| Risk findings | 9 | One per detection rule, raised by running the detection engine over the seed |
-| Audit events | 15 seeded | Plus one per risk detection and every action taken in the app |
-
----
-
-## What is simulated
-
-| Area | Real in PRIVEX | Simulated |
-|---|---|---|
-| Effective access, inheritance, diffs, risk rules, recommendations | ✔ Computed from the data model | — |
-| Grants, revocations, expirations, transfers, remediations | ✔ Change PRIVEX state and the audit trail | Not applied to any database |
-| Engine SQL (GRANT / REVOKE / MongoDB roles) | ✔ Generated per engine | Never executed |
-| Authentication | — | Persona picker + simulated SSO; no passwords |
-| Usage data (last used, query counts, sessions, off-hours activity) | — | Deterministic mock data |
-| Notifications | ✔ In-app | No email or chat delivery |
-| Time | ✔ Real date arithmetic | Demo clock can be advanced |
-| PRIVEX Assistant | ✔ Deterministic keyword intents over the same engine | Not a language model |
-
----
-
-## Testing summary
-- `npm run typecheck` — passes with strict TypeScript.
-- `npm run build` — production build succeeds with no warnings.
-- `npm run verify` — **93 / 93 checks pass**, covering seed integrity, inheritance, explainer output, request/approval/rejection/cancellation, expiry warnings and expiration under simulated time, SLA expiry, risk remediation and auto-resolution, recommendations, Joiner/Mover/Leaver, emergency access and review, access reviews, assistant intents, all eight reports, CSV escaping, JSON persistence, and authorisation rules (employees cannot approve, remediate or change memberships; data owners approve only their databases; nobody approves their own request).
-- Manual browser testing of the main flows, all 26 routes, light/dark themes and 375px mobile layout is recorded in [DEMO_GUIDE.md](DEMO_GUIDE.md#verification-log).
-
-## Demo personas and permissions
-
-There are no passwords. The sign-in screen offers four personas; a fifth (Vikram Desai) and any other active employee can be selected from the profile menu or **Settings**.
-
-| Persona | Role in PRIVEX | Can |
-|---|---|---|
-| Ananya Iyer | Governance administrator | Everything: approve/reject any request (except her own), remediate risks, Joiner/Mover/Leaver, membership changes, recommendations, review campaigns, act on behalf of others, move the demo clock |
-| Priya Venkatesh | Data owner — payments-gateway, finance-ledger | Approve/reject requests and extensions, revoke grants and review break-glass sessions for **her** databases |
-| Sanjay Kulkarni | Data owner — hr-payroll; reviewer of the HR campaign | Same as above for hr-payroll; certify his assigned review campaign |
-| Vikram Desai | Data owner — core-banking-prod, product-events, qa-sandbox; reviewer of the Engineering campaign | Same as above for his databases and campaign |
-| Rahul Sharma | Employee | Request access for himself, cancel his own requests, request extensions for / relinquish his own grants, activate break-glass **for himself**; everything else is read-only |
-
-Nobody can approve their own request or review their own break-glass session.
-
-## Security model and limitations
-
-PRIVEX is a **client-side demonstration**. Its permission rules are real in the sense that every rule is enforced twice — the UI disables the control and explains why, and the store action refuses the change — but **nothing is enforced by a server**:
-
-- **Authentication is simulated.** Anyone with the page can pick any persona, including the governance administrator. The session flag is a LocalStorage value.
-- **All state lives in the browser's LocalStorage.** A user with developer tools can edit grants, findings or the audit trail directly. The audit trail is append-only in the application, but it is not cryptographically protected (no hash chain or signatures).
-- **Authorisation checks run in the browser** and can be bypassed by modifying the JavaScript.
-- **No real database is touched.** SQL shown is illustrative and never executed.
-- Mitigations that *are* implemented: React output escaping (no `innerHTML`/`eval` in the code base; XSS payloads in requests and the assistant were tested and render as text), CSV formula-injection neutralisation in every export, input length limits, store-level validation of requests and break-glass activations, and fallback to seed data when saved state is corrupt or malformed.
-
-A production deployment would need a backend that owns identity (SSO/OIDC), authorisation, the data model and a tamper-evident audit log, with the browser acting only as a client.
-
-## Known limitations
-See [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#limitations) and the security section above.
+The fictional company *Veridian Finserv* has 20 people in 5 departments, 8 databases on 5 engines, 15 roles, 10 groups and 31 grants, with requests, findings and audit events.
+- It is loaded only by `privex seed-demo`, in demo mode, into an empty database.
+- Its usage statistics, such as last-used times and query counts, are fixtures, not observed activity.

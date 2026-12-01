@@ -185,7 +185,9 @@ def role_holders(graph: OrgGraph, role_id: str) -> list[Emp]:
 
     out = []
     for e in graph.employees.values():
-        if any(inherits(r, set()) for r in e.role_ids) or any(inherits(r, set()) for gid in e.group_ids for r in (graph.groups[gid].role_ids if gid in graph.groups else [])):
+        if any(inherits(r, set()) for r in e.role_ids) or any(
+            inherits(r, set()) for gid in e.group_ids for r in (graph.groups[gid].role_ids if gid in graph.groups else [])
+        ):
             out.append(e)
     return out
 

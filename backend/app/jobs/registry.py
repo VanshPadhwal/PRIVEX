@@ -26,8 +26,20 @@ def _housekeeping(db: Session) -> int:
 
     now = utcnow()
     n = db.execute(delete(LoginAttempt).where(LoginAttempt.at < now - timedelta(days=30))).rowcount or 0
-    n += db.execute(delete(AuthSession).where(or_(AuthSession.expires_at < now - timedelta(days=7), AuthSession.revoked_at < now - timedelta(days=7)))).rowcount or 0
-    n += db.execute(delete(AuthToken).where(or_(AuthToken.expires_at < now - timedelta(days=7), AuthToken.used_at < now - timedelta(days=7)))).rowcount or 0
+    n += (
+        db.execute(
+            delete(AuthSession).where(
+                or_(AuthSession.expires_at < now - timedelta(days=7), AuthSession.revoked_at < now - timedelta(days=7))
+            )
+        ).rowcount
+        or 0
+    )
+    n += (
+        db.execute(
+            delete(AuthToken).where(or_(AuthToken.expires_at < now - timedelta(days=7), AuthToken.used_at < now - timedelta(days=7)))
+        ).rowcount
+        or 0
+    )
     return n
 
 

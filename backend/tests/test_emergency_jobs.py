@@ -5,8 +5,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import create_engine, text
 
-from tests.helpers import audit_actions, post, put
-from tests.test_governance import ADMIN, NEHA, PRIYA, RAHUL, VIKRAM, as_user, demo  # noqa: F401
+from tests.helpers import ADMIN, NEHA, PRIYA, RAHUL, VIKRAM, audit_actions, post, put
 
 REASON = "Settlement batch stuck; clearing cut-off in 40 minutes, need to reset status."
 
@@ -20,7 +19,14 @@ def _reset_limits():
 
 
 def _open(c, **kw):
-    body = {"database_id": "DB01", "schema_name": "public", "privileges": ["SELECT", "UPDATE"], "reason": REASON, "incident_ref": "INC-5001", "duration_hours": 2} | kw
+    body = {
+        "database_id": "DB01",
+        "schema_name": "public",
+        "privileges": ["SELECT", "UPDATE"],
+        "reason": REASON,
+        "incident_ref": "INC-5001",
+        "duration_hours": 2,
+    } | kw
     return post(c, "/api/emergency", body)
 
 
@@ -29,11 +35,23 @@ def test_on_call_responder_activates_immediately(as_user, db):
     r = _open(rahul)
     assert r.status_code == 201 and r.json()["status"] == "Active" and r.json()["activationMode"] == "break_glass"
     eid = r.json()["id"]
-    row = db.execute(text("SELECT g.status, g.source, g.is_temporary, e.expires_at - e.activated_at FROM emergency_sessions e JOIN access_grants g ON g.id = e.grant_id WHERE e.id=:e"), {"e": eid}).one()
+    row = db.execute(
+        text(
+            "SELECT g.status, g.source, g.is_temporary, e.expires_at - e.activated_at FROM emergency_sessions e JOIN access_grants g ON g.id = e.grant_id WHERE e.id=:e"
+        ),
+        {"e": eid},
+    ).one()
     assert row[0:3] == ("active", "emergency", True) and row[3].total_seconds() == 2 * 3600
     assert "EMERGENCY_ACTIVATED" in audit_actions(db)
     # Data owner (Vikram owns core-banking) and admins are notified.
-    assert db.execute(text("SELECT count(*) FROM notifications WHERE title='Break-glass access activated' AND (recipient_id='E002' OR recipient_id IS NULL)")).scalar() == 2
+    assert (
+        db.execute(
+            text(
+                "SELECT count(*) FROM notifications WHERE title='Break-glass access activated' AND (recipient_id='E002' OR recipient_id IS NULL)"
+            )
+        ).scalar()
+        == 2
+    )
     assert _open(rahul).status_code == 409  # one open session per database
 
 
@@ -65,14 +83,37 @@ def test_scope_and_policy_restrictions(as_user):
 def test_revoke_and_review(as_user, db):
     rahul, vikram, admin = as_user(RAHUL), as_user(VIKRAM), as_user(ADMIN)
     eid = _open(rahul).json()["id"]
-    assert post(rahul, f"/api/emergency/{eid}/actions", {"text": "UPDATE public.accounts SET flag=false WHERE id=42 (1 row)"}).status_code == 200
-    assert post(vikram, f"/api/emergency/{eid}/review", {"outcome": "Justified", "notes": "Fix verified against incident timeline."}).status_code == 422  # still active
+    assert (
+        post(rahul, f"/api/emergency/{eid}/actions", {"text": "UPDATE public.accounts SET flag=false WHERE id=42 (1 row)"}).status_code
+        == 200
+    )
+    assert (
+        post(
+            vikram, f"/api/emergency/{eid}/review", {"outcome": "Justified", "notes": "Fix verified against incident timeline."}
+        ).status_code
+        == 422
+    )  # still active
     assert post(rahul, f"/api/emergency/{eid}/revoke").status_code == 200
-    assert db.execute(text("SELECT g.status FROM emergency_sessions e JOIN access_grants g ON g.id=e.grant_id WHERE e.id=:e"), {"e": eid}).scalar() == "revoked"
+    assert (
+        db.execute(
+            text("SELECT g.status FROM emergency_sessions e JOIN access_grants g ON g.id=e.grant_id WHERE e.id=:e"), {"e": eid}
+        ).scalar()
+        == "revoked"
+    )
     assert post(rahul, f"/api/emergency/{eid}/actions", {"text": "late"}).status_code == 409
-    assert post(rahul, f"/api/emergency/{eid}/review", {"outcome": "Justified", "notes": "I approve of myself entirely."}).status_code == 403
-    assert post(vikram, f"/api/emergency/{eid}/review", {"outcome": "Needs follow-up", "notes": "Root cause ticket required for the batch job."}).status_code == 200
-    assert post(admin, f"/api/emergency/{eid}/review", {"outcome": "Justified", "notes": "Second opinion should be refused."}).status_code == 409
+    assert (
+        post(rahul, f"/api/emergency/{eid}/review", {"outcome": "Justified", "notes": "I approve of myself entirely."}).status_code == 403
+    )
+    assert (
+        post(
+            vikram, f"/api/emergency/{eid}/review", {"outcome": "Needs follow-up", "notes": "Root cause ticket required for the batch job."}
+        ).status_code
+        == 200
+    )
+    assert (
+        post(admin, f"/api/emergency/{eid}/review", {"outcome": "Justified", "notes": "Second opinion should be refused."}).status_code
+        == 409
+    )
     acts = audit_actions(db)
     assert {"EMERGENCY_ACTION_LOGGED", "EMERGENCY_REVOKED", "EMERGENCY_REVIEWED"} <= set(acts)
 
@@ -82,7 +123,9 @@ def test_emergency_expires_automatically_via_job(as_user, db):
 
     rahul, admin = as_user(RAHUL), as_user(ADMIN)
     eid = _open(rahul).json()["id"]
-    db.execute(text("INSERT INTO system_settings (key, value, updated_by) VALUES ('demo_clock_offset_ms', '{\"ms\": 10800000}', 'E001')"))  # +3h, bypassing hooks
+    db.execute(
+        text("INSERT INTO system_settings (key, value, updated_by) VALUES ('demo_clock_offset_ms', '{\"ms\": 10800000}', 'E001')")
+    )  # +3h, bypassing hooks
     db.commit()
     res = run_jobs_once()
     assert res["grant_expiry"] >= 1
@@ -91,7 +134,10 @@ def test_emergency_expires_automatically_via_job(as_user, db):
     assert "EMERGENCY_EXPIRED" in audit_actions(db)
     review_notes = db.execute(text("SELECT count(*) FROM notifications WHERE dedupe_key = :k"), {"k": f"review-required:{eid}"}).scalar()
     run_jobs_once()  # retry: nothing changes, no duplicate notifications
-    assert db.execute(text("SELECT count(*) FROM notifications WHERE dedupe_key = :k"), {"k": f"review-required:{eid}"}).scalar() == review_notes
+    assert (
+        db.execute(text("SELECT count(*) FROM notifications WHERE dedupe_key = :k"), {"k": f"review-required:{eid}"}).scalar()
+        == review_notes
+    )
     assert admin.get("/api/system/jobs").status_code == 200 and rahul.get("/api/system/jobs").status_code == 403
 
 
@@ -143,15 +189,15 @@ def test_failing_job_does_not_block_others(db):
 def test_housekeeping_prunes_auth_rows_but_never_audit(db):
     from app.jobs.registry import _housekeeping
 
-    db.execute(text("INSERT INTO login_attempts (email, success, at) VALUES ('old@x', false, now() - interval '40 days'), ('new@x', false, now())"))
+    db.execute(
+        text("INSERT INTO login_attempts (email, success, at) VALUES ('old@x', false, now() - interval '40 days'), ('new@x', false, now())")
+    )
     db.commit()
     before_audit = db.execute(text("SELECT count(*) FROM audit_events")).scalar()
     assert _housekeeping(db) == 1
     db.commit()
     assert db.execute(text("SELECT count(*) FROM login_attempts")).scalar() == 1
     assert db.execute(text("SELECT count(*) FROM audit_events")).scalar() == before_audit
-
-
 
 
 def test_scheduler_loop_runs_and_stops(fresh_db_url):

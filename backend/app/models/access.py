@@ -60,7 +60,10 @@ class AccessGrant(TimestampMixin, Base):
 
 class GrantExtension(Base):
     __tablename__ = "grant_extensions"
-    __table_args__ = (in_check("status", DECISION_STATUSES, "status_valid"), CheckConstraint("requested_hours > 0 AND requested_hours <= 720", name="hours_range"))
+    __table_args__ = (
+        in_check("status", DECISION_STATUSES, "status_valid"),
+        CheckConstraint("requested_hours > 0 AND requested_hours <= 720", name="hours_range"),
+    )
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
     grant_id: Mapped[str] = mapped_column(IdStr, ForeignKey("access_grants.id", ondelete="CASCADE"), index=True)
     requested_hours: Mapped[int] = mapped_column(Integer)
@@ -81,7 +84,9 @@ class AccessRequest(TimestampMixin, Base):
         CheckConstraint("char_length(justification) >= 20", name="justification_length"),
         CheckConstraint("table_name IS NULL OR schema_name IS NOT NULL", name="table_needs_schema"),
         # A pending request has no decision yet; a decided one records who and when.
-        CheckConstraint("(status IN ('Pending','Cancelled','Expired')) OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)", name="decision_recorded"),
+        CheckConstraint(
+            "(status IN ('Pending','Cancelled','Expired')) OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)", name="decision_recorded"
+        ),
         CheckConstraint("decided_by IS NULL OR decided_by <> requester_id OR status IN ('Cancelled','Expired')", name="no_self_approval"),
         Index("ix_access_requests_pending", "database_id", postgresql_where="status = 'Pending'"),
     )
@@ -109,7 +114,10 @@ class ApprovalRecord(Base):
     """Immutable record of every decision (requests, extensions, emergency reviews, connector operations)."""
 
     __tablename__ = "approval_records"
-    __table_args__ = (in_check("subject_type", APPROVAL_SUBJECTS, "subject_type_valid"), Index("ix_approval_records_subject", "subject_type", "subject_id"))
+    __table_args__ = (
+        in_check("subject_type", APPROVAL_SUBJECTS, "subject_type_valid"),
+        Index("ix_approval_records_subject", "subject_type", "subject_id"),
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     subject_type: Mapped[str] = mapped_column(String(32))
     subject_id: Mapped[str] = mapped_column(String(32))

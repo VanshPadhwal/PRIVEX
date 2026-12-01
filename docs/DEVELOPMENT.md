@@ -60,9 +60,22 @@ Backend tests use the PostgreSQL container: each test gets a fresh database clon
 cd backend
 uv run pytest
 ```
-Frontend logic checks:
+Frontend checks:
 ```bash
+npm run typecheck
+npm run lint
 npm run verify
+```
+Backend lint and format:
+```bash
+cd backend
+uv run ruff check app tests scripts
+uv run ruff format --check app tests scripts
+```
+End-to-end workflow against a running deployment (demo data and the sample target database required):
+```bash
+cd backend
+uv run python scripts/e2e_deployed.py --base http://127.0.0.1:8080
 ```
 
 ## 6. Migrations

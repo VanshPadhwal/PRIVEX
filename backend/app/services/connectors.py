@@ -42,9 +42,22 @@ def _cfg(conn: DbConnection) -> ConnectionConfig:
 
 
 def connection_out(c: DbConnection) -> dict[str, Any]:
-    return {"id": c.id, "databaseId": c.database_id, "adapter": c.adapter, "host": c.host, "port": c.port, "dbname": c.dbname, "username": c.username,
-            "sslMode": c.ssl_mode, "mode": c.mode, "status": c.status, "lastTestedAt": c.last_tested_at.isoformat() if c.last_tested_at else None,
-            "lastError": c.last_error, "serverVersion": c.server_version, "hasSecret": bool(c.secret_ciphertext)}
+    return {
+        "id": c.id,
+        "databaseId": c.database_id,
+        "adapter": c.adapter,
+        "host": c.host,
+        "port": c.port,
+        "dbname": c.dbname,
+        "username": c.username,
+        "sslMode": c.ssl_mode,
+        "mode": c.mode,
+        "status": c.status,
+        "lastTestedAt": c.last_tested_at.isoformat() if c.last_tested_at else None,
+        "lastError": c.last_error,
+        "serverVersion": c.server_version,
+        "hasSecret": bool(c.secret_ciphertext),
+    }
 
 
 def _get(db: Session, connection_id: int) -> DbConnection:
@@ -54,7 +67,19 @@ def _get(db: Session, connection_id: int) -> DbConnection:
     return c
 
 
-def create_connection(db: Session, p: Principal, *, database_id: str, host: str, port: int, dbname: str, username: str, password: str, ssl_mode: str, mode: str) -> DbConnection:
+def create_connection(
+    db: Session,
+    p: Principal,
+    *,
+    database_id: str,
+    host: str,
+    port: int,
+    dbname: str,
+    username: str,
+    password: str,
+    ssl_mode: str,
+    mode: str,
+) -> DbConnection:
     require_admin(p)
     asset = db.get(DatabaseAsset, database_id)
     if not asset:
@@ -63,20 +88,58 @@ def create_connection(db: Session, p: Principal, *, database_id: str, host: str,
         raise PolicyViolation(f"{asset.engine} connections are not supported yet (only PostgreSQL is implemented).")
     if db.scalar(select(DbConnection.id).where(DbConnection.database_id == database_id)):
         raise Conflict("This database already has a connection; update it instead.")
-    c = DbConnection(database_id=database_id, adapter=asset.engine, host=host, port=port, dbname=dbname, username=username, secret_ciphertext=encrypt(password),
-                     ssl_mode=ssl_mode, mode=mode, status="untested", created_by=p.employee_id)
+    c = DbConnection(
+        database_id=database_id,
+        adapter=asset.engine,
+        host=host,
+        port=port,
+        dbname=dbname,
+        username=username,
+        secret_ciphertext=encrypt(password),
+        ssl_mode=ssl_mode,
+        mode=mode,
+        status="untested",
+        created_by=p.employee_id,
+    )
     db.add(c)
     db.flush()
-    audit.record(db, action="DB_CONNECTION_CREATED", actor_id=p.employee_id, resource=f"{asset.name} ({host}:{port}/{dbname})", database_id=database_id,
-                 new_state=f"mode={mode}, user={username}", details="Connector configured. Secret stored encrypted (not logged).")
+    audit.record(
+        db,
+        action="DB_CONNECTION_CREATED",
+        actor_id=p.employee_id,
+        resource=f"{asset.name} ({host}:{port}/{dbname})",
+        database_id=database_id,
+        new_state=f"mode={mode}, user={username}",
+        details="Connector configured. Secret stored encrypted (not logged).",
+    )
     db.commit()
     return c
 
 
-def update_connection(db: Session, p: Principal, connection_id: int, *, password: str | None, mode: str | None, disabled: bool | None) -> DbConnection:
+def update_connection(
+    db: Session,
+    p: Principal,
+    connection_id: int,
+    *,
+    password: str | None,
+    mode: str | None,
+    disabled: bool | None,
+    target: dict[str, Any] | None = None,
+) -> DbConnection:
     require_admin(p)
     c = _get(db, connection_id)
     changes = []
+    if target:
+        moved = {k: v for k, v in target.items() if v is not None and getattr(c, k) != v}
+        if moved:
+            changes.append("target " + ", ".join(f"{k} {getattr(c, k)} → {v}" for k, v in moved.items()))
+            for k, v in moved.items():
+                setattr(c, k, v)
+            c.status, c.last_error, c.server_version = "untested", None, None
+            # A different server must be re-tested and changes re-allowed explicitly.
+            if c.mode == "managed" and mode != "managed":
+                c.mode = "read_only"
+                changes.append("mode managed → read_only (target changed)")
     if password:
         c.secret_ciphertext, c.status = encrypt(password), "untested"
         changes.append("secret rotated")
@@ -86,7 +149,14 @@ def update_connection(db: Session, p: Principal, connection_id: int, *, password
     if disabled is not None:
         c.status = "disabled" if disabled else "untested"
         changes.append("disabled" if disabled else "re-enabled")
-    audit.record(db, action="DB_CONNECTION_UPDATED", actor_id=p.employee_id, resource=f"connection {c.id}", database_id=c.database_id, new_state="; ".join(changes) or "no change")
+    audit.record(
+        db,
+        action="DB_CONNECTION_UPDATED",
+        actor_id=p.employee_id,
+        resource=f"connection {c.id}",
+        database_id=c.database_id,
+        new_state="; ".join(changes) or "no change",
+    )
     db.commit()
     return c
 
@@ -99,10 +169,24 @@ def test_connection(db: Session, p: Principal, connection_id: int) -> dict[str, 
         raise PolicyViolation("The connection is disabled.")
     r = adapter_for(c.adapter).test_connection(_cfg(c))
     c.last_tested_at, c.status, c.last_error, c.server_version = utcnow(), "ok" if r.ok else "failed", r.error, r.server_version
-    audit.record(db, action="DB_CONNECTION_TESTED", actor_id=p.employee_id, resource=f"connection {c.id}", database_id=c.database_id, new_state="ok" if r.ok else "failed",
-                 details=(r.error or "") + (" Warnings: " + " ".join(r.warnings) if r.warnings else ""))
+    audit.record(
+        db,
+        action="DB_CONNECTION_TESTED",
+        actor_id=p.employee_id,
+        resource=f"connection {c.id}",
+        database_id=c.database_id,
+        new_state="ok" if r.ok else "failed",
+        details=(r.error or "") + (" Warnings: " + " ".join(r.warnings) if r.warnings else ""),
+    )
     db.commit()
-    return {"ok": r.ok, "serverVersion": r.server_version, "currentUser": r.current_user, "isSuperuser": r.is_superuser, "warnings": r.warnings, "error": r.error}
+    return {
+        "ok": r.ok,
+        "serverVersion": r.server_version,
+        "currentUser": r.current_user,
+        "isSuperuser": r.is_superuser,
+        "warnings": r.warnings,
+        "error": r.error,
+    }
 
 
 def discover(db: Session, p: Principal, connection_id: int) -> dict[str, Any]:
@@ -112,11 +196,25 @@ def discover(db: Session, p: Principal, connection_id: int) -> dict[str, Any]:
     try:
         data = adapter_for(c.adapter).discover(_cfg(c))
     except AdapterError as exc:
-        audit.record(db, action="DB_DISCOVERY_FAILED", actor_id=p.employee_id, resource=f"connection {c.id}", database_id=c.database_id, details=str(exc))
+        audit.record(
+            db,
+            action="DB_DISCOVERY_FAILED",
+            actor_id=p.employee_id,
+            resource=f"connection {c.id}",
+            database_id=c.database_id,
+            details=str(exc),
+        )
         db.commit()
         raise PolicyViolation(str(exc), code="connector_error") from None
-    audit.record(db, action="DB_DISCOVERY_RUN", actor_id=p.employee_id, resource=f"connection {c.id}", database_id=c.database_id,
-                 new_state=f"{len(data['tables'])} tables, {len(data['roles'])} roles, {len(data['tableGrants'])} table grants", details="Read-only permission discovery.")
+    audit.record(
+        db,
+        action="DB_DISCOVERY_RUN",
+        actor_id=p.employee_id,
+        resource=f"connection {c.id}",
+        database_id=c.database_id,
+        new_state=f"{len(data['tables'])} tables, {len(data['roles'])} roles, {len(data['tableGrants'])} table grants",
+        details="Read-only permission discovery.",
+    )
     db.commit()
     return data
 
@@ -128,9 +226,25 @@ def operation_out(o: ConnectorOperation) -> dict[str, Any]:
     def iso(d):  # type: ignore[no-untyped-def]
         return d.isoformat() if d else None
 
-    return {"id": o.id, "connectionId": o.connection_id, "grantId": o.grant_id, "kind": o.kind, "targetRole": o.target_role, "spec": o.spec, "statements": o.statements,
-            "highRisk": o.high_risk, "status": o.status, "requestedBy": o.requested_by, "approvedBy": o.approved_by, "approvedAt": iso(o.approved_at),
-            "executedBy": o.executed_by, "executedAt": iso(o.executed_at), "verifiedAt": iso(o.verified_at), "result": o.result, "error": o.error}
+    return {
+        "id": o.id,
+        "connectionId": o.connection_id,
+        "grantId": o.grant_id,
+        "kind": o.kind,
+        "targetRole": o.target_role,
+        "spec": o.spec,
+        "statements": o.statements,
+        "highRisk": o.high_risk,
+        "status": o.status,
+        "requestedBy": o.requested_by,
+        "approvedBy": o.approved_by,
+        "approvedAt": iso(o.approved_at),
+        "executedBy": o.executed_by,
+        "executedAt": iso(o.executed_at),
+        "verifiedAt": iso(o.verified_at),
+        "result": o.result,
+        "error": o.error,
+    }
 
 
 def _op(db: Session, op_id: int) -> ConnectorOperation:
@@ -160,15 +274,42 @@ def plan_operation(db: Session, p: Principal, *, grant_id: str, kind: str, targe
         plan = adapter_for(c.adapter).plan(_cfg(c), kind, spec)
     except AdapterError as exc:
         raise PolicyViolation(str(exc), code="connector_error") from None
-    o = ConnectorOperation(connection_id=c.id, grant_id=g.id, kind=kind, target_role=target_role,
-                           spec={"privileges": spec.privileges, "schema": spec.schema, "table": spec.table, "unsupported": plan.unsupported, "notes": plan.notes},
-                           statements=plan.statements, high_risk=plan.high_risk, status="planned", requested_by=p.employee_id)
+    o = ConnectorOperation(
+        connection_id=c.id,
+        grant_id=g.id,
+        kind=kind,
+        target_role=target_role,
+        spec={
+            "privileges": spec.privileges,
+            "schema": spec.schema,
+            "table": spec.table,
+            "unsupported": plan.unsupported,
+            "notes": plan.notes,
+        },
+        statements=plan.statements,
+        high_risk=plan.high_risk,
+        status="planned",
+        requested_by=p.employee_id,
+    )
     db.add(o)
     db.flush()
-    audit.record(db, action="DB_OPERATION_PLANNED", actor_id=p.employee_id, resource=f"{g.id} → role {target_role}", database_id=g.database_id,
-                 new_state=f"{kind}: {len(plan.statements)} statement(s){' · HIGH RISK' if plan.high_risk else ''}", details=" ; ".join(plan.statements)[:3000])
-    notify(db, [*owners_of(db, g.database_id), ADMINS], title="Database change awaiting approval", body=f"{kind.title()} for {g.id} on role {target_role}: {len(plan.statements)} statement(s).",
-           severity="warning", link="/databases")
+    audit.record(
+        db,
+        action="DB_OPERATION_PLANNED",
+        actor_id=p.employee_id,
+        resource=f"{g.id} → role {target_role}",
+        database_id=g.database_id,
+        new_state=f"{kind}: {len(plan.statements)} statement(s){' · HIGH RISK' if plan.high_risk else ''}",
+        details=" ; ".join(plan.statements)[:3000],
+    )
+    notify(
+        db,
+        [*owners_of(db, g.database_id), ADMINS],
+        title="Database change awaiting approval",
+        body=f"{kind.title()} for {g.id} on role {target_role}: {len(plan.statements)} statement(s).",
+        severity="warning",
+        link="/databases",
+    )
     db.commit()
     return o
 
@@ -184,9 +325,21 @@ def decide_operation(db: Session, p: Principal, op_id: int, *, approve: bool, co
         raise Forbidden("Only the data owner or a governance administrator can approve database changes.")
     o.status = "approved" if approve else "rejected"
     o.approved_by, o.approved_at = p.employee_id, utcnow()
-    db.add(ApprovalRecord(subject_type="connector_operation", subject_id=str(o.id), decision=o.status, decided_by=p.employee_id, comment=comment or None))
-    audit.record(db, action="DB_OPERATION_APPROVED" if approve else "DB_OPERATION_REJECTED", actor_id=p.employee_id, resource=f"operation {o.id}", database_id=c.database_id,
-                 previous_state="planned", new_state=o.status, details=comment or "")
+    db.add(
+        ApprovalRecord(
+            subject_type="connector_operation", subject_id=str(o.id), decision=o.status, decided_by=p.employee_id, comment=comment or None
+        )
+    )
+    audit.record(
+        db,
+        action="DB_OPERATION_APPROVED" if approve else "DB_OPERATION_REJECTED",
+        actor_id=p.employee_id,
+        resource=f"operation {o.id}",
+        database_id=c.database_id,
+        previous_state="planned",
+        new_state=o.status,
+        details=comment or "",
+    )
     db.commit()
     return o
 
@@ -199,7 +352,9 @@ def execute_operation(db: Session, p: Principal, op_id: int, *, confirm: bool, c
     if o.status != "approved":
         raise Conflict(f"Operation {o.id} must be approved before execution (status: {o.status}).")
     if c.mode != "managed":
-        raise PolicyViolation("This connection is read-only. An administrator must switch it to managed mode before PRIVEX may change permissions.")
+        raise PolicyViolation(
+            "This connection is read-only. An administrator must switch it to managed mode before PRIVEX may change permissions."
+        )
     if not confirm:
         raise PolicyViolation("Explicit confirmation is required to change permissions on a real database.")
     if o.high_risk and (confirm_text or "").strip() != f"EXECUTE {o.id}":
@@ -213,19 +368,44 @@ def execute_operation(db: Session, p: Principal, op_id: int, *, confirm: bool, c
         result = adapter.execute(cfg, o.kind, spec)
     except AdapterError as exc:
         o.status, o.error = "failed", str(exc)
-        audit.record(db, action="DB_OPERATION_FAILED", actor_id=p.employee_id, resource=f"operation {o.id}", database_id=c.database_id, previous_state="approved", new_state="failed", details=str(exc))
+        audit.record(
+            db,
+            action="DB_OPERATION_FAILED",
+            actor_id=p.employee_id,
+            resource=f"operation {o.id}",
+            database_id=c.database_id,
+            previous_state="approved",
+            new_state="failed",
+            details=str(exc),
+        )
         db.commit()
         return o
-    audit.record(db, action="DB_OPERATION_EXECUTED", actor_id=p.employee_id, resource=f"operation {o.id}", database_id=c.database_id, previous_state="approved", new_state="executed",
-                 details=f"{result['statementsExecuted']} statement(s) committed on the target database.")
+    audit.record(
+        db,
+        action="DB_OPERATION_EXECUTED",
+        actor_id=p.employee_id,
+        resource=f"operation {o.id}",
+        database_id=c.database_id,
+        previous_state="approved",
+        new_state="executed",
+        details=f"{result['statementsExecuted']} statement(s) committed on the target database.",
+    )
     check = adapter.verify(cfg, o.kind, spec)
     o.result = {**result, "verification": check}
     if check["ok"]:
         o.status, o.verified_at = "verified", utcnow()
     else:
         o.status, o.error = "failed", "Executed, but verification did not find the expected privileges."
-    audit.record(db, action="DB_OPERATION_VERIFIED" if check["ok"] else "DB_OPERATION_VERIFY_FAILED", actor_id="system", resource=f"operation {o.id}", database_id=c.database_id,
-                 previous_state="executed", new_state=o.status, details=f"{sum(1 for x in check['checks'] if x['present'] == (o.kind == 'grant'))}/{len(check['checks'])} checks as expected.")
+    audit.record(
+        db,
+        action="DB_OPERATION_VERIFIED" if check["ok"] else "DB_OPERATION_VERIFY_FAILED",
+        actor_id="system",
+        resource=f"operation {o.id}",
+        database_id=c.database_id,
+        previous_state="executed",
+        new_state=o.status,
+        details=f"{sum(1 for x in check['checks'] if x['present'] == (o.kind == 'grant'))}/{len(check['checks'])} checks as expected.",
+    )
     db.commit()
     return o
 
@@ -239,6 +419,13 @@ def reverify(db: Session, p: Principal, op_id: int) -> dict[str, Any]:
         raise Conflict("Only executed operations can be verified.")
     spec = PermissionSpec(o.target_role, list(o.spec["privileges"]), o.spec.get("schema"), o.spec.get("table"))
     check = adapter_for(c.adapter).verify(_cfg(c), o.kind, spec)
-    audit.record(db, action="DB_OPERATION_REVERIFIED", actor_id=p.employee_id, resource=f"operation {o.id}", database_id=c.database_id, new_state="match" if check["ok"] else "drift detected")
+    audit.record(
+        db,
+        action="DB_OPERATION_REVERIFIED",
+        actor_id=p.employee_id,
+        resource=f"operation {o.id}",
+        database_id=c.database_id,
+        new_state="match" if check["ok"] else "drift detected",
+    )
     db.commit()
     return check

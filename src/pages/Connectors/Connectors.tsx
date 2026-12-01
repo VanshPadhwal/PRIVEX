@@ -43,6 +43,7 @@ export function Connectors() {
   const [detail, setDetail] = useState<Operation | null>(null);
   const [rechecks, setRechecks] = useState<Record<number, { at: string; result: VerifyResult }>>({});
   const [rotate, setRotate] = useState<Connection | null>(null);
+  const [retarget, setRetarget] = useState<Connection | null>(null);
   const [modeChange, setModeChange] = useState<Connection | null>(null);
 
   const fail = useCallback((title: string, e: unknown) => toast('error', title, e instanceof ApiError ? e.message : 'Unexpected error.'), [toast]);
@@ -142,6 +143,7 @@ export function Connectors() {
                     {admin && (
                       <>
                         <button className="btn-secondary btn-sm" disabled={!!busy || c.status === 'disabled'} onClick={() => setModeChange(c)}>{c.mode === 'managed' ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />} {c.mode === 'managed' ? 'Make read-only' : 'Allow changes'}</button>
+                        <button className="btn-secondary btn-sm" disabled={!!busy} onClick={() => setRetarget(c)}><Plug className="h-3.5 w-3.5" /> Edit target</button>
                         <button className="btn-secondary btn-sm" disabled={!!busy} onClick={() => setRotate(c)}><KeyRound className="h-3.5 w-3.5" /> Rotate secret</button>
                         <button className="btn-ghost btn-sm" disabled={!!busy} onClick={() => run(`dis${c.id}`, () => connectorsApi.update(c.id, { disabled: c.status !== 'disabled' }), () => toast('info', c.status === 'disabled' ? 'Connection re-enabled' : 'Connection disabled'))}><Power className="h-3.5 w-3.5" /> {c.status === 'disabled' ? 'Enable' : 'Disable'}</button>
                       </>
@@ -241,6 +243,7 @@ export function Connectors() {
           onVerify={() => run(`ver${liveDetail.id}`, () => connectorsApi.verify(liveDetail.id), (r) => { setRechecks((m) => ({ ...m, [liveDetail.id]: { at: new Date().toISOString(), result: r } })); toast(r.ok ? 'success' : 'warning', r.ok ? 'Database matches' : 'Drift detected', r.ok ? `All ${r.checks.length} privilege checks match.` : `${r.checks.filter((c) => c.present !== (liveDetail.kind === 'grant')).length} of ${r.checks.length} privilege checks differ.`); }, 'Verification failed')}
         />
       )}
+      {retarget && <EditTarget conn={retarget} onClose={() => setRetarget(null)} onSave={(t) => run('tgt', () => connectorsApi.update(retarget.id, t), () => { toast('success', 'Connection target updated', 'It is back to untested and read-only. Test it, then allow changes again if needed.'); setRetarget(null); }, 'Update failed')} />}
       {rotate && <RotateSecret conn={rotate} onClose={() => setRotate(null)} onSave={(pw) => run('rot', () => connectorsApi.update(rotate.id, { password: pw }), () => { toast('success', 'Secret rotated', 'Test the connection to confirm it.'); setRotate(null); }, 'Rotation failed')} />}
       {modeChange && (
         <Modal
@@ -449,6 +452,32 @@ function OperationDrawer({ op, conn, dbName, me, recheck, canAct, busy, name, on
         </div>
       </Modal>
     </Drawer>
+  );
+}
+
+function EditTarget({ conn, onClose, onSave }: { conn: Connection; onClose: () => void; onSave: (t: Pick<NewConnection, 'host' | 'port' | 'dbname' | 'username' | 'ssl_mode'>) => void }) {
+  const [t, setT] = useState({ host: conn.host, port: conn.port, dbname: conn.dbname, username: conn.username, ssl_mode: conn.sslMode as NewConnection['ssl_mode'] });
+  const ident = /^[A-Za-z_][A-Za-z0-9_$]*$/;
+  const valid = /^[A-Za-z0-9.-]+$/.test(t.host) && t.port > 0 && t.port < 65536 && ident.test(t.dbname) && ident.test(t.username);
+  return (
+    <Modal open size="md" onClose={onClose} title="Edit connection target" subtitle="For example when the database moves to another host." footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={!valid} onClick={() => onSave(t)}>Save target</button></>}>
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
+          <Field label="Host" required><Input value={t.host} onChange={(e) => setT({ ...t, host: e.target.value.trim() })} maxLength={255} /></Field>
+          <Field label="Port" required><Input type="number" value={t.port} onChange={(e) => setT({ ...t, port: Number(e.target.value) })} min={1} max={65535} /></Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Database name" required><Input value={t.dbname} onChange={(e) => setT({ ...t, dbname: e.target.value.trim() })} maxLength={63} /></Field>
+          <Field label="Connector account" required><Input value={t.username} onChange={(e) => setT({ ...t, username: e.target.value.trim() })} maxLength={63} autoComplete="off" /></Field>
+        </div>
+        <Field label="TLS">
+          <Select value={t.ssl_mode} onChange={(e) => setT({ ...t, ssl_mode: e.target.value as NewConnection['ssl_mode'] })}>
+            {['verify-full', 'verify-ca', 'require', 'prefer', 'disable'].map((m) => <option key={m} value={m}>{m}</option>)}
+          </Select>
+        </Field>
+        <Callout tone="amber">Changing the target resets the connection to untested and read-only. If the account changed, rotate the secret too.</Callout>
+      </div>
+    </Modal>
   );
 }
 

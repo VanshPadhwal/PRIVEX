@@ -32,6 +32,12 @@ class ConnectionIn(_B):
 
 
 class ConnectionUpdate(_B):
+    # Re-point the connection (e.g. the database moved). Resets it to untested and read-only.
+    host: str | None = Field(default=None, min_length=1, max_length=255, pattern=r"^[A-Za-z0-9.\-]+$")
+    port: int | None = Field(default=None, ge=1, le=65535)
+    dbname: str | None = Field(default=None, min_length=1, max_length=63, pattern=r"^[A-Za-z_][A-Za-z0-9_$]*$")
+    username: str | None = Field(default=None, min_length=1, max_length=63, pattern=r"^[A-Za-z_][A-Za-z0-9_$]*$")
+    ssl_mode: Literal["disable", "prefer", "require", "verify-ca", "verify-full"] | None = None
     password: SecretStr | None = Field(default=None, max_length=512)
     mode: Literal["read_only", "managed"] | None = None
     disabled: bool | None = None
@@ -68,14 +74,32 @@ def list_connections(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
 
 @router.post("/connectors", status_code=201)
 def create_connection(body: ConnectionIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    c = svc.create_connection(ctx.db, ctx.principal, database_id=body.database_id, host=body.host, port=body.port, dbname=body.dbname, username=body.username,
-                              password=body.password.get_secret_value(), ssl_mode=body.ssl_mode, mode=body.mode)
+    c = svc.create_connection(
+        ctx.db,
+        ctx.principal,
+        database_id=body.database_id,
+        host=body.host,
+        port=body.port,
+        dbname=body.dbname,
+        username=body.username,
+        password=body.password.get_secret_value(),
+        ssl_mode=body.ssl_mode,
+        mode=body.mode,
+    )
     return svc.connection_out(c)
 
 
 @router.patch("/connectors/{connection_id}")
 def update_connection(connection_id: int, body: ConnectionUpdate, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    c = svc.update_connection(ctx.db, ctx.principal, connection_id, password=body.password.get_secret_value() if body.password else None, mode=body.mode, disabled=body.disabled)
+    c = svc.update_connection(
+        ctx.db,
+        ctx.principal,
+        connection_id,
+        password=body.password.get_secret_value() if body.password else None,
+        mode=body.mode,
+        disabled=body.disabled,
+        target={"host": body.host, "port": body.port, "dbname": body.dbname, "username": body.username, "ssl_mode": body.ssl_mode},
+    )
     return svc.connection_out(c)
 
 
@@ -99,7 +123,9 @@ def list_operations(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
 
 @router.post("/connector-operations", status_code=201)
 def plan(body: PlanIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    return svc.operation_out(svc.plan_operation(ctx.db, ctx.principal, grant_id=body.grant_id, kind=body.kind, target_role=body.target_role))
+    return svc.operation_out(
+        svc.plan_operation(ctx.db, ctx.principal, grant_id=body.grant_id, kind=body.kind, target_role=body.target_role)
+    )
 
 
 @router.post("/connector-operations/{op_id}/decision")

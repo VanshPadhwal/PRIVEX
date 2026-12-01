@@ -24,7 +24,11 @@ class AuditEvent(Base):
     """
 
     __tablename__ = "audit_events"
-    __table_args__ = (Index("ix_audit_events_ts", "ts"), Index("ix_audit_events_actor", "actor_id"), Index("ix_audit_events_db", "database_id"))
+    __table_args__ = (
+        Index("ix_audit_events_ts", "ts"),
+        Index("ix_audit_events_actor", "actor_id"),
+        Index("ix_audit_events_db", "database_id"),
+    )
     seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     id: Mapped[str] = mapped_column(String(32), unique=True)
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True))

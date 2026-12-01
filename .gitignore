@@ -12,3 +12,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 backend/.demo-credentials
+
+# Database backups (contain personal and governance data)
+backups/

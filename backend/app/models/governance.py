@@ -4,7 +4,20 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -165,7 +178,9 @@ class EmergencySession(TimestampMixin, Base):
         CheckConstraint("approved_by IS NULL OR approved_by <> requester_id", name="no_self_approval"),
         in_check("activation_mode", ("break_glass", "approved"), "activation_mode_valid"),
         # Once a session has been active it must have an activation and an expiry time.
-        CheckConstraint("status IN ('Requested', 'Rejected') OR (activated_at IS NOT NULL AND expires_at IS NOT NULL)", name="active_has_times"),
+        CheckConstraint(
+            "status IN ('Requested', 'Rejected') OR (activated_at IS NOT NULL AND expires_at IS NOT NULL)", name="active_has_times"
+        ),
     )
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
     requester_id: Mapped[str] = mapped_column(IdStr, ForeignKey("employees.id", ondelete="RESTRICT"), index=True)
@@ -208,7 +223,10 @@ class Notification(Base):
     """Per-recipient notification. ``recipient_id`` NULL means visible to governance administrators."""
 
     __tablename__ = "notifications"
-    __table_args__ = (in_check("severity", NOTIFICATION_SEVERITIES, "severity_valid"), Index("ix_notifications_recipient_unread", "recipient_id", "read"))
+    __table_args__ = (
+        in_check("severity", NOTIFICATION_SEVERITIES, "severity_valid"),
+        Index("ix_notifications_recipient_unread", "recipient_id", "read"),
+    )
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
     recipient_id: Mapped[str | None] = mapped_column(IdStr, ForeignKey("employees.id", ondelete="CASCADE"))
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

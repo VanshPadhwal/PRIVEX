@@ -53,8 +53,17 @@ class GroupsIn(_B):
 
 @router.post("/emergency", status_code=201)
 def open_emergency(body: EmergencyIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    em = emergency.open_emergency(ctx.db, ctx.principal, requester_id=body.requester_id or ctx.principal.employee_id, database_id=body.database_id, schema=body.schema_name,
-                                  privileges=list(body.privileges), reason=body.reason, incident_ref=body.incident_ref, duration_hours=body.duration_hours)
+    em = emergency.open_emergency(
+        ctx.db,
+        ctx.principal,
+        requester_id=body.requester_id or ctx.principal.employee_id,
+        database_id=body.database_id,
+        schema=body.schema_name,
+        privileges=list(body.privileges),
+        reason=body.reason,
+        incident_ref=body.incident_ref,
+        duration_hours=body.duration_hours,
+    )
     after_change(ctx.db)
     return {"id": em.id, "status": em.status, "activationMode": em.activation_mode, "expiresAt": iso(em.expires_at)}
 
@@ -88,8 +97,12 @@ def review(emergency_id: str, body: ReviewIn, ctx: Ctx = Depends(current_ctx)) -
 
 @router.get("/emergency/policy")
 def policy(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    return {"eligibleGroups": emergency.eligible_groups(ctx.db), "maxHours": 8, "forbiddenPrivileges": sorted(emergency.FORBIDDEN_PRIVS),
-            "canSelfActivateOn": sorted(ctx.principal.owned_db_ids) if not ctx.principal.is_admin else ["*"]}
+    return {
+        "eligibleGroups": emergency.eligible_groups(ctx.db),
+        "maxHours": 8,
+        "forbiddenPrivileges": sorted(emergency.FORBIDDEN_PRIVS),
+        "canSelfActivateOn": sorted(ctx.principal.owned_db_ids) if not ctx.principal.is_admin else ["*"],
+    }
 
 
 @router.put("/emergency/policy/groups")
@@ -102,4 +115,7 @@ def job_history(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
     if not ctx.principal.is_admin:
         raise Forbidden("Only a governance administrator can view job history.")
     rows = ctx.db.scalars(select(JobRun).order_by(JobRun.id.desc()).limit(100)).all()
-    return [{"job": r.job, "startedAt": iso(r.started_at), "finishedAt": iso(r.finished_at), "ok": r.ok, "changed": r.changed, "error": r.error} for r in rows]
+    return [
+        {"job": r.job, "startedAt": iso(r.started_at), "finishedAt": iso(r.finished_at), "ok": r.ok, "changed": r.changed, "error": r.error}
+        for r in rows
+    ]

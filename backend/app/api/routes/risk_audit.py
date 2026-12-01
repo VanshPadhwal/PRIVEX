@@ -49,16 +49,28 @@ def _visible_finding(ctx: Ctx, finding_id: str) -> RiskFinding:
 @router.get("/risks/meta")
 def risk_meta(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
     findings = ctx.db.scalars(select(RiskFinding)).all()
-    return {"labels": RISK_TYPE_LABEL, "thresholds": DETECTION_THRESHOLDS, "sodRules": [{"id": r["id"], "name": r["name"]} for r in SOD_RULES],
-            "score": risk_score(list(findings)) if ctx.principal.is_admin else None}
+    return {
+        "labels": RISK_TYPE_LABEL,
+        "thresholds": DETECTION_THRESHOLDS,
+        "sodRules": [{"id": r["id"], "name": r["name"]} for r in SOD_RULES],
+        "score": risk_score(list(findings)) if ctx.principal.is_admin else None,
+    }
 
 
 @router.post("/risks/scan")
 def run_scan(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
     require_admin(ctx.principal)
     r = reconcile(ctx.db, actor=ctx.principal.employee_id)
-    audit.record(ctx.db, action="RISK_SCAN_RUN", actor_id=ctx.principal.employee_id, resource="Risk detection scan", previous_state="—", new_state="Completed",
-                 details=f"Manual scan: {len(r.created)} new, {len(r.auto_resolved)} auto-resolved, {len(r.reopened)} reopened.", ip=ctx.ip)
+    audit.record(
+        ctx.db,
+        action="RISK_SCAN_RUN",
+        actor_id=ctx.principal.employee_id,
+        resource="Risk detection scan",
+        previous_state="—",
+        new_state="Completed",
+        details=f"Manual scan: {len(r.created)} new, {len(r.auto_resolved)} auto-resolved, {len(r.reopened)} reopened.",
+        ip=ctx.ip,
+    )
     ctx.db.commit()
     open_n = ctx.db.scalar(select(func.count()).select_from(RiskFinding).where(RiskFinding.status.in_(("Open", "Investigating"))))
     return {"created": len(r.created), "autoResolved": len(r.auto_resolved), "reopened": len(r.reopened), "open": open_n}
@@ -93,11 +105,18 @@ def add_note(finding_id: str, body: NoteIn, ctx: Ctx = Depends(current_ctx)) -> 
 @router.get("/risks/{finding_id}/history")
 def history(finding_id: str, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
     f = _visible_finding(ctx, finding_id)
-    hist = ctx.db.scalars(select(RiskFindingHistory).where(RiskFindingHistory.finding_id == f.id).order_by(RiskFindingHistory.at, RiskFindingHistory.id)).all()
+    hist = ctx.db.scalars(
+        select(RiskFindingHistory).where(RiskFindingHistory.finding_id == f.id).order_by(RiskFindingHistory.at, RiskFindingHistory.id)
+    ).all()
     rems = ctx.db.scalars(select(RiskRemediation).where(RiskRemediation.finding_id == f.id).order_by(RiskRemediation.applied_at)).all()
     return {
-        "history": [{"at": iso(h.at), "actor": h.actor, "from": h.from_status, "to": h.to_status, "severity": h.severity, "note": h.note} for h in hist],
-        "remediations": [{"at": iso(r.applied_at), "by": r.applied_by, "option": r.option_id, "label": r.label, "summary": r.summary} for r in rems],
+        "history": [
+            {"at": iso(h.at), "actor": h.actor, "from": h.from_status, "to": h.to_status, "severity": h.severity, "note": h.note}
+            for h in hist
+        ],
+        "remediations": [
+            {"at": iso(r.applied_at), "by": r.applied_by, "option": r.option_id, "label": r.label, "summary": r.summary} for r in rems
+        ],
     }
 
 
@@ -148,7 +167,12 @@ def list_audit(
         q = q.where(or_(*conds))
     if before_seq:
         q = q.where(AuditEvent.seq < before_seq)
-    for col, val in ((AuditEvent.action, action), (AuditEvent.actor_id, actor_id), (AuditEvent.employee_id, employee_id), (AuditEvent.database_id, database_id)):
+    for col, val in (
+        (AuditEvent.action, action),
+        (AuditEvent.actor_id, actor_id),
+        (AuditEvent.employee_id, employee_id),
+        (AuditEvent.database_id, database_id),
+    ):
         if val:
             q = q.where(col == val)
     if since:
@@ -157,9 +181,27 @@ def list_audit(
         q = q.where(AuditEvent.effective_ts <= until)
     rows = ctx.db.scalars(q.order_by(AuditEvent.seq.desc()).limit(limit)).all()
     return {
-        "events": [{"seq": e.seq, "id": e.id, "timestamp": iso(e.effective_ts), "recordedAt": iso(e.ts), "actorId": e.actor_id, "action": e.action, "employeeId": e.employee_id,
-                    "resource": e.resource, "databaseId": e.database_id, "previousState": e.previous_state, "newState": e.new_state, "details": e.details,
-                    "ip": e.ip if p.is_admin else None, "requestId": e.request_id, "prevHash": e.prev_hash, "hash": e.hash} for e in rows],
+        "events": [
+            {
+                "seq": e.seq,
+                "id": e.id,
+                "timestamp": iso(e.effective_ts),
+                "recordedAt": iso(e.ts),
+                "actorId": e.actor_id,
+                "action": e.action,
+                "employeeId": e.employee_id,
+                "resource": e.resource,
+                "databaseId": e.database_id,
+                "previousState": e.previous_state,
+                "newState": e.new_state,
+                "details": e.details,
+                "ip": e.ip if p.is_admin else None,
+                "requestId": e.request_id,
+                "prevHash": e.prev_hash,
+                "hash": e.hash,
+            }
+            for e in rows
+        ],
         "nextBeforeSeq": rows[-1].seq if len(rows) == limit else None,
     }
 
@@ -169,5 +211,11 @@ def verify_audit(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
     if not ctx.principal.is_admin:
         raise Forbidden("Only a governance administrator can verify the audit chain.")
     r = audit.verify_chain(ctx.db)
-    return {"ok": r.ok, "events": r.events, "firstBadSeq": r.first_bad_seq, "reason": r.reason, "headHash": r.head_hash,
-            "limits": "Tamper-evident, not tamper-proof: someone with full database control could rewrite and re-hash the whole chain. Export the head hash periodically to an external system to detect that."}
+    return {
+        "ok": r.ok,
+        "events": r.events,
+        "firstBadSeq": r.first_bad_seq,
+        "reason": r.reason,
+        "headHash": r.head_hash,
+        "limits": "Tamper-evident, not tamper-proof: someone with full database control could rewrite and re-hash the whole chain. Export the head hash periodically to an external system to detect that.",
+    }

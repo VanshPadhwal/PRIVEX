@@ -26,7 +26,9 @@ def _db_with_owner(db):
 
     for e in ("E1", "E2", "E3"):
         make_person(db, e)
-    db.add(DatabaseAsset(id="DB1", name="core", engine="PostgreSQL", environment="Production", criticality="High", sensitivity="Restricted"))
+    db.add(
+        DatabaseAsset(id="DB1", name="core", engine="PostgreSQL", environment="Production", criticality="High", sensitivity="Restricted")
+    )
     db.add(DatabaseAsset(id="DB2", name="other", engine="MySQL", environment="Development", criticality="Low", sensitivity="Internal"))
     db.flush()
     db.add(DatabaseOwner(database_id="DB1", employee_id="E2", is_primary=True))

@@ -12,7 +12,7 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 
 log = logging.getLogger("privex")
 
@@ -27,11 +27,32 @@ async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
         scheduler = Scheduler(interval_seconds=settings.job_interval_seconds)
         scheduler.start()
     log.info("privex api started", extra={"env": settings.env, "demo_mode": settings.demo_mode, "jobs": bool(scheduler)})
+    if settings.env != "test":
+        _warn_if_privileged_db_role()
     try:
         yield
     finally:
         if scheduler:
             await scheduler.stop()
+
+
+def _warn_if_privileged_db_role() -> None:
+    """Log (never fail start-up) when the runtime database role could tamper with the audit trail."""
+    from app.db.roles import runtime_role_problems
+    from app.db.session import get_sessionmaker
+
+    try:
+        with get_sessionmaker()() as db:
+            problems = runtime_role_problems(db)
+    except Exception:  # the readiness probe reports database problems
+        return
+    if problems:
+        log.warning(
+            "runtime database role is over-privileged: " + "; ".join(problems) + ". Run with a separate role (privex grant-app-role).",
+            extra={"db_role_hardened": False},
+        )
+    else:
+        log.info("runtime database role is least-privileged", extra={"db_role_hardened": True})
 
 
 def create_app() -> FastAPI:
@@ -48,7 +69,8 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url=None if prod else "/api/openapi.json",
     )
-    app.add_middleware(RequestContextMiddleware, hsts=prod)
+    app.add_middleware(BodySizeLimitMiddleware)
+    app.add_middleware(RequestContextMiddleware, hsts=prod)  # outermost: adds headers to every response
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,

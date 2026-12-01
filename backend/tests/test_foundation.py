@@ -67,9 +67,15 @@ def test_models_match_migrations(fresh_db_url):
 
 def _seed_minimal(db):
     db.execute(text("INSERT INTO departments (id, name, code) VALUES ('D1','Eng','ENG')"))
-    db.execute(text("INSERT INTO employees (id, name, email, department_id, hire_date) VALUES ('E1','A','a@x.test','D1','2024-01-01'), ('E2','B','b@x.test','D1','2024-01-01')"))
     db.execute(
-        text("INSERT INTO databases (id, name, engine, environment, criticality, sensitivity) VALUES ('DB1','core','PostgreSQL','Production','High','Restricted')")
+        text(
+            "INSERT INTO employees (id, name, email, department_id, hire_date) VALUES ('E1','A','a@x.test','D1','2024-01-01'), ('E2','B','b@x.test','D1','2024-01-01')"
+        )
+    )
+    db.execute(
+        text(
+            "INSERT INTO databases (id, name, engine, environment, criticality, sensitivity) VALUES ('DB1','core','PostgreSQL','Production','High','Restricted')"
+        )
     )
     db.commit()
 
@@ -79,16 +85,28 @@ def test_privilege_and_scope_constraints(db):
     now = datetime.now(UTC)
     base = "INSERT INTO access_grants (id, principal_type, principal_id, database_id, privileges, granted_by, granted_at, is_temporary, status, source{extra}) VALUES "
     with pytest.raises(IntegrityError):
-        db.execute(text(base.format(extra="") + "('G1','employee','E1','DB1', ARRAY['SUDO'], 'E2', :t, false, 'active', 'manual')"), {"t": now})
+        db.execute(
+            text(base.format(extra="") + "('G1','employee','E1','DB1', ARRAY['SUDO'], 'E2', :t, false, 'active', 'manual')"), {"t": now}
+        )
     db.rollback()
     with pytest.raises(IntegrityError):  # empty privilege list
-        db.execute(text(base.format(extra="") + "('G1','employee','E1','DB1', ARRAY[]::text[], 'E2', :t, false, 'active', 'manual')"), {"t": now})
+        db.execute(
+            text(base.format(extra="") + "('G1','employee','E1','DB1', ARRAY[]::text[], 'E2', :t, false, 'active', 'manual')"), {"t": now}
+        )
     db.rollback()
     with pytest.raises(IntegrityError):  # temporary grant without expiry
-        db.execute(text(base.format(extra="") + "('G1','employee','E1','DB1', ARRAY['SELECT'], 'E2', :t, true, 'active', 'manual')"), {"t": now})
+        db.execute(
+            text(base.format(extra="") + "('G1','employee','E1','DB1', ARRAY['SELECT'], 'E2', :t, true, 'active', 'manual')"), {"t": now}
+        )
     db.rollback()
     with pytest.raises(IntegrityError):  # table without schema
-        db.execute(text(base.format(extra=", table_name") + "('G1','employee','E1','DB1', ARRAY['SELECT'], 'E2', :t, false, 'active', 'manual', 't')"), {"t": now})
+        db.execute(
+            text(
+                base.format(extra=", table_name")
+                + "('G1','employee','E1','DB1', ARRAY['SELECT'], 'E2', :t, false, 'active', 'manual', 't')"
+            ),
+            {"t": now},
+        )
     db.rollback()
 
 
@@ -132,7 +150,9 @@ def test_emergency_duration_capped_at_8_hours(db):
 def test_audit_events_are_append_only(db):
     now = datetime.now(UTC)
     db.execute(
-        text("INSERT INTO audit_events (seq, id, ts, effective_ts, actor_id, action, prev_hash, hash) VALUES (1,'EVT-1',:t,:t,'system','TEST',:p,:h)"),
+        text(
+            "INSERT INTO audit_events (seq, id, ts, effective_ts, actor_id, action, prev_hash, hash) VALUES (1,'EVT-1',:t,:t,'system','TEST',:p,:h)"
+        ),
         {"t": now, "p": "0" * 64, "h": "a" * 64},
     )
     db.commit()
@@ -147,6 +167,26 @@ def test_production_config_rejects_unsafe_values(monkeypatch):
     from app.core.config import Settings
 
     with pytest.raises(ValueError, match="Unsafe production configuration"):
-        Settings(env="production", database_url="postgresql+psycopg://u:change-me@h/db", data_encryption_key="short", cookie_secure=False, demo_mode=True)  # type: ignore[call-arg]
-    ok = Settings(env="production", database_url="postgresql+psycopg://u:s3cret-value-123@h/db", data_encryption_key="k" * 44, cookie_secure=True, demo_mode=False)  # type: ignore[call-arg]
+        Settings(
+            env="production",
+            database_url="postgresql+psycopg://u:change-me@h/db",
+            data_encryption_key="short",
+            cookie_secure=False,
+            demo_mode=True,
+        )  # type: ignore[call-arg]
+    safe = {"env": "production", "data_encryption_key": "k" * 44, "cookie_secure": True, "demo_mode": False}
+    # The API must not run as the owner account in production (it could disable the audit trigger).
+    with pytest.raises(ValueError, match="PRIVEX_MIGRATION_DATABASE_URL must be set"):
+        Settings(database_url="postgresql+psycopg://u:s3cret-value-123@h/db", **safe)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="different"):
+        Settings(
+            database_url="postgresql+psycopg://owner:s3cret-value-123@h/db",
+            migration_database_url="postgresql+psycopg://owner:s3cret-value-123@h/db",
+            **safe,  # type: ignore[arg-type]
+        )
+    ok = Settings(
+        database_url="postgresql+psycopg://privex_app:s3cret-value-123@h/db",
+        migration_database_url="postgresql+psycopg://owner:0wner-value-456@h/db",
+        **safe,  # type: ignore[arg-type]
+    )
     assert ok.env == "production"

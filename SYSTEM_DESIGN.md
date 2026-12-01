@@ -2,7 +2,11 @@
 
 ## 1. Architecture overview
 
-PRIVEX is a single-page application with no backend. All governance logic runs in the browser over an in-memory model that is persisted to LocalStorage.
+> **Current architecture.** PRIVEX is now full-stack. The FastAPI backend owns identity, authorisation, persistence (PostgreSQL), the hash-chained audit trail, background jobs and connectors; see [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md). The browser loads a scoped snapshot from `GET /api/state` and sends every change to the API.
+>
+> The client-side store and services described below are the original prototype design. They remain in the code for presentation logic (explainer, impact previews, reports) and for the `npm run verify` suite. The authoritative rules are their Python ports on the server, kept in parity by tests. The permission model, workflows and risk rules in sections 2–5 are unchanged and apply to both.
+
+Original prototype architecture:
 
 ```
 ┌──────────────────────────── Browser ────────────────────────────┐
@@ -145,29 +149,29 @@ Campaigns snapshot effective permissions into review items. *Keep* certifies; *R
 ### 5.6 Emergency (break-glass) access
 Activation requires requester, `INC-` reference, reason (≥ 20 chars), privileges and expiry (≤ 8h) and typed confirmation. A temporary assignment with `source = emergency` is created immediately; actions logged during the session are written both to the session and to the audit trail (`EMERGENCY_ACTION_LOGGED`); the session ends by expiry or early revocation; a post-incident review (outcome + notes) is mandatory and cannot be done by the requester.
 
-## 6. Authorisation model (`services/authz.ts`)
+## 6. Authorisation model (server: `backend/app/services/authz.py`; client hints: `services/authz.ts`)
 | Persona type | Can do |
 |---|---|
 | Governance administrator (Ananya Iyer) | Everything, including remediation, Joiner/Mover/Leaver, membership changes, recommendations, review campaigns |
 | Data owner (e.g. Priya Venkatesh for payments-gateway and finance-ledger) | Approve/reject requests and extensions, revoke grants and review break-glass sessions **for databases they own**; certify reviews assigned to them |
 | Any employee | Request access **for themselves**, cancel own requests, request extensions for and relinquish own grants, activate break-glass **for themselves** (admins may act on behalf of others). Investigation notes, the demo clock and all remediation are admin-only |
 
-Nobody can approve their own request or review their own break-glass session. Rules are enforced twice: the UI disables the control and explains why, and the store action refuses the mutation. The store also re-validates request input (scope exists, justification ≥ 20 characters, ADMIN/DROP ≤ 72 hours) and break-glass input (`INC-` reference, reason, 1–8 hours, no duplicate active session). These checks run in the browser; see the security limitations in the README.
+Nobody can approve their own request or review their own break-glass session. The **server** enforces these rules for every request, from the signed-in session. Self-approval is also blocked by database CHECK constraints, and concurrent decisions use row locks. The UI only disables controls and explains why; `services/authz.ts` is presentation hints and is never trusted. The full matrix is in [docs/AUTHORIZATION_MATRIX.md](docs/AUTHORIZATION_MATRIX.md). Personas are separate sign-in accounts; there is no persona switching.
 
 ## 7. Audit model
-Every mutation writes `AuditEvent { id, timestamp, actorId, action, employeeId?, resource, databaseId?, previousState, newState, details }`. IDs are sequential (`EVT-10001…`). Events are never edited or deleted; the Audit Trail page groups actions into categories for filtering and exports CSV / print.
+Every mutation writes `AuditEvent { id, timestamp, actorId, action, employeeId?, resource, databaseId?, previousState, newState, details }` on the server, in the same transaction as the change. Events are append-only: a database trigger rejects UPDATE, DELETE and TRUNCATE. They are hash-chained (each hash covers the previous one), and `privex verify-audit` or Settings → *Verify audit hash chain* recomputes the chain. The Audit Trail page groups actions into categories for filtering and exports CSV / print. Limits: [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md#audit-integrity).
 
 ## 8. State and persistence
-- One `AppState` object; `mutate()` clones with `structuredClone`, applies the change, runs `finalize()`, then persists to `localStorage['privex.state']`.
-- `version` guards schema changes — an incompatible saved state is replaced by a fresh seed.
-- Theme mode (`privex.themeMode`: hybrid, light or dark), sidebar state (`privex.sidebar`) and session flag (`privex.session`) are stored separately.
+- PostgreSQL is the only source of truth. The SPA holds a snapshot from `GET /api/state` (scoped to the signed-in person), refreshes it after each change and polls every 15 seconds.
+- Schema changes go through Alembic migrations, applied on API start.
+- The browser stores only display preferences: theme mode (`privex.themeMode`) and sidebar state (`privex.sidebar`). The prototype's `privex.state` and `privex.session` keys are deleted on start. The session is an HttpOnly cookie that page scripts cannot read.
 
 ## 9. UI architecture
 - Routes are declared once in `src/routes.tsx`: each page is a lazily loaded chunk with a page-shaped skeleton, preloaded on link hover/focus and in idle time after the first page renders.
 - Motion primitives and tokens live in `src/motion/index.tsx` (see DESIGN_DECISIONS D16).
-- `AppShell` = collapsible Sidebar (grouped navigation, assistant, settings, profile) + Topbar (breadcrumbs, global search, notifications, Appearance menu, profile/persona menu) + routed page inside an error boundary + Assistant panel.
+- `AppShell` = collapsible Sidebar (grouped navigation, assistant, settings, profile) + Topbar (breadcrumbs, global search, notifications, Appearance menu, profile menu with sign-out) + routed page inside an error boundary + Assistant panel.
 - Reusable components: `Card`, `StatCard`, `Badge`, `Tabs`, `Segmented`, `Tooltip`, `DataTable` (sorting, pagination), `Modal` (optional dark focus header), `Drawer`, `ConfirmDialog`, `PermissionExplainer`, `AccessDiffView`, `InheritanceGraph`.
 - Design tokens in `tailwind.config.js`: neutral `slate` scale (canvas `#F5F7F9`, border `#E5E9EE`, text `#18232D` / `#697586` / `#98A2B3`), teal `brand` accent (`#0F766E`), semantic `success` / `warning` / `critical` / `info`, dark surfaces `navy`, and CSS-variable colours `nav-*` (sidebar) and `ink-*` (dark focus panels) that change with `data-theme`. Component classes (`.btn-*`, `.card`, `.input`, `.menu`, `.ink`) live in `src/styles/index.css`. See DESIGN_DECISIONS D11, D15, D16.
 
 ## 10. Verification
-`scripts/verify.ts` is bundled with esbuild and run in Node (`npm run verify`). It drives the real store actions against a fresh seed with the same `finalize()` pipeline as the UI and asserts 93 behaviours (see README).
+`scripts/verify.ts` is bundled with esbuild and run in Node (`npm run verify`). It drives the prototype store actions against a fresh seed with the same `finalize()` pipeline and asserts 95 behaviours. The server has its own pytest suite; see [docs/TESTING.md](docs/TESTING.md).

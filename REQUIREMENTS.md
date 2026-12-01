@@ -2,7 +2,7 @@
 
 **Product:** PRIVEX — Intelligent Database Access Governance
 **Tagline:** Secure access. Smarter permissions. Complete visibility.
-**Type:** Academic prototype with realistic mock data and simulated operations.
+**Type:** Full-stack application (React SPA, FastAPI, PostgreSQL) with a fictional demo organisation. Originally built as a browser-only prototype; this document records the requirements of that prototype. Server-side requirements and their implementation are in [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md), [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) and [docs/TESTING.md](docs/TESTING.md).
 
 This document lists the requirements PRIVEX was built against and where each one is implemented. Status legend: ✅ implemented and verified · 🟡 implemented with a documented simplification.
 
@@ -26,7 +26,7 @@ This document lists the requirements PRIVEX was built against and where each one
 | Employee | Rahul Sharma (Senior Backend Developer) | Request access, understand own permissions |
 | Auditor | Any persona | Filter and export evidence |
 
-Personas are switchable from the profile menu or Settings.
+Each persona is a separate sign-in account in demo mode. There is no persona switching; sign out and sign in as another person.
 
 ## 4. Functional requirements
 

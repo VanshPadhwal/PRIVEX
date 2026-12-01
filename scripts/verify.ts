@@ -8,6 +8,7 @@ import { generateRecommendations } from '../src/services/recommendations';
 import { answer } from '../src/services/assistant';
 import { buildReport, REPORT_LIST, resolveReportId } from '../src/services/reports';
 import { toCsv } from '../src/utils/csv';
+import { safeInternalPath } from '../src/utils/format';
 import { simNow } from '../src/utils/time';
 import { nativeGrant } from '../src/services/engines';
 import type { AppState } from '../src/types';
@@ -233,6 +234,8 @@ check('CSV escaping (RFC 4180)', toCsv(['a', 'b'], [['x,y', 'say "hi"']]) === 'a
 check('state survives JSON round-trip (LocalStorage)', JSON.stringify(JSON.parse(JSON.stringify(state))) === JSON.stringify(state));
 check('every audit event ID is unique', new Set(state.audit.map((e) => e.id)).size === state.audit.length);
 check('aggregate merges duplicate scopes', aggregate(eff).length <= eff.length);
+check('internal paths allowed', ['/databases', '/approvals?request=REQ-1', '/risk-center#x'].every((p) => safeInternalPath(p) === p));
+check('external and ambiguous paths rejected', ['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '/ space', '', null].every((p) => safeInternalPath(p) === null));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -56,3 +56,11 @@ The schema is created by a single Alembic migration, `backend/alembic/versions/*
 - marks people and databases with `is_demo = true` and telemetry with `source = 'demo'`;
 - imports the seed's audit history into the chain, with details prefixed `[demo history]`;
 - creates demo sign-in accounts with random per-install passwords, written to the git-ignored `backend/.demo-credentials`.
+
+## Database roles
+| Role | Used by | Rights |
+|---|---|---|
+| Owner (`POSTGRES_USER`, via `PRIVEX_MIGRATION_DATABASE_URL`) | Alembic migrations, `privex grant-app-role`, backups | Owns every table, sequence and trigger |
+| Runtime (`privex_app` in Compose, via `PRIVEX_DATABASE_URL`) | The API and its background jobs | `CONNECT`; `USAGE` on schema `public` (no `CREATE`); `SELECT, INSERT, UPDATE, DELETE` on governance tables; only `SELECT, INSERT` on `audit_events`; `SELECT` on `alembic_version`; `USAGE, SELECT, UPDATE` on sequences. Not a superuser, cannot create roles or databases, owns nothing. |
+
+`privex grant-app-role` is idempotent. The API container runs it after every `alembic upgrade head`, so tables added by later migrations are covered. Roles are cluster-wide and are not included in `pg_dump` output when restoring with `--no-privileges`.

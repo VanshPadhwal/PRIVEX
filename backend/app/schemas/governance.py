@@ -16,7 +16,9 @@ class Body(BaseModel):
 
 
 class RequestCreate(Body):
-    requester_id: str | None = Field(default=None, max_length=32, description="Defaults to the signed-in person; only administrators may submit for others.")
+    requester_id: str | None = Field(
+        default=None, max_length=32, description="Defaults to the signed-in person; only administrators may submit for others."
+    )
     database_id: str = Field(min_length=1, max_length=32)
     schema_name: str | None = Ident
     table_name: str | None = Ident

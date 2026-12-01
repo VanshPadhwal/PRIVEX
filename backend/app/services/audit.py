@@ -25,7 +25,20 @@ from app.services.clock import business_now, utcnow
 
 GENESIS = "0" * 64
 AUDIT_LOCK_KEY = 0x41554454  # "AUDT"
-HASHED_FIELDS = ("seq", "id", "ts", "effective_ts", "actor_id", "action", "employee_id", "resource", "database_id", "previous_state", "new_state", "details")
+HASHED_FIELDS = (
+    "seq",
+    "id",
+    "ts",
+    "effective_ts",
+    "actor_id",
+    "action",
+    "employee_id",
+    "resource",
+    "database_id",
+    "previous_state",
+    "new_state",
+    "details",
+)
 
 # Keys that must never be written into an audit event, whatever a caller passes.
 _FORBIDDEN_SUBSTRINGS = ("password", "secret", "token", "csrf")

@@ -54,8 +54,9 @@ Set the connector password, using `TARGET_PG_CONNECTOR_PASSWORD` from `.env`:
 ```bash
 docker compose exec target-pg psql -U target_admin -d analytics -c "ALTER ROLE privex_connector PASSWORD '<value from .env>'"
 ```
-Then, as a governance administrator, call `POST /api/connectors` with:
+Then, as a governance administrator, add the connection in **DB Connectors → Add connection** (or call `POST /api/connectors`) with:
 - `database_id`: `DB06` (the demo's analytics warehouse, a PostgreSQL database)
-- host `127.0.0.1`, port `5433`, `dbname` `analytics`, username `privex_connector`
+- host `127.0.0.1`, port `5433` when the API runs on the host, or host `target-pg`, port `5432` when it runs in Docker Compose. Use **Edit target** to re-point an existing connection; this resets it to untested and read-only.
+- `dbname` `analytics`, username `privex_connector`
 
 Integration tests (`backend/tests/test_connectors.py`) run against this container and are skipped with a reason when it is not running.

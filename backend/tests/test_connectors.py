@@ -13,8 +13,7 @@ import psycopg
 import pytest
 from sqlalchemy import text
 
-from tests.helpers import post
-from tests.test_governance import ADMIN, KARTHIK, NEHA, RAHUL, as_user, demo  # noqa: F401
+from tests.helpers import ADMIN, KARTHIK, NEHA, RAHUL, post
 
 TARGET = {"host": "127.0.0.1", "port": 5433, "dbname": "analytics", "username": "privex_connector"}
 
@@ -35,7 +34,9 @@ ADMIN_PW = _env("TARGET_PG_PASSWORD")
 
 
 def _target_admin():
-    return psycopg.connect(host="127.0.0.1", port=5433, dbname="analytics", user="target_admin", password=ADMIN_PW, connect_timeout=3, autocommit=True)
+    return psycopg.connect(
+        host="127.0.0.1", port=5433, dbname="analytics", user="target_admin", password=ADMIN_PW, connect_timeout=3, autocommit=True
+    )
 
 
 def _reachable() -> bool:
@@ -48,7 +49,10 @@ def _reachable() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(not _reachable(), reason="sample target database not running (docker compose --profile connectors up -d target-pg) or passwords missing in .env")
+pytestmark = pytest.mark.skipif(
+    not _reachable(),
+    reason="sample target database not running (docker compose --profile connectors up -d target-pg) or passwords missing in .env",
+)
 
 
 def _has(role: str, obj: str, priv: str) -> bool:
@@ -79,12 +83,22 @@ def _reset_target() -> None:
 
 
 def _connect(admin, mode="read_only", password=None):
-    return post(admin, "/api/connectors", {**TARGET, "database_id": "DB06", "password": password or CONNECTOR_PW, "mode": mode, "ssl_mode": "disable"})
+    return post(
+        admin,
+        "/api/connectors",
+        {**TARGET, "database_id": "DB06", "password": password or CONNECTOR_PW, "mode": mode, "ssl_mode": "disable"},
+    )
 
 
 def _approved_grant(as_user, schema="marts", table="fct_transactions"):
     neha, karthik = as_user(NEHA), as_user(KARTHIK)
-    body = {"database_id": "DB06", "schema_name": schema, "privileges": ["SELECT"], "duration_hours": 24, "justification": "Validate revenue numbers for the Q4 dashboard."}
+    body = {
+        "database_id": "DB06",
+        "schema_name": schema,
+        "privileges": ["SELECT"],
+        "duration_hours": 24,
+        "justification": "Validate revenue numbers for the Q4 dashboard.",
+    }
     if table:
         body["table_name"] = table
     rid = post(neha, "/api/requests", body).json()["id"]
@@ -115,9 +129,27 @@ def test_test_and_discover_read_only(as_user):
     assert any(g["grantee"] == "reporting_ro" and g["table"] == "revenue_daily" for g in d["tableGrants"])
 
 
+def test_repointing_a_connection_resets_trust(as_user, db):
+    from tests.helpers import csrf
+
+    admin, karthik = as_user(ADMIN), as_user(KARTHIK)
+    cid = _connect(admin, mode="managed").json()["id"]
+    assert post(admin, f"/api/connectors/{cid}/test").json()["ok"]
+    # Only administrators may move a connection; the owner may not.
+    assert karthik.patch(f"/api/connectors/{cid}", json={"host": "db.elsewhere.test"}, headers=csrf(karthik)).status_code == 403
+    assert admin.patch(f"/api/connectors/{cid}", json={"host": "bad host!"}, headers=csrf(admin)).status_code == 422
+    r = admin.patch(f"/api/connectors/{cid}", json={"host": "localhost"}, headers=csrf(admin))
+    assert r.status_code == 200, r.text
+    c = r.json()
+    assert c["host"] == "localhost" and c["status"] == "untested" and c["mode"] == "read_only"  # must be re-tested and re-allowed
+    db.expire_all()
+    last = db.execute(text("SELECT action, new_state FROM audit_events ORDER BY seq DESC LIMIT 1")).one()
+    assert last[0] == "DB_CONNECTION_UPDATED" and "host 127.0.0.1 → localhost" in last[1] and "read_only" in last[1]
+
+
 def test_wrong_password_reported_without_secret(as_user):
     admin = as_user(ADMIN)
-    cid = _connect(admin, password="definitely-wrong-password").json()["id"]
+    cid = _connect(admin, password="definitely-wrong-password").json()["id"]  # noqa: S106  (deliberately wrong)
     t = post(admin, f"/api/connectors/{cid}/test").json()
     assert t["ok"] is False and t["error"] and "definitely-wrong-password" not in t["error"]
 
@@ -174,14 +206,23 @@ def test_refuses_dangerous_targets_and_injection(as_user):
     for role in ("target_admin", "public", "privex_connector", "no_such_role"):
         r = post(karthik, "/api/connector-operations", {"grant_id": gid, "kind": "grant", "target_role": role})
         assert r.status_code == 422, role
-    assert post(karthik, "/api/connector-operations", {"grant_id": gid, "kind": "grant", "target_role": 'x"; DROP TABLE marts.dim_customers; --'}).status_code == 422
+    assert (
+        post(
+            karthik,
+            "/api/connector-operations",
+            {"grant_id": gid, "kind": "grant", "target_role": 'x"; DROP TABLE marts.dim_customers; --'},
+        ).status_code
+        == 422
+    )
     with _target_admin() as c:
         assert c.execute("SELECT count(*) FROM information_schema.tables WHERE table_name='dim_customers'").fetchone()[0] == 1
 
 
 def test_unsupported_privileges_and_engines(as_user):
     admin = as_user(ADMIN)
-    r = post(admin, "/api/connectors", {**TARGET, "database_id": "DB02", "password": "x", "ssl_mode": "disable"})  # payments-gateway is Oracle
+    r = post(
+        admin, "/api/connectors", {**TARGET, "database_id": "DB02", "password": "x", "ssl_mode": "disable"}
+    )  # payments-gateway is Oracle
     assert r.status_code == 422 and "not supported" in r.json()["error"]["message"]
     caps = admin.get("/api/connectors/capabilities").json()
     assert caps["PostgreSQL"]["status"] == "implemented" and caps["Oracle"]["status"].startswith("designed")

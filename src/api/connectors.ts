@@ -90,7 +90,8 @@ export const connectorsApi = {
   list: () => api.get<Connection[]>('/connectors'),
   // New connections always start read-only; switching to managed is a separate, audited step.
   create: (body: NewConnection) => api.post<Connection>('/connectors', { ...body, mode: 'read_only' }),
-  update: (id: number, body: { password?: string; mode?: 'read_only' | 'managed'; disabled?: boolean }) => api.patch<Connection>(`/connectors/${id}`, body),
+  update: (id: number, body: { password?: string; mode?: 'read_only' | 'managed'; disabled?: boolean } & Partial<Pick<NewConnection, 'host' | 'port' | 'dbname' | 'username' | 'ssl_mode'>>) =>
+    api.patch<Connection>(`/connectors/${id}`, body),
   test: (id: number) => api.post<TestResult>(`/connectors/${id}/test`),
   discover: (id: number) => api.post<Discovery>(`/connectors/${id}/discover`),
   operations: () => api.get<Operation[]>('/connector-operations'),

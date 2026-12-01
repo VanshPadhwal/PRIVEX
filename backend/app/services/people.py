@@ -48,7 +48,16 @@ def add_membership(db: Session, emp: Employee, kind: str, target_id: str, *, act
         return False
     db.add(GroupMember(group_id=target_id, employee_id=emp.id) if kind == "group" else EmployeeRole(employee_id=emp.id, role_id=target_id))
     db.flush()
-    audit.record(db, action="MEMBERSHIP_ADDED", actor_id=actor, employee_id=emp.id, resource=f"{'Group' if kind == 'group' else 'Role'}: {label}", previous_state="Not a member", new_state="Member", details=reason)
+    audit.record(
+        db,
+        action="MEMBERSHIP_ADDED",
+        actor_id=actor,
+        employee_id=emp.id,
+        resource=f"{'Group' if kind == 'group' else 'Role'}: {label}",
+        previous_state="Not a member",
+        new_state="Member",
+        details=reason,
+    )
     return True
 
 
@@ -60,7 +69,16 @@ def remove_membership(db: Session, emp: Employee, kind: str, target_id: str, *, 
         n = db.execute(delete(EmployeeRole).where(EmployeeRole.employee_id == emp.id, EmployeeRole.role_id == target_id)).rowcount
     if not n:
         return False
-    audit.record(db, action="MEMBERSHIP_REMOVED", actor_id=actor, employee_id=emp.id, resource=f"{'Group' if kind == 'group' else 'Role'}: {label}", previous_state="Member", new_state="Not a member", details=reason)
+    audit.record(
+        db,
+        action="MEMBERSHIP_REMOVED",
+        actor_id=actor,
+        employee_id=emp.id,
+        resource=f"{'Group' if kind == 'group' else 'Role'}: {label}",
+        previous_state="Member",
+        new_state="Not a member",
+        details=reason,
+    )
     return True
 
 
@@ -78,9 +96,15 @@ def deprovision(db: Session, emp: Employee, *, actor: str, reason: str) -> None:
         remove_membership(db, emp, "group", gid, actor=actor, reason=reason)
     for rid in list(db.scalars(select(EmployeeRole.role_id).where(EmployeeRole.employee_id == emp.id))):
         remove_membership(db, emp, "role", rid, actor=actor, reason=reason)
-    for g in db.scalars(select(AccessGrant).where(AccessGrant.principal_type == "employee", AccessGrant.principal_id == emp.id, AccessGrant.status == "active").with_for_update()):
+    for g in db.scalars(
+        select(AccessGrant)
+        .where(AccessGrant.principal_type == "employee", AccessGrant.principal_id == emp.id, AccessGrant.status == "active")
+        .with_for_update()
+    ):
         revoke_grant_row(db, g, actor=actor, reason=reason)
-    for em in db.scalars(select(EmergencySession).where(EmergencySession.requester_id == emp.id, EmergencySession.status == "Active").with_for_update()):
+    for em in db.scalars(
+        select(EmergencySession).where(EmergencySession.requester_id == emp.id, EmergencySession.status == "Active").with_for_update()
+    ):
         em.status = "Revoked"
         em.ended_at = business_now(db)
         from app.models import EmergencyAction
@@ -88,7 +112,18 @@ def deprovision(db: Session, emp: Employee, *, actor: str, reason: str) -> None:
         db.add(EmergencyAction(emergency_id=em.id, at=business_now(db), by=actor, text=f"Revoked during de-provisioning: {reason}"))
 
 
-def onboard(db: Session, p: Principal, *, name: str, email: str, title: str, department_id: str, manager_id: str | None, location: str, group_ids: list[str]) -> Employee:
+def onboard(
+    db: Session,
+    p: Principal,
+    *,
+    name: str,
+    email: str,
+    title: str,
+    department_id: str,
+    manager_id: str | None,
+    location: str,
+    group_ids: list[str],
+) -> Employee:
     require_admin(p)
     dept = db.get(Department, department_id)
     if not dept:
@@ -98,21 +133,50 @@ def onboard(db: Session, p: Principal, *, name: str, email: str, title: str, dep
     if db.scalar(select(Employee.id).where(Employee.email == email.lower())):
         raise Conflict("An employee with that email already exists.")
     now = business_now(db)
-    emp = Employee(id=next_id(db, "seq_employee", "E{:03d}"), name=name.strip(), email=email.lower().strip(), title=title.strip(), department_id=department_id, manager_id=manager_id,
-                   location=location.strip(), status="active", account_type="human", hire_date=now.date())
+    emp = Employee(
+        id=next_id(db, "seq_employee", "E{:03d}"),
+        name=name.strip(),
+        email=email.lower().strip(),
+        title=title.strip(),
+        department_id=department_id,
+        manager_id=manager_id,
+        location=location.strip(),
+        status="active",
+        account_type="human",
+        hire_date=now.date(),
+    )
     db.add(emp)
     db.flush()
     # A joiner counts as having just signed in so they are not flagged as dormant immediately.
     db.add(EmployeeActivity(employee_id=emp.id, last_login_at=now, source="observed"))
-    audit.record(db, action="EMPLOYEE_ONBOARDED", actor_id=p.employee_id, employee_id=emp.id, resource=emp.name, previous_state="—", new_state=f"{emp.title} · {dept.name}",
-                 details=f"Joiner workflow completed with {len(group_ids)} baseline group(s).")
+    audit.record(
+        db,
+        action="EMPLOYEE_ONBOARDED",
+        actor_id=p.employee_id,
+        employee_id=emp.id,
+        resource=emp.name,
+        previous_state="—",
+        new_state=f"{emp.title} · {dept.name}",
+        details=f"Joiner workflow completed with {len(group_ids)} baseline group(s).",
+    )
     for gid in group_ids:
         add_membership(db, emp, "group", gid, actor=p.employee_id, reason="Joiner baseline access.")
     db.commit()
     return emp
 
 
-def transfer(db: Session, p: Principal, *, employee_id: str, department_id: str, title: str, manager_id: str | None, remove_group_ids: list[str], add_group_ids: list[str], revoke_grant_ids: list[str]) -> Employee:
+def transfer(
+    db: Session,
+    p: Principal,
+    *,
+    employee_id: str,
+    department_id: str,
+    title: str,
+    manager_id: str | None,
+    remove_group_ids: list[str],
+    add_group_ids: list[str],
+    revoke_grant_ids: list[str],
+) -> Employee:
     require_admin(p)
     emp = _emp(db, employee_id)
     if emp.status == "terminated":
@@ -134,8 +198,16 @@ def transfer(db: Session, p: Principal, *, employee_id: str, department_id: str,
         if not g or g.principal_type != "employee" or g.principal_id != emp.id:
             raise PolicyViolation(f"{gid} is not a direct grant of this employee.")
         revoked += int(revoke_grant_row(db, g, actor=p.employee_id, reason=reason))
-    audit.record(db, action="EMPLOYEE_TRANSFERRED", actor_id=p.employee_id, employee_id=emp.id, resource=emp.name, previous_state=prev, new_state=f"{new_dept.name} · {emp.title}",
-                 details=f"{len(remove_group_ids)} group(s) removed, {len(add_group_ids)} added, {revoked} direct grant(s) revoked.")
+    audit.record(
+        db,
+        action="EMPLOYEE_TRANSFERRED",
+        actor_id=p.employee_id,
+        employee_id=emp.id,
+        resource=emp.name,
+        previous_state=prev,
+        new_state=f"{new_dept.name} · {emp.title}",
+        details=f"{len(remove_group_ids)} group(s) removed, {len(add_group_ids)} added, {revoked} direct grant(s) revoked.",
+    )
     db.commit()
     return emp
 
@@ -152,8 +224,16 @@ def offboard(db: Session, p: Principal, employee_id: str) -> Employee:
     emp.termination_date = emp.termination_date or business_now(db).date()
     if "(former)" not in emp.title:
         emp.title = f"{emp.title} (former)"
-    audit.record(db, action="EMPLOYEE_DEACTIVATED", actor_id=p.employee_id, employee_id=emp.id, resource=emp.name, previous_state=prev, new_state="terminated · all access revoked",
-                 details="Leaver workflow completed. All memberships removed, direct grants revoked and sign-in disabled.")
+    audit.record(
+        db,
+        action="EMPLOYEE_DEACTIVATED",
+        actor_id=p.employee_id,
+        employee_id=emp.id,
+        resource=emp.name,
+        previous_state=prev,
+        new_state="terminated · all access revoked",
+        details="Leaver workflow completed. All memberships removed, direct grants revoked and sign-in disabled.",
+    )
     db.commit()
     return emp
 
@@ -179,8 +259,16 @@ def set_status(db: Session, p: Principal, employee_id: str, status: str) -> Empl
         act = db.get(EmployeeActivity, emp.id)
         if act:
             act.last_login_at = utcnow()
-    audit.record(db, action="EMPLOYEE_SUSPENDED" if status == "suspended" else "EMPLOYEE_REINSTATED", actor_id=p.employee_id, employee_id=emp.id, resource=emp.name,
-                 previous_state=prev, new_state=status, details="Account suspended." if status == "suspended" else "Account reinstated after manager confirmation.")
+    audit.record(
+        db,
+        action="EMPLOYEE_SUSPENDED" if status == "suspended" else "EMPLOYEE_REINSTATED",
+        actor_id=p.employee_id,
+        employee_id=emp.id,
+        resource=emp.name,
+        previous_state=prev,
+        new_state=status,
+        details="Account suspended." if status == "suspended" else "Account reinstated after manager confirmation.",
+    )
     db.commit()
     return emp
 
@@ -191,6 +279,10 @@ def change_membership(db: Session, p: Principal, *, employee_id: str, kind: str,
     if add and emp.status != "active":
         raise PolicyViolation("Only active employees can be given new memberships.")
     reason = reason.strip() or ("Membership added." if add else "Membership removed.")
-    changed = add_membership(db, emp, kind, target_id, actor=p.employee_id, reason=reason) if add else remove_membership(db, emp, kind, target_id, actor=p.employee_id, reason=reason)
+    changed = (
+        add_membership(db, emp, kind, target_id, actor=p.employee_id, reason=reason)
+        if add
+        else remove_membership(db, emp, kind, target_id, actor=p.employee_id, reason=reason)
+    )
     db.commit()
     return changed

@@ -61,7 +61,9 @@ def decision_block_reason(db: Session, p: Principal, subject_id: str, database_i
         return f"You cannot approve your own {noun}."
     if not can_decide_on_database(p, database_id):
         asset = db.get(DatabaseAsset, database_id)
-        owner_id = db.scalar(select(DatabaseOwner.employee_id).where(DatabaseOwner.database_id == database_id, DatabaseOwner.is_primary.is_(True)))
+        owner_id = db.scalar(
+            select(DatabaseOwner.employee_id).where(DatabaseOwner.database_id == database_id, DatabaseOwner.is_primary.is_(True))
+        )
         owner = db.get(Employee, owner_id) if owner_id else None
         return f"Only the data owner ({owner.name if owner else 'the data owner'}) or a governance administrator can decide on access to {asset.name if asset else database_id}."
     return None
