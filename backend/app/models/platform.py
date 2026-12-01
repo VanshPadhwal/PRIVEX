@@ -4,11 +4,26 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, LargeBinary, String, Text, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TenantMixin, TimestampMixin
 from app.models.common import IdStr, in_check
 
 CONNECTION_STATUSES = ("untested", "ok", "failed", "disabled")
@@ -16,7 +31,7 @@ CONNECTOR_MODES = ("read_only", "managed")
 OPERATION_STATUSES = ("planned", "approved", "rejected", "executing", "executed", "verified", "failed", "cancelled")
 
 
-class AuditEvent(Base):
+class AuditEvent(TenantMixin, Base):
     """Append-only, hash-chained audit event.
 
     ``hash = sha256(canonical_json(event fields) || prev_hash)``. UPDATE and DELETE are rejected by a
@@ -28,9 +43,17 @@ class AuditEvent(Base):
         Index("ix_audit_events_ts", "ts"),
         Index("ix_audit_events_actor", "actor_id"),
         Index("ix_audit_events_db", "database_id"),
+        UniqueConstraint("org_id", "id", name="uq_audit_events_org_event_id"),
+        UniqueConstraint("org_id", "org_seq", name="uq_audit_events_org_seq"),
     )
+    # Global insertion order (from a sequence; gaps are harmless). Chains are per organisation.
     seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
-    id: Mapped[str] = mapped_column(String(32), unique=True)
+    # Position in the organisation's own chain, contiguous from 1 (NULL for pre-tenancy events,
+    # whose position is their global seq: see app.services.audit.verify_chain).
+    org_seq: Mapped[int | None] = mapped_column(BigInteger)
+    # 1 = pre-tenancy hash (no org fields), 2 = hash also covers org_id and org_seq.
+    hash_version: Mapped[int] = mapped_column(SmallInteger, default=2, server_default="2")
+    id: Mapped[str] = mapped_column(String(32))
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Simulated "business time" in demo mode; equals ts otherwise.
     effective_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -48,7 +71,7 @@ class AuditEvent(Base):
     hash: Mapped[str] = mapped_column(String(64), unique=True)
 
 
-class DbConnection(TimestampMixin, Base):
+class DbConnection(TenantMixin, TimestampMixin, Base):
     """How PRIVEX reaches a governed database. The secret (password / DSN) is encrypted at rest."""
 
     __tablename__ = "db_connections"
@@ -74,7 +97,7 @@ class DbConnection(TimestampMixin, Base):
     created_by: Mapped[str] = mapped_column(String(32))
 
 
-class ConnectorOperation(TimestampMixin, Base):
+class ConnectorOperation(TenantMixin, TimestampMixin, Base):
     """A permission change against a real database: generated → previewed → approved → executed → verified."""
 
     __tablename__ = "connector_operations"
@@ -103,7 +126,12 @@ class ConnectorOperation(TimestampMixin, Base):
 
 
 class SystemSetting(Base):
+    """Per-organisation setting (demo clock, emergency groups, ...). Row-level secured like tenant tables."""
+
     __tablename__ = "system_settings"
+    org_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("organizations.id", ondelete="RESTRICT"), primary_key=True, server_default=text("privex_current_org()")
+    )
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[dict] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

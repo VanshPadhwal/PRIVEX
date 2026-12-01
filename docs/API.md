@@ -55,17 +55,33 @@ Every response carries `X-Request-ID` and security headers. HSTS is added in pro
 | POST | `/auth/login` | anyone | `{email, password}`. Throttled per account and per IP; locks the account for 15 min after 5 failures. Wrong password and unknown email look identical. |
 | POST | `/auth/logout` | signed in | Ends this session |
 | POST | `/auth/logout-all` | signed in | Ends every session of the account |
-| GET | `/auth/me` | signed in | Identity, application role, owned databases, session expiry |
+| GET | `/auth/me` | signed in | Identity, role, permissions, custom role, organisation, owned databases, session expiry |
 | POST | `/auth/password/change` | signed in | `{current_password, new_password}`; ends the other sessions |
 | POST | `/auth/password/forgot` | anyone | `{email}`; same response whether or not the account exists |
 | POST | `/auth/password/reset` | token holder | `{token, new_password}`; single-use token |
 | POST | `/auth/activate` | token holder | `{token, new_password}`; activates a new account |
-| GET | `/admin/accounts` | admin | List accounts |
-| POST | `/admin/accounts` | admin | Create an account for an existing employee (no password; returns an activation link) |
-| POST | `/admin/accounts/{id}/activation-link` | admin | Issue a new one-time link |
-| PUT | `/admin/accounts/{id}/active` | admin | Enable or disable sign-in (ends sessions) |
-| PUT | `/admin/accounts/{id}/role` | admin | `employee` or `governance_admin`; the last admin cannot be demoted |
-| POST | `/admin/accounts/{id}/revoke-sessions` | admin | Force sign-out |
+| GET | `/admin/accounts` | `members.manage` | List accounts of the organisation |
+| POST | `/admin/accounts` | `members.manage` | Create an account for an existing employee (no password; returns an activation link). Only owners may create owners. Plan user limit applies. |
+| POST | `/admin/accounts/{id}/activation-link` | `members.manage` | Issue a new one-time link |
+| PUT | `/admin/accounts/{id}/active` | `members.manage` | Enable or disable sign-in (ends sessions) |
+| PUT | `/admin/accounts/{id}/role` | `members.manage` | `{app_role, custom_role_id}`. Roles: `org_owner`, `governance_admin`, `db_admin`, `security_officer`, `auditor`, `employee`. Only owners grant or remove `org_owner`; the last owner and the last administrator cannot be demoted; ends the member's sessions. |
+| POST | `/admin/accounts/{id}/revoke-sessions` | `members.manage` | Force sign-out |
+
+### Organisations (multi-tenancy; see [TENANCY.md](TENANCY.md))
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/orgs/registration` | anyone | `{enabled, plans}` |
+| POST | `/orgs/register` | anyone (if enabled) | `{organization_name, slug, owner_name, owner_email, password}`. Creates the workspace and its owner and signs the owner in. Rate-limited. 409 if the address or e-mail is unavailable. |
+| GET | `/org` | signed in | The caller's organisation: plan, limits, usage, policy settings, status |
+| PATCH | `/org` | `org.manage` | `{name?, settings?}`. Settings are validated and can only tighten platform limits. |
+| GET | `/org/members` | `members.manage` | Members and their roles |
+| POST | `/org/invitations` | `members.manage` | `{name, email, app_role, department_id?, title?}`. Adds the person to the directory and returns a one-time activation link. E-mail must be unused platform-wide and on an allowed domain. |
+| DELETE | `/org/members/{account_id}` | `members.manage` | Deactivates the account and ends its sessions; records stay |
+| GET | `/org/roles` | signed in | Permission catalogue, built-in roles, custom roles |
+| POST / PUT / DELETE | `/org/roles[/{id}]` | `members.manage` | Custom roles. `org.manage` is never allowed; a role still assigned cannot be deleted. |
+| POST | `/org/departments` | `governance.admin` | `{name, code, description?}` |
+| POST | `/org/databases` | `governance.admin` | Register a governed database with its primary data owner |
+| POST | `/org/deletion` | `org.manage` | `{confirm_slug}`. The workspace becomes `pending_deletion` and every session ends; the operator purges it after 30 days. |
 
 ### Governance
 | Method | Path | Who | Notes |

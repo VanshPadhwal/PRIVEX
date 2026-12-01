@@ -67,7 +67,7 @@ def capabilities(_: Ctx = Depends(current_ctx)) -> dict[str, Any]:
 @router.get("/connectors")
 def list_connections(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
     q = select(DbConnection).order_by(DbConnection.id)
-    if not ctx.principal.is_admin:
+    if not ctx.principal.sees_all:
         q = q.where(DbConnection.database_id.in_(ctx.principal.owned_db_ids or {"-"}))
     return [svc.connection_out(c) for c in ctx.db.scalars(q)]
 
@@ -116,7 +116,7 @@ def discover(connection_id: int, ctx: Ctx = Depends(current_ctx)) -> dict[str, A
 @router.get("/connector-operations")
 def list_operations(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
     q = select(ConnectorOperation).join(DbConnection).order_by(ConnectorOperation.id.desc()).limit(200)
-    if not ctx.principal.is_admin:
+    if not ctx.principal.sees_all:
         q = q.where(DbConnection.database_id.in_(ctx.principal.owned_db_ids or {"-"}))
     return [svc.operation_out(o) for o in ctx.db.scalars(q)]
 

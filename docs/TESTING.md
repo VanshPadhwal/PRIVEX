@@ -29,6 +29,8 @@ npm run build          # production bundle
 
 ## Backend suite (pytest, real PostgreSQL 16)
 
+Since Phase 11 the application under test connects as a **non-owner, `NOBYPASSRLS` runtime role**, like production. Row-Level Security is therefore enforced in every test, not only in the tenancy tests. Tests that must inspect or tamper with the database directly use the owner connection (`fresh_db_url`). Each test's `db` session is bound to a fresh organisation.
+
 | Module | Tests | Covers |
 |---|---|---|
 | `test_foundation.py` | 10 | Health endpoints, migrations upgrade → downgrade → upgrade, models match migrations, security headers, JSON errors, production config validation (including the required separate runtime database role), CLI |
@@ -42,15 +44,17 @@ npm run build          # production bundle
 | `test_security.py` | 7 | Body-size limit (declared and streamed), 500s reveal nothing and keep headers, database outage → 503 without driver details, session replay after logout, cross-user object access (IDOR), CSRF with a valid session, production hides docs and sends HSTS |
 | `test_db_role.py` | 2 | The runtime database role cannot UPDATE, DELETE, TRUNCATE or disable triggers on `audit_events`, cannot create tables or roles; the application (login, joiner, audit verification) works entirely under that role |
 | `test_seed.py` | 5 | Demo seed counts and accounts, refusal on non-empty databases, current timestamps |
-| **Total** | **99** | |
+| `test_tenancy.py` | 16 | Adversarial multi-tenant isolation:<br>• snapshots and audit trails contain nothing of the other workspace;<br>• 12 cross-tenant writes and reads with manipulated ids fail with nothing changed;<br>• swapped session cookies;<br>• RLS as the runtime role (no context → no rows and no inserts; cross-tenant insert or move refused; lookup functions reveal only ids);<br>• the tenant context never outlives a transaction;<br>• platform-wide e-mail uniqueness without disclosure;<br>• invitations, role limits and owner protection; custom roles;<br>• plan limits; policy tightening and validation;<br>• suspension; deletion, retention and purge;<br>• per-tenant jobs;<br>• registration switch; operator CLI |
+| **Total** | **115** | |
 
-## Frontend suite (`npm run verify`, 95 checks)
+## Frontend suite (`npm run verify`, 99 checks)
 Drives the original client-side engines with the same pipeline as the prototype store:
 - seed integrity, inheritance paths, explainer output, cycle safety;
 - request and approval flows, expiry and extensions;
 - risk remediation, recommendations, Joiner/Mover/Leaver, emergency access, reviews;
 - assistant intents, the eight reports, CSV escaping;
-- the same-origin path guard used for notification links.
+- the same-origin path guard used for notification links;
+- role and permission hints from the server session (an auditor is not an administrator; permissions belong only to the signed-in identity).
 
 The server ports of these engines are checked against them for parity in the backend suite.
 
@@ -58,19 +62,23 @@ The server ports of these engines are checked against them for parity in the bac
 
 | Check | Result |
 |---|---|
-| `uv run pytest` (pytest 9.2.0, final) | **99 passed, 0 failed** (11 min 0 s) |
+| `uv run pytest`, Phase 11 (multi-tenancy, app as non-owner RLS role) | **115 passed, 0 failed** (11 min 12 s) |
+| `uv run pytest` (pytest 9.2.0, Phase 10) | 99 passed, 0 failed (11 min 0 s) |
 | `uv run pytest` (pytest 8.4.2, before the upgrade) | 99 passed, 0 failed (9 min 59 s) |
-| `ruff check` / `ruff format --check` (app, tests, scripts) | All checks passed; 80 files formatted |
+| `ruff check` / `ruff format --check` (app, tests, scripts) | All checks passed; 89 files formatted |
 | `npm run typecheck` | Pass (0 errors) |
 | `npm run lint` | Pass (0 errors, 0 warnings) |
-| `npm run verify` | 95 passed, 0 failed |
+| `npm run verify` | 99 passed, 0 failed |
 | `npm run build` | Pass, inside the `web` image build |
 | Browser QA (full stack) | See [DEMO_GUIDE.md](../DEMO_GUIDE.md#full-stack-qa-30-nov--1-dec-2026) |
 | Backup → restore → `verify-audit` | Pass ([BACKUP_RECOVERY.md](BACKUP_RECOVERY.md)) |
 | Container deployment (`docker compose --profile connectors up -d --build`) | Pass: db and api healthy, web serving. Migrations at head; API running as `privex_app` (log: least-privileged) |
 | Deployed HTTP surface via nginx :8080 | Pass: health, SPA deep links, `/api` routing; security headers on pages, assets, 404s, API errors and nginx 413s; 413 for oversized bodies (nginx and API); no CORS for foreign origins; foreign `Origin` and bad CSRF → 403; forged `X-Forwarded-For` ignored |
 | Database outage (db container stopped) | Pass: `503 database_unavailable` with `Retry-After` in about 8 s; SPA still served; automatic recovery |
-| `scripts/e2e_deployed.py` against the deployment | **62 passed, 0 failed** (run 4 times; the last 2 with the restricted role and browser-style `Origin`) |
+| `scripts/e2e_deployed.py` against the deployment | **62 passed, 0 failed** (run 4 times in Phase 10; once more after the multi-tenancy upgrade of the live database) |
+| Live upgrade to multi-tenancy (1 Dec 2026) | Backup `privex-20261201T130019Z.dump` taken first. Migration `934cb8f0b33b` applied by the API container. Existing data became organisation `veridian-demo`, with one owner. `privex_app` has `rolbypassrls = false`; 39 `tenant_isolation` policies. `privex verify-audit`: 205 pre-upgrade (version 1) and new (version 2) events verify in one chain. |
+| Live isolation probe via nginx :8080 | A newly registered workspace sees no demo data. Its audit trail holds only its own events. Six cross-tenant reads and writes on demo ids (grant revoke, offboard, finding history, request on `DB01`, connector test, account disable) return 404. Its connector list is empty, and both chains verify. |
+| Registration and organisation UI in the browser | `/register` creates a workspace and signs the owner in. Settings shows the organisation (plan, usage against limits, policy), custom roles, deletion and members. No new console errors. |
 | Manual UI workflow on the deployment | Pass: account → activation → request → owner approval → plan → approval → execute → verified in PostgreSQL → revoke → verified absent ([DEMO_GUIDE.md](../DEMO_GUIDE.md#docker-deployment-verification-1-dec-2026)) |
 | Runtime role on the live database | `privex_app`: not superuser, owns nothing; only SELECT and INSERT on `audit_events`; UPDATE, DELETE, TRUNCATE and DISABLE TRIGGER refused |
 

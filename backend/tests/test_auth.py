@@ -44,7 +44,10 @@ def test_wrong_password_and_unknown_email_look_identical(client, db):
     b = login(client, "nobody@corp.test", "wrong-password-123")
     assert a.status_code == b.status_code == 401
     assert a.json() == b.json() == {"error": {"code": "invalid_credentials", "message": "Invalid email or password."}}
-    assert audit_actions(db).count("LOGIN_FAILED") == 2
+    # The known account's failure is in its organisation's audit trail; a failure for an address that
+    # belongs to no organisation cannot be, so it is kept in the platform's login_attempts table.
+    assert audit_actions(db).count("LOGIN_FAILED") == 1
+    assert db.execute(text("SELECT count(*) FROM login_attempts WHERE NOT success")).scalar() == 2
 
 
 def test_lockout_after_repeated_failures(client, db):

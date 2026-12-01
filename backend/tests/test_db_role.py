@@ -37,9 +37,16 @@ def _conn(url: str):  # type: ignore[no-untyped-def]
 
 
 def test_runtime_role_cannot_rewrite_the_audit_trail(fresh_db_url, runtime_url, db):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
     from app.db.roles import runtime_role_problems
 
-    assert runtime_role_problems(db), "the test owner account should be reported as over-privileged"
+    owner_engine = create_engine(fresh_db_url)
+    with Session(owner_engine) as owner:
+        assert runtime_role_problems(owner), "the test owner account should be reported as over-privileged"
+    owner_engine.dispose()
+    assert runtime_role_problems(db) == [], "the test suite itself runs as a least-privileged role"
     with _conn(runtime_url) as c:
         assert c.execute("SELECT rolsuper, rolcreaterole FROM pg_roles WHERE rolname = current_user").fetchone() == (False, False)
         for stmt in (

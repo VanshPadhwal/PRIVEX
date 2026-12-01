@@ -10,15 +10,20 @@ import type { AppState } from '../types';
 export const GOVERNANCE_ADMINS = ['E001'];
 
 /** Signed-in identity, set from the server session (GET /api/auth/me). */
-let identity: { employeeId: string; appRole: 'governance_admin' | 'employee' } | null = null;
+let identity: { employeeId: string; appRole: string; permissions: string[] } | null = null;
 export function setIdentity(next: typeof identity): void {
   identity = next;
 }
 
+/** Does the signed-in person hold this permission (from GET /api/auth/me)? */
+export function hasPermission(userId: string, permission: string): boolean {
+  if (identity) return userId === identity.employeeId && identity.permissions.includes(permission);
+  return GOVERNANCE_ADMINS.includes(userId); // offline logic tests: the demo administrator holds everything
+}
+
 export function isGovernanceAdmin(userId: string): boolean {
-  // In the app the role comes from the server session; without one (offline tests) fall back to the demo personas.
-  if (identity) return userId === identity.employeeId && identity.appRole === 'governance_admin';
-  return GOVERNANCE_ADMINS.includes(userId);
+  // In the app the permissions come from the server session; without one (offline tests) fall back to the demo personas.
+  return hasPermission(userId, 'governance.admin');
 }
 
 export function ownsDatabase(state: AppState, userId: string, databaseId: string): boolean {

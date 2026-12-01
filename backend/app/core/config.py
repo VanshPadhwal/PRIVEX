@@ -53,6 +53,14 @@ class Settings(BaseSettings):
     # Demo mode: enables the simulated clock and demo seed helpers. Never enable in production.
     demo_mode: bool = False
 
+    # Self-service workspace registration (POST /api/orgs/register). Unset: enabled outside
+    # production only, because without an e-mail provider sign-up cannot verify address ownership.
+    public_registration: bool | None = None
+
+    @property
+    def registration_enabled(self) -> bool:
+        return self.public_registration if self.public_registration is not None else self.env != "production"
+
     # Background jobs
     jobs_enabled: bool = True
     job_interval_seconds: int = Field(30, ge=5, le=3600)

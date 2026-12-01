@@ -7,6 +7,23 @@ Every rule below is enforced by the backend on every request.
 
 The frontend hides or disables controls only for convenience.
 
+**Tenancy.** Every rule applies inside the caller's organisation. PostgreSQL Row-Level Security makes other organisations' records invisible, so an identifier from another workspace yields 404. See [TENANCY.md](TENANCY.md).
+
+**Roles.** "Governance admin" below means any holder of `governance.admin`, that is organisation owners and administrators. The delegated roles add narrower rights:
+
+| Permission | Holders (built-in) | Grants |
+|---|---|---|
+| `org.manage` | owner | Workspace settings and policy, deletion request |
+| `members.manage` | owner, administrator | Accounts, invitations, roles, custom roles |
+| `connectors.manage` | owner, administrator, DB administrator | Create, configure, test and discover connections; plan operations |
+| `connectors.execute` | owner, administrator, DB administrator | Approve and execute planned operations (never one they planned) |
+| `risk.manage` | owner, administrator, security officer | Risk scan, finding status, notes, remediation |
+| `reviews.manage` | owner, administrator, security officer | Create review campaigns; decide any review item (except about own access) |
+| `audit.read` | owner, administrator, security officer, auditor | Full audit trail with IP addresses, chain verification |
+| `org.read_all` | owner, administrator, DB administrator, security officer, auditor | Read the whole organisation's governance data (`GET /api/state`) |
+
+Custom roles add any of these except `org.manage`.
+
 **Legend.** ✔ allowed · ✖ refused (HTTP 403) · *own* = only for themselves · *owned DB* = only on databases they own.
 
 | Operation | Endpoint | Governance admin | Database owner | Employee |

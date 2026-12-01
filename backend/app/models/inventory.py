@@ -7,7 +7,7 @@ from datetime import date
 from sqlalchemy import BigInteger, Boolean, Date, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TenantMixin, TimestampMixin
 from app.models.common import IdStr, in_check
 
 ENGINES = ("PostgreSQL", "MySQL", "SQL Server", "Oracle", "MongoDB")
@@ -17,16 +17,17 @@ SENSITIVITIES = ("Restricted", "Confidential", "Internal", "Public")
 DATA_CLASSES = ("PII", "Financial", "Credential", "Health", "Compensation")
 
 
-class DatabaseAsset(TimestampMixin, Base):
+class DatabaseAsset(TenantMixin, TimestampMixin, Base):
     __tablename__ = "databases"
     __table_args__ = (
         in_check("engine", ENGINES, "engine_valid"),
         in_check("environment", ENVIRONMENTS, "environment_valid"),
         in_check("criticality", LEVELS, "criticality_valid"),
         in_check("sensitivity", SENSITIVITIES, "sensitivity_valid"),
+        UniqueConstraint("org_id", "name", name="uq_databases_org_name"),
     )
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
     engine: Mapped[str] = mapped_column(String(16))
     version: Mapped[str] = mapped_column(String(64), default="", server_default="")
     environment: Mapped[str] = mapped_column(String(16))
@@ -41,7 +42,7 @@ class DatabaseAsset(TimestampMixin, Base):
     schemas: Mapped[list[DbSchema]] = relationship(cascade="all, delete-orphan", order_by="DbSchema.position")
 
 
-class DatabaseOwner(Base):
+class DatabaseOwner(TenantMixin, Base):
     """Data owner(s) accountable for a database; exactly one is primary."""
 
     __tablename__ = "database_owners"
@@ -50,7 +51,7 @@ class DatabaseOwner(Base):
     is_primary: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 
-class DbSchema(Base):
+class DbSchema(TenantMixin, Base):
     __tablename__ = "db_schemas"
     __table_args__ = (UniqueConstraint("database_id", "name", name="uq_db_schemas_database_name"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -61,7 +62,7 @@ class DbSchema(Base):
     tables: Mapped[list[DbTable]] = relationship(cascade="all, delete-orphan", order_by="DbTable.position")
 
 
-class DbTable(Base):
+class DbTable(TenantMixin, Base):
     __tablename__ = "db_tables"
     __table_args__ = (UniqueConstraint("schema_id", "name", name="uq_db_tables_schema_name"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -74,7 +75,7 @@ class DbTable(Base):
     columns: Mapped[list[DbColumn]] = relationship(cascade="all, delete-orphan", order_by="DbColumn.position")
 
 
-class DbColumn(Base):
+class DbColumn(TenantMixin, Base):
     __tablename__ = "db_columns"
     __table_args__ = (
         UniqueConstraint("table_id", "name", name="uq_db_columns_table_name"),
@@ -89,7 +90,7 @@ class DbColumn(Base):
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
-class ActivityDaily(Base):
+class ActivityDaily(TenantMixin, Base):
     """Daily session/query counts per database. Seeded demo telemetry unless ``source='observed'``."""
 
     __tablename__ = "activity_daily"

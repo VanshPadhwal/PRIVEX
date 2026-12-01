@@ -762,7 +762,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     try {
       const who = await authApi.me();
       setMe(who);
-      setIdentity({ employeeId: who.employee_id, appRole: who.app_role });
+      setIdentity({ employeeId: who.employee_id, appRole: who.app_role, permissions: who.permissions ?? [] });
       await loadState();
       setStatus('ready');
     } catch (e) {
@@ -853,7 +853,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const who = await authApi.login(email, password); // throws ApiError for the form to display
       setMe(who);
-      setIdentity({ employeeId: who.employee_id, appRole: who.app_role });
+      setIdentity({ employeeId: who.employee_id, appRole: who.app_role, permissions: who.permissions ?? [] });
       setNotice(null);
       await loadState();
       setStatus('ready');

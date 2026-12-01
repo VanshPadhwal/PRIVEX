@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
-import { ForgotPasswordPage, Login, TokenPasswordPage } from './pages/Login';
+import { ForgotPasswordPage, Login, RegisterPage, TokenPasswordPage } from './pages/Login';
 import { NotFound } from './pages/NotFound';
 import { ROUTES, RoutePage } from './routes';
 
@@ -9,6 +9,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/activate" element={<TokenPasswordPage mode="activate" />} />
         <Route path="/reset-password" element={<TokenPasswordPage mode="reset" />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

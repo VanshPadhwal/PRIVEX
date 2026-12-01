@@ -12,7 +12,6 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, NotFound, PolicyViolation
 from app.models import AccessGrant, AccessRequest, ApprovalRecord, Employee, GrantExtension
 from app.services import audit
@@ -28,6 +27,7 @@ from app.services.authz import (
 )
 from app.services.clock import business_now
 from app.services.common import ADMINS, emp_name, next_id, notify, owners_of, scope_label
+from app.services.org_policy import effective_policy
 from app.services.permissions import sort_privileges
 
 
@@ -121,7 +121,7 @@ def submit_request(
         raise PolicyViolation("Unknown or inactive requester.")
     validate_scope(db, database_id, schema, table)
     privs = normalise_privileges(privileges)
-    validate_request_policy(privs, duration_hours, justification)
+    validate_request_policy(privs, duration_hours, justification, effective_policy(db))
     dup = db.scalar(
         select(AccessRequest.id).where(
             AccessRequest.requester_id == requester_id,
@@ -219,7 +219,7 @@ def decide_request(
             raise PolicyViolation("Invalid duration.")
         if r.duration_hours is not None and (final_hours is None or final_hours > r.duration_hours):
             raise PolicyViolation("Approvers can shorten the requested duration but not extend it.")
-        validate_request_policy(list(r.privileges), final_hours, r.justification)
+        validate_request_policy(list(r.privileges), final_hours, r.justification, effective_policy(db))
     now = business_now(db)
     r.status = "Approved" if approve else "Rejected"
     r.decided_at = now
@@ -401,12 +401,12 @@ def decide_extension(db: Session, p: Principal, ext_id: str, *, approve: bool) -
     require_decision_rights(db, p, g.principal_id, g.database_id, "extension")
     if g.status != "active":
         raise Conflict("The grant is no longer active.")
-    s = get_settings()
+    pol = effective_policy(db)
     prev = g.expires_at
     if approve and g.expires_at:
         new_exp = g.expires_at + timedelta(hours=ext.requested_hours)
-        if any(x in g.privileges for x in ("ADMIN", "DROP")) and new_exp - g.granted_at > timedelta(hours=s.max_privileged_hours):
-            raise PolicyViolation(f"Policy: administrative or DROP access cannot exceed {s.max_privileged_hours} hours in total.")
+        if any(x in g.privileges for x in ("ADMIN", "DROP")) and new_exp - g.granted_at > timedelta(hours=pol.max_privileged_hours):
+            raise PolicyViolation(f"Policy: administrative or DROP access cannot exceed {pol.max_privileged_hours} hours in total.")
         g.expires_at = new_exp
         g.expiry_warned = False
     ext.status = "Approved" if approve else "Rejected"

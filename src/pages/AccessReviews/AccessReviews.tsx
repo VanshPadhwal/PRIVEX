@@ -14,7 +14,7 @@ import { explainPermission } from '../../services/explainer';
 import { fmtDate } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
 import { cx } from '../../utils/format';
-import { isGovernanceAdmin } from '../../services/authz';
+import { hasPermission } from '../../services/authz';
 import type { Privilege, ReviewDecision, ReviewItem } from '../../types';
 import { ActionButton } from '../../components/common/ActionButton';
 
@@ -31,7 +31,7 @@ export function AccessReviews() {
   const [mod, setMod] = useState<Privilege[]>([]);
   const [err, setErr] = useState('');
   const [createOpen, setCreateOpen] = useState(params.get('new') === '1');
-  const canDecide = campaign && (campaign.reviewerId === state.currentUserId || isGovernanceAdmin(state.currentUserId));
+  const canDecide = campaign && (campaign.reviewerId === state.currentUserId || hasPermission(state.currentUserId, 'reviews.manage'));
 
   useEffect(() => { if (params.get('new') === '1') setCreateOpen(true); }, [params]);
 
@@ -81,7 +81,7 @@ export function AccessReviews() {
         eyebrow="Access certification"
         title="Access Reviews"
         description="Periodic certification campaigns where accountable reviewers confirm, revoke or reduce each permission. Revocations and modifications are applied immediately."
-        actions={<button className="btn-primary" disabled={!isGovernanceAdmin(state.currentUserId)} title={isGovernanceAdmin(state.currentUserId) ? undefined : 'Only a governance administrator can launch review campaigns.'} onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New campaign</button>}
+        actions={<button className="btn-primary" disabled={!hasPermission(state.currentUserId, 'reviews.manage')} title={hasPermission(state.currentUserId, 'reviews.manage') ? undefined : 'Only security officers and administrators can launch review campaigns.'} onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New campaign</button>}
       />
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

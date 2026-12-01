@@ -22,8 +22,10 @@ def test_seed_loads_counts_and_accounts(db):
     assert db.scalar(select(func.count()).select_from(RiskFinding)) == len(src["findings"])
     humans = [e for e in src["employees"] if e["accountType"] == "human" and e["status"] == "active"]
     assert len(creds) == len(humans) and db.scalar(select(func.count()).select_from(UserAccount)) == len(humans)
-    admins = db.scalars(select(UserAccount.employee_id).where(UserAccount.app_role == "governance_admin")).all()
+    # The demo administrator is the demo organisation's owner (and so a governance administrator).
+    admins = db.scalars(select(UserAccount.employee_id).where(UserAccount.app_role.in_(("org_owner", "governance_admin")))).all()
     assert admins == ["E001"]
+    assert db.scalar(select(UserAccount.app_role).where(UserAccount.employee_id == "E001")) == "org_owner"
     # Passwords are random per install and only hashes are stored.
     assert all(len(p) >= 20 for p in creds.values())
     assert db.scalar(text("SELECT count(*) FROM user_accounts WHERE password_hash LIKE '$argon2id$%'")) == len(humans)

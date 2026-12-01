@@ -14,16 +14,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.base import CAPABILITIES, AdapterError, ConnectionConfig, PermissionSpec, Unsupported
 from app.adapters.postgres import PostgresAdapter
 from app.core.crypto import decrypt, encrypt
 from app.core.errors import Conflict, Forbidden, NotFound, PolicyViolation
-from app.models import AccessGrant, ApprovalRecord, ConnectorOperation, DatabaseAsset, DbConnection
+from app.db.session import require_org
+from app.models import AccessGrant, ApprovalRecord, ConnectorOperation, DatabaseAsset, DbConnection, Organization
 from app.services import audit
-from app.services.authz import Principal, can_decide_on_database, require_admin
+from app.services.authz import Principal, require_permission
 from app.services.clock import utcnow
 from app.services.common import ADMINS, notify, owners_of
 
@@ -80,7 +81,7 @@ def create_connection(
     ssl_mode: str,
     mode: str,
 ) -> DbConnection:
-    require_admin(p)
+    require_permission(p, "connectors.manage", "Only database administrators and governance administrators can manage connections.")
     asset = db.get(DatabaseAsset, database_id)
     if not asset:
         raise NotFound("Unknown database.")
@@ -88,6 +89,10 @@ def create_connection(
         raise PolicyViolation(f"{asset.engine} connections are not supported yet (only PostgreSQL is implemented).")
     if db.scalar(select(DbConnection.id).where(DbConnection.database_id == database_id)):
         raise Conflict("This database already has a connection; update it instead.")
+    org = db.get(Organization, require_org(db))
+    if org and org.max_connections is not None:
+        if (db.scalar(select(func.count()).select_from(DbConnection)) or 0) >= org.max_connections:
+            raise PolicyViolation(f"Your plan allows {org.max_connections} database connections.", code="plan_limit")
     c = DbConnection(
         database_id=database_id,
         adapter=asset.engine,
@@ -126,7 +131,7 @@ def update_connection(
     disabled: bool | None,
     target: dict[str, Any] | None = None,
 ) -> DbConnection:
-    require_admin(p)
+    require_permission(p, "connectors.manage", "Only database administrators and governance administrators can manage connections.")
     c = _get(db, connection_id)
     changes = []
     if target:
@@ -163,7 +168,7 @@ def update_connection(
 
 def test_connection(db: Session, p: Principal, connection_id: int) -> dict[str, Any]:
     c = _get(db, connection_id)
-    if not (p.is_admin or c.database_id in p.owned_db_ids):
+    if not (p.has("connectors.manage") or c.database_id in p.owned_db_ids):
         raise Forbidden("Only administrators and the data owner can test this connection.")
     if c.status == "disabled":
         raise PolicyViolation("The connection is disabled.")
@@ -191,7 +196,7 @@ def test_connection(db: Session, p: Principal, connection_id: int) -> dict[str, 
 
 def discover(db: Session, p: Principal, connection_id: int) -> dict[str, Any]:
     c = _get(db, connection_id)
-    if not (p.is_admin or c.database_id in p.owned_db_ids):
+    if not (p.has("connectors.manage") or c.database_id in p.owned_db_ids):
         raise Forbidden("Only administrators and the data owner can run discovery.")
     try:
         data = adapter_for(c.adapter).discover(_cfg(c))
@@ -258,7 +263,7 @@ def plan_operation(db: Session, p: Principal, *, grant_id: str, kind: str, targe
     g = db.get(AccessGrant, grant_id)
     if not g:
         raise NotFound("Grant not found.")
-    if not (p.is_admin or g.database_id in p.owned_db_ids):
+    if not (p.has("connectors.manage") or g.database_id in p.owned_db_ids):
         raise Forbidden("Only administrators and the data owner can plan database changes.")
     if kind == "grant" and g.status != "active":
         raise PolicyViolation("Only active PRIVEX grants can be applied to the database.")
@@ -321,8 +326,8 @@ def decide_operation(db: Session, p: Principal, op_id: int, *, approve: bool, co
     c = db.get(DbConnection, o.connection_id)
     if o.requested_by == p.employee_id:
         raise Forbidden("You cannot approve a database change you requested.")
-    if not can_decide_on_database(p, c.database_id):
-        raise Forbidden("Only the data owner or a governance administrator can approve database changes.")
+    if not (p.has("connectors.execute") or c.database_id in p.owned_db_ids):
+        raise Forbidden("Only the data owner or a database/governance administrator can approve database changes.")
     o.status = "approved" if approve else "rejected"
     o.approved_by, o.approved_at = p.employee_id, utcnow()
     db.add(
@@ -347,8 +352,8 @@ def decide_operation(db: Session, p: Principal, op_id: int, *, approve: bool, co
 def execute_operation(db: Session, p: Principal, op_id: int, *, confirm: bool, confirm_text: str | None) -> ConnectorOperation:
     o = _op(db, op_id)
     c = db.get(DbConnection, o.connection_id)
-    if not can_decide_on_database(p, c.database_id):
-        raise Forbidden("Only the data owner or a governance administrator can execute database changes.")
+    if not (p.has("connectors.execute") or c.database_id in p.owned_db_ids):
+        raise Forbidden("Only the data owner or a database/governance administrator can execute database changes.")
     if o.status != "approved":
         raise Conflict(f"Operation {o.id} must be approved before execution (status: {o.status}).")
     if c.mode != "managed":
@@ -413,7 +418,7 @@ def execute_operation(db: Session, p: Principal, op_id: int, *, confirm: bool, c
 def reverify(db: Session, p: Principal, op_id: int) -> dict[str, Any]:
     o = _op(db, op_id)
     c = db.get(DbConnection, o.connection_id)
-    if not can_decide_on_database(p, c.database_id):
+    if not (p.has("connectors.execute") or c.database_id in p.owned_db_ids):
         raise Forbidden("Not allowed.")
     if o.status not in ("verified", "failed", "executed"):
         raise Conflict("Only executed operations can be verified.")

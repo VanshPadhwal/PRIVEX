@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import Forbidden, NotFound, PolicyViolation
-from app.models import DatabaseAsset, DatabaseOwner, DbSchema, DbTable, Employee, UserAccount
+from app.core.rbac import permissions_for
+from app.models import DatabaseAsset, DatabaseOwner, DbSchema, DbTable, Employee, OrgRole, UserAccount
 from app.models.common import PRIVILEGES
 
 ADMIN_ONLY_MESSAGE = "Only a governance administrator can make this change."
@@ -26,10 +27,31 @@ class Principal:
     name: str
     app_role: str
     owned_db_ids: frozenset[str] = field(default_factory=frozenset)
+    org_id: int = 0
+    # None → the built-in role's permissions (convenient for tests and internal callers).
+    permissions: frozenset[str] = None  # type: ignore[assignment]
+    custom_role: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.permissions is None:
+            object.__setattr__(self, "permissions", permissions_for(self.app_role))
+
+    def has(self, permission: str) -> bool:
+        return permission in self.permissions
 
     @property
     def is_admin(self) -> bool:
-        return self.app_role == "governance_admin"
+        """Full governance administration (organisation owners and administrators)."""
+        return "governance.admin" in self.permissions
+
+    @property
+    def is_org_owner(self) -> bool:
+        return self.app_role == "org_owner"
+
+    @property
+    def sees_all(self) -> bool:
+        """May read every governance record of the organisation (admins, auditors, security officers, DBAs)."""
+        return self.is_admin or "org.read_all" in self.permissions
 
     @property
     def is_owner(self) -> bool:
@@ -37,7 +59,7 @@ class Principal:
 
     @property
     def roles(self) -> list[str]:
-        out = ["governance_admin"] if self.is_admin else ["employee"]
+        out = [self.app_role]
         if self.is_owner:
             out.append("database_owner")
         return out
@@ -46,7 +68,23 @@ class Principal:
 def build_principal(db: Session, user: UserAccount) -> Principal:
     emp = db.get(Employee, user.employee_id)
     owned = db.scalars(select(DatabaseOwner.database_id).where(DatabaseOwner.employee_id == user.employee_id)).all()
-    return Principal(user.id, user.employee_id, emp.name if emp else user.employee_id, user.app_role, frozenset(owned))
+    custom = db.get(OrgRole, user.custom_role_id) if user.custom_role_id else None
+    perms = permissions_for(user.app_role, list(custom.permissions) if custom else None)
+    return Principal(
+        user.id,
+        user.employee_id,
+        emp.name if emp else user.employee_id,
+        user.app_role,
+        frozenset(owned),
+        org_id=user.org_id,
+        permissions=perms,
+        custom_role=custom.name if custom else None,
+    )
+
+
+def require_permission(p: Principal, permission: str, message: str | None = None) -> None:
+    if not p.has(permission):
+        raise Forbidden(message or "You do not have permission to do this.")
 
 
 # ---------------------------------------------------------------- rules
@@ -117,10 +155,12 @@ def normalise_privileges(privs: list[str]) -> list[str]:
     return uniq
 
 
-def validate_request_policy(privileges: list[str], duration_hours: int | None, justification: str) -> None:
-    s = get_settings()
-    if len(justification.strip()) < 20:
-        raise PolicyViolation("Provide a business justification of at least 20 characters.")
+def validate_request_policy(privileges: list[str], duration_hours: int | None, justification: str, policy=None) -> None:  # type: ignore[no-untyped-def]
+    """``policy`` is the organisation's effective policy (app.services.org_policy); defaults to platform limits."""
+    s = policy or get_settings()
+    min_chars = getattr(s, "min_justification_chars", 20)
+    if len(justification.strip()) < min_chars:
+        raise PolicyViolation(f"Provide a business justification of at least {min_chars} characters.")
     if duration_hours is not None and duration_hours <= 0:
         raise PolicyViolation("Invalid duration.")
     if ("ADMIN" in privileges or "DROP" in privileges) and (duration_hours is None or duration_hours > s.max_privileged_hours):

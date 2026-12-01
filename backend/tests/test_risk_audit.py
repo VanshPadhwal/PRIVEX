@@ -170,21 +170,31 @@ def test_audit_endpoint_scoping_and_paging(as_user):
     assert v["ok"] and v["events"] > 15 and len(v["headHash"]) == 64 and "Tamper-evident" in v["limits"]
 
 
-def test_chain_detects_tampering_by_privileged_db_user(db):
-    """Even someone who disables the append-only trigger cannot edit history without detection."""
+def test_chain_detects_tampering_by_privileged_db_user(db, fresh_db_url):
+    """Even someone who disables the append-only trigger cannot edit history without detection.
+
+    The application's own role cannot do this at all; the tampering is done as the table owner.
+    """
+    from sqlalchemy import create_engine
+
     from app.services.audit import verify_chain
 
     load_demo(db, create_accounts=False)
+    db.commit()
     assert verify_chain(db).ok
-    db.execute(text("ALTER TABLE audit_events DISABLE TRIGGER audit_events_no_update"))
-    db.execute(text("UPDATE audit_events SET details = 'nothing happened' WHERE seq = 5"))
-    db.execute(text("ALTER TABLE audit_events ENABLE TRIGGER audit_events_no_update"))
+    owner = create_engine(fresh_db_url)
+    with owner.begin() as c:
+        c.execute(text("ALTER TABLE audit_events DISABLE TRIGGER audit_events_no_update"))
+        c.execute(text("UPDATE audit_events SET details = 'nothing happened' WHERE seq = 5"))
+        c.execute(text("ALTER TABLE audit_events ENABLE TRIGGER audit_events_no_update"))
     db.commit()
     r = verify_chain(db)
     assert not r.ok and r.first_bad_seq == 5 and "hash" in r.reason
-    db.execute(text("ALTER TABLE audit_events DISABLE TRIGGER audit_events_no_update"))
-    db.execute(text("DELETE FROM audit_events WHERE seq = 3"))
-    db.execute(text("ALTER TABLE audit_events ENABLE TRIGGER audit_events_no_update"))
+    with owner.begin() as c:
+        c.execute(text("ALTER TABLE audit_events DISABLE TRIGGER audit_events_no_update"))
+        c.execute(text("DELETE FROM audit_events WHERE seq = 3"))
+        c.execute(text("ALTER TABLE audit_events ENABLE TRIGGER audit_events_no_update"))
+    owner.dispose()
     db.commit()
     r = verify_chain(db)
     assert not r.ok and r.first_bad_seq == 4 and "gap" in r.reason
@@ -194,8 +204,9 @@ def test_cli_verify_audit(db, capsys):
     from app.cli import main
 
     load_demo(db, create_accounts=False)
+    db.commit()
     main(["verify-audit"])
-    assert capsys.readouterr().out.startswith("OK:")
+    assert capsys.readouterr().out.startswith("test-org: OK:")
 
 
 __all__ = ["timedelta"]

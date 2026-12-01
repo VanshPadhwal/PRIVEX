@@ -182,7 +182,8 @@ def test_failing_job_does_not_block_others(db):
         raise RuntimeError("simulated failure")
 
     res = run_jobs_once({"broken": boom, "ok": lambda _db: 0})
-    assert res["broken"] == "error: RuntimeError" and res["ok"] == 0
+    # Jobs run per organisation; the error names the organisation it failed for.
+    assert res["broken"] == f"error: org {db.info['privex_org_id']}: RuntimeError" and res["ok"] == 0
     assert db.execute(text("SELECT count(*) FROM job_runs WHERE job='broken' AND ok IS false")).scalar() == 1
 
 

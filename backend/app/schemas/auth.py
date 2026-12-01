@@ -36,6 +36,14 @@ class TokenPasswordIn(Strict):
     new_password: str = Field(min_length=1, max_length=256)
 
 
+class OrgOut(BaseModel):
+    id: int
+    name: str
+    slug: str
+    plan: str
+    status: str
+
+
 class MeOut(BaseModel):
     employee_id: str
     name: str
@@ -43,6 +51,9 @@ class MeOut(BaseModel):
     title: str
     app_role: str
     roles: list[str]
+    permissions: list[str]
+    custom_role: str | None
+    organization: OrgOut
     owned_database_ids: list[str]
     session_expires_at: datetime
     idle_timeout_minutes: int
@@ -54,6 +65,7 @@ class AccountOut(BaseModel):
     name: str
     email: str
     app_role: str
+    custom_role_id: int | None
     is_active: bool
     has_password: bool
     locked_until: datetime | None
@@ -62,7 +74,7 @@ class AccountOut(BaseModel):
 
 class AccountCreateIn(Strict):
     employee_id: str = Field(min_length=1, max_length=32)
-    app_role: Literal["governance_admin", "employee"] = "employee"
+    app_role: Literal["org_owner", "governance_admin", "db_admin", "security_officer", "auditor", "employee"] = "employee"
 
 
 class AccountCreatedOut(BaseModel):
@@ -73,7 +85,9 @@ class AccountCreatedOut(BaseModel):
 
 
 class RoleIn(Strict):
-    app_role: Literal["governance_admin", "employee"]
+    app_role: Literal["org_owner", "governance_admin", "db_admin", "security_officer", "auditor", "employee"]
+    # Optional organisation-defined role (its permissions are added); null removes it.
+    custom_role_id: int | None = None
 
 
 class ActiveIn(Strict):

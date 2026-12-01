@@ -20,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TenantMixin, TimestampMixin
 from app.models.common import IdStr, PrivilegeArray, in_check, privileges_check
 
 RISK_TYPES = (
@@ -48,17 +48,18 @@ EMERGENCY_OUTCOMES = ("Justified", "Not justified", "Needs follow-up")
 NOTIFICATION_SEVERITIES = ("info", "success", "warning", "critical")
 
 
-class RiskFinding(TimestampMixin, Base):
+class RiskFinding(TenantMixin, TimestampMixin, Base):
     __tablename__ = "risk_findings"
     __table_args__ = (
         in_check("type", RISK_TYPES, "type_valid"),
         in_check("severity", SEVERITIES, "severity_valid"),
         in_check("status", FINDING_STATUSES, "status_valid"),
         Index("ix_risk_findings_open", "severity", postgresql_where="status IN ('Open','Investigating')"),
+        UniqueConstraint("org_id", "key", name="uq_risk_findings_org_key"),
     )
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
     # Deterministic detection key (type + subject). One finding per key; re-detection reopens it.
-    key: Mapped[str] = mapped_column(String(200), unique=True)
+    key: Mapped[str] = mapped_column(String(200))
     type: Mapped[str] = mapped_column(String(32))
     severity: Mapped[str] = mapped_column(String(16))
     title: Mapped[str] = mapped_column(Text)
@@ -79,13 +80,13 @@ class RiskFinding(TimestampMixin, Base):
     grant_links: Mapped[list[RiskFindingGrant]] = relationship(cascade="all, delete-orphan")
 
 
-class RiskFindingGrant(Base):
+class RiskFindingGrant(TenantMixin, Base):
     __tablename__ = "risk_finding_grants"
     finding_id: Mapped[str] = mapped_column(IdStr, ForeignKey("risk_findings.id", ondelete="CASCADE"), primary_key=True)
     grant_id: Mapped[str] = mapped_column(IdStr, ForeignKey("access_grants.id", ondelete="CASCADE"), primary_key=True)
 
 
-class RiskFindingNote(Base):
+class RiskFindingNote(TenantMixin, Base):
     __tablename__ = "risk_finding_notes"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     finding_id: Mapped[str] = mapped_column(IdStr, ForeignKey("risk_findings.id", ondelete="CASCADE"), index=True)
@@ -94,7 +95,7 @@ class RiskFindingNote(Base):
     text: Mapped[str] = mapped_column(Text)
 
 
-class RiskFindingHistory(Base):
+class RiskFindingHistory(TenantMixin, Base):
     """Every status or severity change of a finding (risk history)."""
 
     __tablename__ = "risk_finding_history"
@@ -108,7 +109,7 @@ class RiskFindingHistory(Base):
     note: Mapped[str | None] = mapped_column(Text)
 
 
-class RiskRemediation(Base):
+class RiskRemediation(TenantMixin, Base):
     """A remediation applied to a finding (which option, by whom, which grants it changed)."""
 
     __tablename__ = "risk_remediations"
@@ -121,7 +122,7 @@ class RiskRemediation(Base):
     summary: Mapped[str] = mapped_column(Text, default="", server_default="")
 
 
-class ReviewCampaign(TimestampMixin, Base):
+class ReviewCampaign(TenantMixin, TimestampMixin, Base):
     __tablename__ = "review_campaigns"
     __table_args__ = (in_check("status", ("Active", "Completed"), "status_valid"),)
     id: Mapped[str] = mapped_column(IdStr, primary_key=True)
@@ -135,7 +136,7 @@ class ReviewCampaign(TimestampMixin, Base):
     items: Mapped[list[ReviewItem]] = relationship(cascade="all, delete-orphan", order_by="ReviewItem.position")
 
 
-class ReviewItem(Base):
+class ReviewItem(TenantMixin, Base):
     __tablename__ = "review_items"
     __table_args__ = (
         in_check("origin", REVIEW_ORIGINS, "origin_valid"),
@@ -162,7 +163,7 @@ class ReviewItem(Base):
     decided_by: Mapped[str | None] = mapped_column(String(32))
 
 
-class EmergencySession(TimestampMixin, Base):
+class EmergencySession(TenantMixin, TimestampMixin, Base):
     """Break-glass access. Hard maximum duration is enforced by a check constraint as well as the service."""
 
     __tablename__ = "emergency_sessions"
@@ -210,7 +211,7 @@ class EmergencySession(TimestampMixin, Base):
     actions: Mapped[list[EmergencyAction]] = relationship(cascade="all, delete-orphan", order_by="EmergencyAction.at")
 
 
-class EmergencyAction(Base):
+class EmergencyAction(TenantMixin, Base):
     __tablename__ = "emergency_actions"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     emergency_id: Mapped[str] = mapped_column(IdStr, ForeignKey("emergency_sessions.id", ondelete="CASCADE"), index=True)
@@ -219,7 +220,7 @@ class EmergencyAction(Base):
     text: Mapped[str] = mapped_column(Text)
 
 
-class Notification(Base):
+class Notification(TenantMixin, Base):
     """Per-recipient notification. ``recipient_id`` NULL means visible to governance administrators."""
 
     __tablename__ = "notifications"
@@ -240,9 +241,9 @@ class Notification(Base):
     __mapper_args__ = {"eager_defaults": True}
 
 
-class DismissedRecommendation(Base):
+class DismissedRecommendation(TenantMixin, Base):
     __tablename__ = "dismissed_recommendations"
-    __table_args__ = (UniqueConstraint("recommendation_key", name="uq_dismissed_recommendations_key"),)
+    __table_args__ = (UniqueConstraint("org_id", "recommendation_key", name="uq_dismissed_recommendations_org_key"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     recommendation_key: Mapped[str] = mapped_column(String(200))
     dismissed_by: Mapped[str] = mapped_column(String(32))

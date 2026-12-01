@@ -11,6 +11,8 @@ import { toCsv } from '../src/utils/csv';
 import { safeInternalPath } from '../src/utils/format';
 import { simNow } from '../src/utils/time';
 import { nativeGrant } from '../src/services/engines';
+import { hasPermission, isGovernanceAdmin, setIdentity } from '../src/services/authz';
+import { APP_ROLES, roleLabel } from '../src/services/roles';
 import type { AppState } from '../src/types';
 
 let state: AppState = createSeedState();
@@ -236,6 +238,15 @@ check('every audit event ID is unique', new Set(state.audit.map((e) => e.id)).si
 check('aggregate merges duplicate scopes', aggregate(eff).length <= eff.length);
 check('internal paths allowed', ['/databases', '/approvals?request=REQ-1', '/risk-center#x'].every((p) => safeInternalPath(p) === p));
 check('external and ambiguous paths rejected', ['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '/ space', '', null].every((p) => safeInternalPath(p) === null));
+
+section('Roles and permissions (presentation hints from the server session)');
+setIdentity({ employeeId: 'E050', appRole: 'auditor', permissions: ['audit.read', 'org.read_all'] });
+check('auditor: may read the audit trail, is not an administrator', hasPermission('E050', 'audit.read') && !isGovernanceAdmin('E050') && !hasPermission('E050', 'connectors.manage'));
+check('permissions belong only to the signed-in identity', !hasPermission('E001', 'audit.read'));
+setIdentity({ employeeId: 'E051', appRole: 'org_owner', permissions: ['governance.admin', 'org.manage'] });
+check('owner with governance.admin counts as administrator', isGovernanceAdmin('E051'));
+setIdentity(null);
+check('every built-in role has a label', APP_ROLES.length === 6 && APP_ROLES.every((r) => roleLabel(r) !== r));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

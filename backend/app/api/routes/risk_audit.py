@@ -13,7 +13,7 @@ from app.api.deps import Ctx, current_ctx
 from app.core.errors import Forbidden, NotFound
 from app.models import AuditEvent, RiskFinding, RiskFindingHistory, RiskRemediation
 from app.services import audit, recommendations, remediation
-from app.services.authz import require_admin
+from app.services.authz import require_admin, require_permission
 from app.services.hooks import after_change
 from app.services.risk import DETECTION_THRESHOLDS, RISK_TYPE_LABEL, SOD_RULES, reconcile, risk_score
 from app.services.snapshot import iso
@@ -41,7 +41,7 @@ class RemediateIn(_B):
 def _visible_finding(ctx: Ctx, finding_id: str) -> RiskFinding:
     f = ctx.db.get(RiskFinding, finding_id)
     p = ctx.principal
-    if not f or not (p.is_admin or f.employee_id == p.employee_id or (f.database_id and f.database_id in p.owned_db_ids)):
+    if not f or not (p.sees_all or f.employee_id == p.employee_id or (f.database_id and f.database_id in p.owned_db_ids)):
         raise NotFound("Finding not found.")
     return f
 
@@ -53,13 +53,13 @@ def risk_meta(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
         "labels": RISK_TYPE_LABEL,
         "thresholds": DETECTION_THRESHOLDS,
         "sodRules": [{"id": r["id"], "name": r["name"]} for r in SOD_RULES],
-        "score": risk_score(list(findings)) if ctx.principal.is_admin else None,
+        "score": risk_score(list(findings)) if ctx.principal.sees_all else None,
     }
 
 
 @router.post("/risks/scan")
 def run_scan(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    require_admin(ctx.principal)
+    require_permission(ctx.principal, "risk.manage")
     r = reconcile(ctx.db, actor=ctx.principal.employee_id)
     audit.record(
         ctx.db,
@@ -78,7 +78,7 @@ def run_scan(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
 
 @router.get("/risks/{finding_id}/options")
 def remediation_options(finding_id: str, ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
-    require_admin(ctx.principal)
+    require_permission(ctx.principal, "risk.manage")
     f = _visible_finding(ctx, finding_id)
     return [o.as_dict() for o in remediation.options_for(ctx.db, f)]
 
@@ -160,7 +160,7 @@ def list_audit(
     """Paged, filtered audit events (server-side scope: see the authorization matrix)."""
     p = ctx.principal
     q = select(AuditEvent)
-    if not p.is_admin:
+    if not p.has("audit.read"):
         conds = [AuditEvent.actor_id == p.employee_id, AuditEvent.employee_id == p.employee_id]
         if p.owned_db_ids:
             conds.append(AuditEvent.database_id.in_(p.owned_db_ids))
@@ -195,7 +195,7 @@ def list_audit(
                 "previousState": e.previous_state,
                 "newState": e.new_state,
                 "details": e.details,
-                "ip": e.ip if p.is_admin else None,
+                "ip": e.ip if p.has("audit.read") else None,
                 "requestId": e.request_id,
                 "prevHash": e.prev_hash,
                 "hash": e.hash,
@@ -208,8 +208,8 @@ def list_audit(
 
 @router.get("/audit/verify")
 def verify_audit(ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
-    if not ctx.principal.is_admin:
-        raise Forbidden("Only a governance administrator can verify the audit chain.")
+    if not ctx.principal.has("audit.read"):
+        raise Forbidden("Only auditors, security officers and administrators can verify the audit chain.")
     r = audit.verify_chain(ctx.db)
     return {
         "ok": r.ok,

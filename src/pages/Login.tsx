@@ -4,6 +4,7 @@ import { ShieldCheck, Network, Timer, ScrollText, ArrowRight, Info, KeyRound, Ey
 import { Logo } from '../components/layout/Logo';
 import { useStore } from '../context/AppStore';
 import { ApiError, auth as authApi } from '../api/client';
+import { orgApi } from '../api/org';
 import { Callout, Field } from '../components/common/ui';
 
 /** Brand panel + form column shared by sign-in, activation and password reset. */
@@ -65,8 +66,10 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [canRegister, setCanRegister] = useState(false);
   useEffect(() => {
     document.title = 'Sign in · PRIVEX';
+    orgApi.registration().then((r) => setCanRegister(r.enabled), () => setCanRegister(false));
   }, []);
 
   if (auth.status === 'ready') return <Navigate to="/" replace />;
@@ -112,8 +115,74 @@ export function Login() {
 
       <div className="mt-6 flex gap-2.5 rounded-lg border border-slate-200 bg-white p-3.5 text-[12.5px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
         <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-        <span>New accounts are created by a governance administrator and activated with a one-time link. In a demo installation, the generated demo account passwords are in <span className="font-mono">backend/.demo-credentials</span> on the server.</span>
+        <span>Members are invited by their organisation's owner or administrator and activate their account with a one-time link. In a demo installation, the generated demo account passwords are in <span className="font-mono">backend/.demo-credentials</span> on the server.</span>
       </div>
+      {canRegister && <p className="mt-4 text-center text-[13px] text-slate-500">New to PRIVEX? <Link to="/register" className="link">Create a workspace</Link></p>}
+    </AuthLayout>
+  );
+}
+
+const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+
+/** Self-service workspace registration: creates an organisation and signs its owner in. */
+export function RegisterPage() {
+  const { auth } = useStore();
+  const nav = useNavigate();
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [f, setF] = useState({ org: '', slug: '', name: '', email: '', password: '', confirm: '' });
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    document.title = 'Create a workspace · PRIVEX';
+    orgApi.registration().then((r) => setEnabled(r.enabled), () => setEnabled(false));
+  }, []);
+
+  if (auth.status === 'ready') return <Navigate to="/" replace />;
+  const slug = slugTouched ? f.slug : slugify(f.org);
+  const valid = f.org.trim().length >= 2 && /^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/.test(slug) && f.name.trim().length >= 2 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()) && f.password.length >= 12 && f.password === f.confirm;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (f.password !== f.confirm) return setError('The passwords do not match.');
+    setError(null);
+    setLoading(true);
+    try {
+      await orgApi.register({ organization_name: f.org.trim(), slug, owner_name: f.name.trim(), owner_email: f.email.trim(), password: f.password });
+      setF({ ...f, password: '', confirm: '' });
+      auth.retry(); // the session cookie is set: load the new workspace
+      nav('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Registration failed. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthLayout>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Create a PRIVEX workspace</h2>
+      <p className="mt-1.5 text-sm text-slate-500">A private workspace for your organisation. You become its owner; nothing in it is visible to other workspaces.</p>
+      {enabled === false && <Callout className="mt-6" tone="amber" icon={Info}>Self-service registration is not available on this installation. Ask the PRIVEX operator to create your workspace.</Callout>}
+      {error && <Callout className="mt-6" tone="red" icon={Info}>{error}</Callout>}
+      {enabled && (
+        <form className="mt-7 space-y-4" onSubmit={submit} noValidate>
+          <Field label="Organisation name"><input className="input" value={f.org} onChange={(e) => setF({ ...f, org: e.target.value })} maxLength={160} required autoFocus /></Field>
+          <Field label="Workspace address" hint="Lower-case letters, digits and hyphens.">
+            <input className="input font-mono" value={slug} onChange={(e) => { setSlugTouched(true); setF({ ...f, slug: e.target.value.toLowerCase() }); }} maxLength={48} required />
+          </Field>
+          <Field label="Your name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={160} autoComplete="name" required /></Field>
+          <Field label="Work e-mail"><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={254} autoComplete="username" required /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Password" hint="At least 12 characters."><PasswordInput value={f.password} onChange={(password) => setF({ ...f, password })} autoComplete="new-password" /></Field>
+            <Field label="Repeat password"><PasswordInput value={f.confirm} onChange={(confirm) => setF({ ...f, confirm })} autoComplete="new-password" label="Repeat password" /></Field>
+          </div>
+          <button type="submit" className="btn-primary h-10 w-full text-[14px]" disabled={loading || !valid}>
+            {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <>Create workspace <ArrowRight className="h-4 w-4" /></>}
+          </button>
+        </form>
+      )}
+      <p className="mt-6 text-[13px] text-slate-500">Already have an account? <Link to="/login" className="link">Sign in</Link></p>
     </AuthLayout>
   );
 }

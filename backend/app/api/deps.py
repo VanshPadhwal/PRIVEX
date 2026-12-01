@@ -77,3 +77,15 @@ def admin_ctx(ctx: Ctx = Depends(current_ctx)) -> Ctx:
     if not ctx.principal.is_admin:
         raise Forbidden("Only a governance administrator can do this.")
     return ctx
+
+
+def members_ctx(ctx: Ctx = Depends(current_ctx)) -> Ctx:
+    if not ctx.principal.has("members.manage"):
+        raise Forbidden("Only organisation owners and administrators can manage members.")
+    return ctx
+
+
+def owner_ctx(ctx: Ctx = Depends(current_ctx)) -> Ctx:
+    if not ctx.principal.has("org.manage"):
+        raise Forbidden("Only an organisation owner can do this.")
+    return ctx

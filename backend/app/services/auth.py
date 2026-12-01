@@ -6,13 +6,15 @@ import logging
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError, Conflict, NotAuthenticated, NotFound, PolicyViolation, RateLimited
+from app.core.rbac import ADMIN_ROLES
 from app.core.security import hash_password, needs_rehash, new_token, password_policy_error, token_hash, verify_password
-from app.models import AuthSession, AuthToken, Employee, LoginAttempt, UserAccount
+from app.db.session import set_tenant
+from app.models import AuthSession, AuthToken, Employee, LoginAttempt, Organization, UserAccount
 from app.services import audit
 from app.services.clock import utcnow
 from app.services.mailer import get_mailer
@@ -31,6 +33,43 @@ class IssuedSession:
 
 def _norm(email: str) -> str:
     return email.strip().lower()
+
+
+# ---------------------------------------------------------------- tenant resolution
+#
+# Before authentication the request has no tenant. These lookups go through SECURITY DEFINER
+# functions that return only (id, org_id); the session is then bound to that organisation and
+# every further query is limited to it by Row-Level Security.
+
+
+_LOOKUPS = {
+    "privex_auth_account": text("SELECT * FROM privex_auth_account(:v)"),
+    "privex_auth_session": text("SELECT * FROM privex_auth_session(:v)"),
+    "privex_auth_token": text("SELECT * FROM privex_auth_token(:v)"),
+}
+
+
+def _lookup(db: Session, fn: str, value: str) -> tuple[int, int] | None:
+    row = db.execute(_LOOKUPS[fn], {"v": value}).first()
+    return (row[0], row[1]) if row else None
+
+
+def org_is_active(db: Session, org_id: int) -> bool:
+    org = db.get(Organization, org_id)
+    return bool(org and org.status == "active")
+
+
+def find_account_by_email(db: Session, email: str) -> UserAccount | None:
+    """Return the account for ``email`` (any organisation) and bind the session to its organisation."""
+    hit = _lookup(db, "privex_auth_account", _norm(email)[:254])
+    if not hit:
+        return None
+    set_tenant(db, hit[1])
+    return db.get(UserAccount, hit[0])
+
+
+def email_registered(db: Session, email: str) -> bool:
+    return _lookup(db, "privex_auth_account", _norm(email)[:254]) is not None
 
 
 # ---------------------------------------------------------------- login / sessions
@@ -57,27 +96,38 @@ def login(db: Session, *, email: str, password: str, ip: str | None, user_agent:
 
     if _ip_throttled(db, ip):
         db.add(LoginAttempt(email=email_n, ip=ip, success=False))
-        audit.record(
-            db,
-            action="LOGIN_THROTTLED",
-            actor_id="anonymous",
-            resource=email_n,
-            details="Too many failed attempts from this address.",
-            ip=ip,
-        )
+        target = find_account_by_email(db, email_n)
+        if target:
+            audit.record(
+                db,
+                action="LOGIN_THROTTLED",
+                actor_id="anonymous",
+                employee_id=target.employee_id,
+                resource=email_n,
+                details="Too many failed attempts from this address.",
+                ip=ip,
+            )
+        else:
+            # No organisation is involved, so this goes to the platform security log only.
+            log.warning("login throttled", extra={"ip": ip})
         db.commit()
         raise RateLimited("Too many attempts. Try again later.")
 
-    user = db.scalar(select(UserAccount).where(UserAccount.email == email_n).with_for_update())
+    user = find_account_by_email(db, email_n)
+    if user:
+        db.refresh(user, with_for_update=True)
     ok = verify_password(user.password_hash if user else None, password)
 
     def fail(reason: str) -> None:
         db.add(LoginAttempt(email=email_n, ip=ip, success=False))
+        if user is None:
+            log.info("login failed for unknown account", extra={"ip": ip})
+            return
         audit.record(
             db,
             action="LOGIN_FAILED",
             actor_id="anonymous",
-            employee_id=user.employee_id if user else None,
+            employee_id=user.employee_id,
             resource=email_n,
             details=reason,
             ip=ip,
@@ -112,6 +162,12 @@ def login(db: Session, *, email: str, password: str, ip: str | None, user_agent:
         fail("Directory record is not active.")
         db.commit()
         raise NotAuthenticated(GENERIC_LOGIN_ERROR, code="invalid_credentials")
+
+    if not org_is_active(db, user.org_id):
+        # Only revealed after the password was verified, so it does not help account enumeration.
+        fail("Organisation is suspended or scheduled for deletion.")
+        db.commit()
+        raise NotAuthenticated("Your organisation's workspace is not active. Contact your administrator.", code="org_inactive")
 
     if needs_rehash(user.password_hash or ""):
         user.password_hash = hash_password(password)
@@ -158,7 +214,11 @@ def resolve_session(db: Session, token: str | None) -> tuple[AuthSession, UserAc
         return None
     s = get_settings()
     now = utcnow()
-    sess = db.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash(token)))
+    hit = _lookup(db, "privex_auth_session", token_hash(token))
+    if not hit:
+        return None
+    set_tenant(db, hit[1])
+    sess = db.get(AuthSession, hit[0])
     if not sess or sess.revoked_at or sess.expires_at <= now:
         return None
     if sess.last_seen_at + timedelta(minutes=s.session_idle_minutes) <= now:
@@ -170,6 +230,8 @@ def resolve_session(db: Session, token: str | None) -> tuple[AuthSession, UserAc
         return None
     emp = db.get(Employee, user.employee_id)
     if not emp or emp.status != "active":
+        return None
+    if not org_is_active(db, user.org_id):
         return None
     # Sliding idle window; avoid a write on every request.
     if (now - sess.last_seen_at) > timedelta(seconds=60):
@@ -255,34 +317,40 @@ def _issue_token(db: Session, user: UserAccount, purpose: str, lifetime: timedel
 
 
 def _consume_token(db: Session, raw: str, purpose: str) -> UserAccount:
-    tok = db.scalar(select(AuthToken).where(AuthToken.token_hash == token_hash(raw), AuthToken.purpose == purpose).with_for_update())
+    hit = _lookup(db, "privex_auth_token", token_hash(raw)) if raw and len(raw) <= 200 else None
+    if hit:
+        set_tenant(db, hit[1])
+    tok = db.scalar(select(AuthToken).where(AuthToken.id == hit[0], AuthToken.purpose == purpose).with_for_update()) if hit else None
     if not tok or tok.used_at or tok.expires_at <= utcnow():
         raise AppError("This link is invalid or has expired.", code="invalid_token", status_code=400)
     tok.used_at = utcnow()
     user = db.get(UserAccount, tok.user_id)
-    if not user:
+    if not user or not org_is_active(db, user.org_id):
         raise AppError("This link is invalid or has expired.", code="invalid_token", status_code=400)
     return user
 
 
 def request_password_reset(db: Session, email: str, ip: str | None) -> None:
     """Always behaves the same whether or not the account exists (no account enumeration)."""
-    user = db.scalar(select(UserAccount).where(UserAccount.email == _norm(email)))
-    if user and user.is_active:
+    user = find_account_by_email(db, email)
+    if user and user.is_active and org_is_active(db, user.org_id):
         raw = _issue_token(db, user, "password_reset", timedelta(minutes=get_settings().reset_token_minutes))
         audit.record(db, action="PASSWORD_RESET_REQUESTED", actor_id="anonymous", employee_id=user.employee_id, resource="account", ip=ip)
         db.commit()
         get_mailer().send_password_reset(user.email, raw)
-    else:
+    elif user:
         audit.record(
             db,
             action="PASSWORD_RESET_REQUESTED",
             actor_id="anonymous",
-            resource=_norm(email)[:254],
-            details="No active account; nothing sent.",
+            employee_id=user.employee_id,
+            resource="account",
+            details="Account or organisation inactive; nothing sent.",
             ip=ip,
         )
         db.commit()
+    else:
+        log.info("password reset requested for unknown account", extra={"ip": ip})
 
 
 def reset_password(db: Session, raw: str, new: str, ip: str | None) -> None:
@@ -316,6 +384,9 @@ def create_account(db: Session, *, employee_id: str, app_role: str, actor_id: st
         raise PolicyViolation("Only active employees can be given an account.")
     if db.scalar(select(UserAccount).where(UserAccount.employee_id == employee_id)):
         raise Conflict("This employee already has an account.")
+    if email_registered(db, emp.email):
+        raise Conflict("This e-mail address is already used by another PRIVEX account.")
+    enforce_user_limit(db)
     user = UserAccount(employee_id=emp.id, email=_norm(emp.email), app_role=app_role, is_active=False)
     db.add(user)
     db.flush()
@@ -333,10 +404,23 @@ def create_account(db: Session, *, employee_id: str, app_role: str, actor_id: st
     return user, raw
 
 
+def enforce_user_limit(db: Session) -> None:
+    """Plan limit on sign-in accounts (active or pending) for the current organisation."""
+    from app.db.session import require_org
+
+    org = db.get(Organization, require_org(db))
+    if org and org.max_users is not None:
+        n = db.scalar(select(func.count()).select_from(UserAccount)) or 0
+        if n >= org.max_users:
+            raise PolicyViolation(
+                f"Your plan allows {org.max_users} user accounts. Remove an account or upgrade the plan.", code="plan_limit"
+            )
+
+
 def set_account_active(db: Session, user: UserAccount, active: bool, *, actor_id: str, ip: str | None) -> None:
     if user.employee_id == actor_id and not active:
         raise PolicyViolation("You cannot deactivate your own account.")
-    if not active and user.app_role == "governance_admin":
+    if not active and user.app_role in ADMIN_ROLES:
         _ensure_other_admin(db, user)
     user.is_active = active
     if not active:
@@ -352,11 +436,15 @@ def set_account_active(db: Session, user: UserAccount, active: bool, *, actor_id
     db.commit()
 
 
-def set_app_role(db: Session, user: UserAccount, role: str, *, actor_id: str, ip: str | None) -> None:
+def set_app_role(db: Session, user: UserAccount, role: str, *, actor_id: str, ip: str | None, actor_is_owner: bool = False) -> None:
     if user.employee_id == actor_id:
         raise PolicyViolation("You cannot change your own application role.")
-    if user.app_role == "governance_admin" and role != "governance_admin":
+    if (role == "org_owner" or user.app_role == "org_owner") and not actor_is_owner:
+        raise PolicyViolation("Only an organisation owner can grant or remove the owner role.")
+    if user.app_role in ADMIN_ROLES and role not in ADMIN_ROLES:
         _ensure_other_admin(db, user)
+    if user.app_role == "org_owner" and role != "org_owner":
+        _ensure_other_owner(db, user)
     before = user.app_role
     user.app_role = role
     revoke_all_sessions(db, user, actor_id=actor_id, reason="Role changed; user must sign in again.", ip=ip)
@@ -373,14 +461,43 @@ def set_app_role(db: Session, user: UserAccount, role: str, *, actor_id: str, ip
     db.commit()
 
 
+def set_custom_role(db: Session, user: UserAccount, role_id: int | None, *, actor_id: str, ip: str | None) -> None:
+    if user.employee_id == actor_id:
+        raise PolicyViolation("You cannot change your own role.")
+    before = user.custom_role_id
+    user.custom_role_id = role_id
+    revoke_all_sessions(db, user, actor_id=actor_id, reason="Custom role changed; user must sign in again.", ip=ip)
+    audit.record(
+        db,
+        action="ROLE_CHANGED",
+        actor_id=actor_id,
+        employee_id=user.employee_id,
+        resource="account custom role",
+        previous_state=str(before or "none"),
+        new_state=str(role_id or "none"),
+        ip=ip,
+    )
+    db.commit()
+
+
 def _ensure_other_admin(db: Session, user: UserAccount) -> None:
     others = db.scalar(
         select(func.count())
         .select_from(UserAccount)
-        .where(UserAccount.app_role == "governance_admin", UserAccount.is_active.is_(True), UserAccount.id != user.id)
+        .where(UserAccount.app_role.in_(ADMIN_ROLES), UserAccount.is_active.is_(True), UserAccount.id != user.id)
     )
     if not others:
         raise PolicyViolation("At least one active governance administrator must remain.")
+
+
+def _ensure_other_owner(db: Session, user: UserAccount) -> None:
+    others = db.scalar(
+        select(func.count())
+        .select_from(UserAccount)
+        .where(UserAccount.app_role == "org_owner", UserAccount.is_active.is_(True), UserAccount.id != user.id)
+    )
+    if not others:
+        raise PolicyViolation("At least one active organisation owner must remain.")
 
 
 def issue_activation_link(db: Session, user: UserAccount, *, actor_id: str, ip: str | None) -> str:

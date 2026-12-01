@@ -45,12 +45,14 @@ Requirements: Docker Engine 24+ with Compose v2, about 2 GB RAM, and a TLS-termi
    curl -s http://127.0.0.1:8080/api/health/ready
    ```
    To include the sample governed database for the connector demo, add `--profile connectors`. Then set its connector password once, as described in [DATABASE_ADAPTERS.md](DATABASE_ADAPTERS.md#trying-it-locally). From inside Compose the connector host is `target-pg`, port `5432`.
-3. **First administrator.** There is no default account and no default password. Create the person, then their account:
+3. **First organisation and owner.** There is no default account and no default password. Create a workspace and its owner:
    ```sh
-   docker compose exec api privex create-admin --employee-id E001 --email admin@example.org --name "Ada Admin" --title "Access Governance Lead"
+   docker compose exec api privex create-org --name "Acme Bank" --slug acme-bank --owner-email admin@example.org --owner-name "Ada Admin" --plan business
    ```
-   The command prompts for the password, or reads it from stdin with `--password-stdin`. Sign in at the web address, then create the other accounts under **Settings → Sign-in accounts**. Each account gets a one-time activation link that you pass on through a trusted channel.
-4. **Organisation data.** Add people through **People & Teams → Joiner**, register databases, and connect governed PostgreSQL databases under **DB Connectors**.
+   The command prompts for the owner's password. Use `--activation-link` to print a one-time activation link instead, or `--password-stdin` for automation. Sign in at the web address, then invite members under **Settings → Members**. Each invitation returns a one-time activation link that you pass on through a trusted channel. Repeat `create-org` for each customer; operator commands are listed in [TENANCY.md](TENANCY.md#operator-commands).
+
+   Self-service sign-up (`/register`) is **off in production** unless `PRIVEX_PUBLIC_REGISTRATION=true`. Without an e-mail provider it cannot verify that registrants own their address.
+4. **Organisation data.** In each workspace, administrators register departments and governed databases (`POST /api/org/departments`, `POST /api/org/databases`), add people through **People & Teams → Joiner**, and connect governed PostgreSQL databases under **DB Connectors**.
 
    The fictional demo organisation (`privex seed-demo`) works only with `PRIVEX_DEMO_MODE=true` outside production. It refuses to load into a non-empty database.
 
@@ -71,6 +73,7 @@ Requirements: Docker Engine 24+ with Compose v2, about 2 GB RAM, and a TLS-termi
 | `PRIVEX_RESET_TOKEN_MINUTES` / `PRIVEX_ACTIVATION_TOKEN_HOURS` | 30 / 72 | |
 | `PRIVEX_CORS_ORIGINS` | empty | Only if the SPA is on another origin. Never `*`. |
 | `PRIVEX_DEMO_MODE` | `false` | Demo clock and demo seed. Never in production. |
+| `PRIVEX_PUBLIC_REGISTRATION` | unset (on outside production, off in production) | Self-service workspace registration at `/register` |
 | `PRIVEX_JOBS_ENABLED` / `PRIVEX_JOB_INTERVAL_SECONDS` | `true` / 30 | Several API replicas are safe: each job takes a PostgreSQL advisory lock |
 | `PRIVEX_LOG_LEVEL` / `PRIVEX_LOG_JSON` | `INFO` / `true` | JSON logs with request ids; secrets and tokens are redacted |
 | `FORWARDED_ALLOW_IPS` (api container) | `127.0.0.1` | Proxies whose `X-Forwarded-*` headers are trusted. Compose sets it to nginx's fixed address `172.28.0.10`. |

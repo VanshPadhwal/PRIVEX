@@ -8,17 +8,18 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, fu
 from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.core.rbac import APP_ROLES
+from app.db.base import Base, TenantMixin, TimestampMixin
 from app.models.common import IdStr, in_check
 
-APP_ROLES = ("governance_admin", "employee")
 TOKEN_PURPOSES = ("activation", "password_reset")
 
 
-class UserAccount(TimestampMixin, Base):
+class UserAccount(TenantMixin, TimestampMixin, Base):
     """Credentials for a person who signs in. Application role is stored here and never taken from the client.
 
-    ``database owner`` is not an application role: it is derived from ``database_owners``.
+    ``database owner`` is not an application role: it is derived from ``database_owners``. The e-mail
+    is unique across the platform: one sign-in identity belongs to exactly one organisation.
     """
 
     __tablename__ = "user_accounts"
@@ -29,6 +30,8 @@ class UserAccount(TimestampMixin, Base):
     # NULL until the account is activated with a password; never a default value.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     app_role: Mapped[str] = mapped_column(String(32), default="employee", server_default="employee")
+    # Optional organisation-defined role whose permissions are added to the built-in role's.
+    custom_role_id: Mapped[int | None] = mapped_column(ForeignKey("org_roles.id", ondelete="SET NULL"))
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     failed_login_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -36,7 +39,7 @@ class UserAccount(TimestampMixin, Base):
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class AuthSession(Base):
+class AuthSession(TenantMixin, Base):
     """Server-side session. Only the SHA-256 hash of the opaque token is stored."""
 
     __tablename__ = "sessions"
@@ -62,7 +65,7 @@ class LoginAttempt(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class AuthToken(Base):
+class AuthToken(TenantMixin, Base):
     """Single-use activation or password-reset token (hash only)."""
 
     __tablename__ = "auth_tokens"

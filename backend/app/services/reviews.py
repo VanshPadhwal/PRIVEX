@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, Forbidden, NotFound, PolicyViolation
 from app.models import AccessGrant, Employee, ReviewCampaign, ReviewItem
 from app.services import audit
-from app.services.authz import Principal, normalise_privileges, require_admin
+from app.services.authz import Principal, normalise_privileges, require_permission
 from app.services.clock import business_now
 from app.services.common import ADMINS, emp_name, next_id, notify, scope_label
 from app.services.governance import new_grant, revoke_grant_row
@@ -62,7 +62,7 @@ def create_campaign(
     database_ids: list[str] | None,
     deadline_days: int,
 ) -> ReviewCampaign:
-    require_admin(p)
+    require_permission(p, "reviews.manage", "Only security officers and governance administrators can manage access reviews.")
     reviewer = db.get(Employee, reviewer_id)
     if not reviewer or reviewer.status != "active":
         raise PolicyViolation("The reviewer must be an active employee.")
@@ -109,7 +109,7 @@ def decide_item(
     c = db.scalar(select(ReviewCampaign).where(ReviewCampaign.id == campaign_id).with_for_update())
     if not c:
         raise NotFound("Campaign not found.")
-    if c.reviewer_id != p.employee_id and not p.is_admin:
+    if c.reviewer_id != p.employee_id and not p.has("reviews.manage"):
         raise Forbidden("Only the assigned reviewer or a governance administrator can decide review items.")
     if c.status != "Active":
         raise Conflict("This campaign is completed.")

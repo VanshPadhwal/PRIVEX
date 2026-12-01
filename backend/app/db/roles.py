@@ -7,7 +7,9 @@ connect as a separate role (``PRIVEX_DATABASE_URL``) that:
   the audit trigger);
 - may read and write governance tables;
 - may only SELECT and INSERT on ``audit_events``: no UPDATE, DELETE or TRUNCATE, so even a
-  compromised API process cannot rewrite the audit trail.
+  compromised API process cannot rewrite the audit trail;
+- is subject to Row-Level Security (NOBYPASSRLS, not the table owner), so every query is limited
+  to the organisation in the transaction's tenant context.
 
 ``ensure_app_role`` is idempotent and is re-run after every migration so new tables are covered.
 """
@@ -68,6 +70,8 @@ def ensure_app_role(owner_url: str, runtime_url: str) -> list[str]:
                 privs = "SELECT, INSERT, UPDATE, DELETE"
             cur.execute(sql.SQL("GRANT " + privs + " ON TABLE {} TO {}").format(ident, r))
         cur.execute(sql.SQL("GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO {}").format(r))
+        # Tenant-context helpers and the SECURITY DEFINER sign-in lookups (see the multi-tenancy migration).
+        cur.execute(sql.SQL("GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO {}").format(r))
         done.append(f"granted least privilege on {len(tables)} tables ({', '.join(APPEND_ONLY)} append-only)")
     return done
 
@@ -78,7 +82,7 @@ def runtime_role_problems(db) -> list[str]:  # type: ignore[no-untyped-def]
 
     row = db.execute(
         text(
-            "SELECT r.rolsuper, r.rolcreaterole, "
+            "SELECT r.rolsuper, r.rolcreaterole, r.rolbypassrls, "
             "EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user), "
             "has_table_privilege('public.audit_events', 'UPDATE') OR has_table_privilege('public.audit_events', 'DELETE') "
             "OR has_table_privilege('public.audit_events', 'TRUNCATE') "
@@ -91,7 +95,9 @@ def runtime_role_problems(db) -> list[str]:  # type: ignore[no-untyped-def]
     if row[1]:
         problems.append("can create roles")
     if row[2]:
-        problems.append("owns PRIVEX tables (could drop the audit trigger)")
+        problems.append("bypasses Row-Level Security (tenant isolation)")
     if row[3]:
+        problems.append("owns PRIVEX tables (could drop the audit trigger and bypasses tenant isolation)")
+    if row[4]:
         problems.append("may UPDATE, DELETE or TRUNCATE audit_events")
     return problems

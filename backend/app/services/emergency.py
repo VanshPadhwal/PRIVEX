@@ -19,9 +19,8 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, NotFound, PolicyViolation
-from app.models import AccessGrant, ApprovalRecord, EmergencyAction, EmergencySession, Employee, GroupMember, SystemSetting
+from app.models import AccessGrant, ApprovalRecord, EmergencyAction, EmergencySession, Employee, GroupMember
 from app.services import audit
 from app.services.authz import (
     Principal,
@@ -34,6 +33,8 @@ from app.services.authz import (
 from app.services.clock import business_now
 from app.services.common import ADMINS, emp_name, next_id, notify, owners_of, scope_label
 from app.services.governance import new_grant, revoke_grant_row
+from app.services.org_policy import effective_policy
+from app.services.settings_store import get_setting, put_setting
 
 INCIDENT = re.compile(r"^INC-\d{3,}$")
 FORBIDDEN_PRIVS = {"ADMIN", "DROP"}
@@ -41,7 +42,7 @@ GROUPS_KEY = "break_glass_groups"
 
 
 def eligible_groups(db: Session) -> list[str]:
-    row = db.get(SystemSetting, GROUPS_KEY)
+    row = get_setting(db, GROUPS_KEY)
     return list(row.value.get("groups", [])) if row else []
 
 
@@ -83,8 +84,9 @@ def _validate(
         raise PolicyViolation("Incident reference must look like INC-1234.")
     if len(reason.strip()) < 20:
         raise PolicyViolation("Explain the emergency (at least 20 characters).")
-    if not (1 <= duration_hours <= get_settings().max_break_glass_hours):
-        raise PolicyViolation(f"Emergency access lasts 1–{get_settings().max_break_glass_hours} hours.")
+    max_h = effective_policy(db).max_break_glass_hours
+    if not (1 <= duration_hours <= max_h):
+        raise PolicyViolation(f"Emergency access lasts 1–{max_h} hours.")
     open_one = db.scalar(
         select(EmergencySession.id).where(
             EmergencySession.requester_id == requester_id,
@@ -410,12 +412,8 @@ def set_eligible_groups(db: Session, p: Principal, groups: list[str]) -> list[st
     if unknown:
         raise PolicyViolation(f"Unknown group(s): {', '.join(unknown)}.")
     before = eligible_groups(db)
-    row = db.get(SystemSetting, GROUPS_KEY)
     value = {"groups": sorted(set(groups))}
-    if row:
-        row.value, row.updated_by = value, p.employee_id
-    else:
-        db.add(SystemSetting(key=GROUPS_KEY, value=value, updated_by=p.employee_id))
+    put_setting(db, GROUPS_KEY, value, p.employee_id)
     audit.record(
         db,
         action="SECURITY_SETTING_CHANGED",

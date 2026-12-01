@@ -18,6 +18,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
+from app.db.session import require_org
 from app.models import (
     AccessGrant,
     AccessRequest,
@@ -94,7 +95,12 @@ def load_seed_json(path: Path = SEED_FILE, now: datetime | None = None) -> dict[
 
 
 def load_demo(db: Session, *, create_accounts: bool = True) -> dict[str, str]:
-    """Insert the demo organisation. Returns {email: password} for the demo accounts created."""
+    """Insert the demo organisation's data into the organisation ``db`` is bound to.
+
+    Returns {email: password} for the demo accounts created. The demo uses fixed record ids
+    (E001, DB01, …), so it can be loaded into one organisation per database.
+    """
+    org_id = require_org(db)
     if db.scalar(select(func.count()).select_from(Employee)):
         raise SeedError("The database already contains directory data; demo seed only loads into an empty database.")
     s = load_seed_json()
@@ -419,7 +425,14 @@ def load_demo(db: Session, *, create_accounts: bool = True) -> dict[str, str]:
     seq = s["seq"]
 
     def setval(name: str, value: int) -> None:
-        db.execute(text("SELECT setval(:n, :v, :called)"), {"n": name, "v": max(value, 1), "called": value > 0})
+        # Sequences are shared by all organisations: never move one backwards.
+        db.execute(
+            text(
+                "SELECT setval(CAST(:n AS regclass), GREATEST(:v, COALESCE(pg_sequence_last_value(CAST(:n AS regclass)), 0), 1), "
+                ":called OR pg_sequence_last_value(CAST(:n AS regclass)) IS NOT NULL)"
+            ),
+            {"n": name, "v": value, "called": value > 0},
+        )
 
     setval("seq_request", seq["request"])
     setval("seq_grant", seq["assignment"])
@@ -439,6 +452,7 @@ def load_demo(db: Session, *, create_accounts: bool = True) -> dict[str, str]:
     # Break-glass without prior approval: DBAs and the platform on-call rota (demo policy; admins can change it).
     db.add(
         SystemSetting(
+            org_id=org_id,
             key="break_glass_groups",
             value={"groups": [g for g in ("G02", "G03") if any(x["id"] == g for x in s["groups"])]},
             updated_by="system",
@@ -455,7 +469,7 @@ def load_demo(db: Session, *, create_accounts: bool = True) -> dict[str, str]:
                 UserAccount(
                     employee_id=e["id"],
                     email=e["email"].lower(),
-                    app_role="governance_admin" if e["id"] == DEMO_ADMIN else "employee",
+                    app_role="org_owner" if e["id"] == DEMO_ADMIN else "employee",
                     is_active=True,
                     password_hash=hash_password(pw),
                     password_changed_at=datetime.now(UTC),

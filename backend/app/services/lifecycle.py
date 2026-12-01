@@ -12,11 +12,11 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.models import AccessGrant, AccessRequest, EmergencyAction, EmergencySession, ReviewCampaign, ReviewItem
 from app.services import audit
 from app.services.clock import business_now
 from app.services.common import ADMINS, emp_name, notify, owners_of, scope_label
+from app.services.org_policy import effective_policy
 
 
 def _warning_window(g: AccessGrant) -> timedelta:
@@ -138,7 +138,7 @@ def process_emergency_expiry(db: Session) -> int:
 
 
 def process_request_sla(db: Session) -> int:
-    days = get_settings().request_sla_days
+    days = effective_policy(db).request_sla_days
     now = business_now(db)
     changed = 0
     for r in db.scalars(

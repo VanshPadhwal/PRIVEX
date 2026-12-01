@@ -13,6 +13,8 @@ PRIVEX helps organisations understand, control, monitor and govern access to the
 
 Approved changes can be applied to real PostgreSQL databases through a separately approved, confirmed and verified connector operation.
 
+PRIVEX is **multi-tenant**: each organisation gets its own workspace. PostgreSQL Row-Level Security isolates the data, and each workspace has its own audit chain ([docs/TENANCY.md](docs/TENANCY.md)). The commercial roadmap and its status are in [docs/COMMERCIAL_ROADMAP.md](docs/COMMERCIAL_ROADMAP.md).
+
 > **Status.** PRIVEX is a full-stack application with a FastAPI + PostgreSQL backend, server-side authentication and authorisation, and a React SPA. It is tested (see [Testing](#testing)) but has **not** had an independent security review or load test. **Passing tests does not make it production-secure.** See [Security](#security) and [DEPLOYMENT.md](docs/DEPLOYMENT.md#before-production).
 
 ---
@@ -36,7 +38,7 @@ In a second terminal, from the repository root:
 npm install
 npm run dev                                           # http://localhost:5173 (proxies /api to :8000)
 ```
-Sign in with one of the generated demo accounts. `seed-demo` writes random passwords to `backend/.demo-credentials`, a git-ignored file. The passwords are never printed and there is no default password. [DEMO_GUIDE.md](DEMO_GUIDE.md) has a scripted walkthrough.
+Sign in with one of the generated demo accounts, or open `/register` to create a new, empty workspace. `seed-demo` writes random passwords to `backend/.demo-credentials`, a git-ignored file. The passwords are never printed and there is no default password. [DEMO_GUIDE.md](DEMO_GUIDE.md) has a scripted walkthrough.
 
 **Full stack in containers:** `docker compose up -d --build` serves the SPA and API on http://127.0.0.1:8080. For production installation, configuration, TLS and the first administrator, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -74,7 +76,8 @@ More detail: [BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) · [DATABAS
 | **Emergency Access** | Break-glass access: on-call responders activate immediately, others need approval. At most 8 hours, mandatory post-incident review. |
 | **Audit Trail** | Append-only, hash-chained log with filtering, export and chain verification |
 | **Reports** | Eight governance reports with CSV export |
-| **Settings** | Appearance, account and password, sign out everywhere, sign-in account administration (admins), audit-chain verification (admins) |
+| **Organisation & members** | Self-service workspace registration, invitations with one-time activation links, six built-in roles (owner, administrator, DB administrator, security officer, auditor, employee) plus custom roles, tenant policy settings, plan usage limits, deletion with a 30-day retention period |
+| **Settings** | Appearance, account and password, sign out everywhere, organisation, members, audit-chain verification |
 
 ## What is real and what is not
 
@@ -82,6 +85,8 @@ More detail: [BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) · [DATABAS
 |---|---|
 | Sign-in, sessions, password reset, account activation | **Real.** Argon2id hashes, HttpOnly session cookie, CSRF protection, lockout and throttling |
 | Authorisation | **Real, server-side.** The browser only hides controls. |
+| Multi-tenancy | **Real.** Enforced by PostgreSQL Row-Level Security under a non-owner runtime role; covered by adversarial tests |
+| Plans and billing | Plans set **usage limits only**. Billing and payments are **not implemented**. |
 | Governance data, workflows, jobs, risk engine | **Real.** Persisted in PostgreSQL, enforced by the API, audited |
 | Audit trail | **Real.** Append-only and hash-chained. Tamper-*evident*, not tamper-proof; see [BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md#audit-integrity). |
 | Changes to PostgreSQL databases | **Real**, only through approved and confirmed connector operations, verified by reading privileges back |
@@ -122,6 +127,8 @@ What is covered, the latest results, and what is not covered: [docs/TESTING.md](
 | Document | Contents |
 |---|---|
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, migrations, tests |
+| [docs/TENANCY.md](docs/TENANCY.md) | Multi-tenancy: isolation model, roles, organisation lifecycle, operator commands |
+| [docs/COMMERCIAL_ROADMAP.md](docs/COMMERCIAL_ROADMAP.md) | Engineering assessment and phase-by-phase roadmap with status |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Installation, configuration reference, TLS/proxies, operations, pre-production checklist |
 | [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) | Backups, tested restore procedure, audit-chain anchoring |
 | [docs/API.md](docs/API.md) | Endpoint reference and conventions |

@@ -29,6 +29,7 @@ from app.models.governance import (
 from app.models.identity import AuthSession, AuthToken, LoginAttempt, UserAccount
 from app.models.inventory import ActivityDaily, DatabaseAsset, DatabaseOwner, DbColumn, DbSchema, DbTable
 from app.models.platform import AuditEvent, ConnectorOperation, DbConnection, JobRun, SystemSetting
+from app.models.tenancy import Organization, OrgRole
 
 __all__ = [
     "AccessGrant",
@@ -71,4 +72,6 @@ __all__ = [
     "DbConnection",
     "JobRun",
     "SystemSetting",
+    "Organization",
+    "OrgRole",
 ]

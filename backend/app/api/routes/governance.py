@@ -11,7 +11,7 @@ from sqlalchemy import or_, update
 from app.api.deps import Ctx, current_ctx
 from app.core.config import get_settings
 from app.core.errors import NotFound, PolicyViolation
-from app.models import Notification, SystemSetting
+from app.models import Notification
 from app.schemas.governance import (
     CampaignCreate,
     DemoClockIn,
@@ -31,6 +31,7 @@ from app.services import audit, governance, people, reviews
 from app.services.authz import require_admin
 from app.services.clock import DEMO_CLOCK_KEY, demo_offset_ms
 from app.services.hooks import after_change
+from app.services.settings_store import put_setting
 from app.services.snapshot import build_snapshot
 
 router = APIRouter(tags=["governance"])
@@ -243,11 +244,7 @@ def set_demo_clock(body: DemoClockIn, ctx: Ctx = Depends(current_ctx)) -> dict[s
         raise PolicyViolation("The simulated clock is only available in demo mode.")
     prev = demo_offset_ms(ctx.db)
     ms = body.offset_hours * 3_600_000
-    row = ctx.db.get(SystemSetting, DEMO_CLOCK_KEY)
-    if row:
-        row.value, row.updated_by = {"ms": ms}, ctx.principal.employee_id
-    else:
-        ctx.db.add(SystemSetting(key=DEMO_CLOCK_KEY, value={"ms": ms}, updated_by=ctx.principal.employee_id))
+    put_setting(ctx.db, DEMO_CLOCK_KEY, {"ms": ms}, ctx.principal.employee_id)
     audit.record(
         ctx.db,
         action="SETTINGS_CHANGED",

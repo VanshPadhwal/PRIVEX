@@ -144,8 +144,8 @@ export function RiskCenter() {
             <Callout tone="green" icon={Wrench} title="Recommended remediation">{finding.remediation}</Callout>
             {finding.resolution && <Callout tone="slate" title="Resolution">{finding.resolution}</Callout>}
 
-            {isOpenFinding(finding) && !P.isAdmin && <Callout tone="amber" title="Read-only">{ADMIN_ONLY_MESSAGE}</Callout>}
-            {isOpenFinding(finding) && P.isAdmin && (
+            {isOpenFinding(finding) && !P.can('risk.manage') && <Callout tone="amber" title="Read-only">{ADMIN_ONLY_MESSAGE}</Callout>}
+            {isOpenFinding(finding) && P.can('risk.manage') && (
               <Card title="Remediate" subtitle="Each action is applied to PRIVEX records and the audit trail. Database changes go through DB Connectors.">
                 {options.length === 0 ? <p className="text-[13px] text-slate-500">No automated remediation is available; use the status controls below.</p> : (
                   <div className="space-y-2.5">
@@ -175,7 +175,7 @@ export function RiskCenter() {
                 {finding.notes.map((n, i) => <div key={i} className="rounded-xl bg-slate-50 p-3 text-[13px] dark:bg-white/5"><p>{n.text}</p><p className="mt-1 text-[11.5px] text-slate-400">{L.empName(n.by)} · {fmtDateTime(n.at)}</p></div>)}
                 {!finding.notes.length && <p className="text-[13px] text-slate-500">No notes yet.</p>}
               </div>
-              {P.isAdmin && <div className="mt-2 flex gap-2">
+              {P.can('risk.manage') && <div className="mt-2 flex gap-2">
                 <Textarea rows={1} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add an investigation note…" />
                 <button className="btn-secondary shrink-0" disabled={!note.trim()} onClick={async () => { if (!(await actions.addFindingNote(finding.id, note.trim()))) return; setNote(''); toast('success', 'Note added'); }} aria-label="Add investigation note"><MessageSquarePlus className="h-4 w-4" /></button>
               </div>}

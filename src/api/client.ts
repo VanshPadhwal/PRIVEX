@@ -5,6 +5,8 @@
 // - Errors become ApiError with the server's code and message; 401s notify listeners so the app can
 //   return to the sign-in page.
 
+import type { AppRole } from '../services/roles';
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: { field: string; message: string }[]) {
     super(message);
@@ -71,6 +73,7 @@ export const api = {
   post: <T>(path: string, body?: unknown, opts?: { quietAuth?: boolean }) => request<T>('POST', path, body ?? {}, opts),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body ?? {}),
+  del: <T>(path: string) => request<T>('DELETE', path),
 };
 
 // ---------------------------------------------------------------- typed endpoints
@@ -80,8 +83,11 @@ export interface Me {
   name: string;
   email: string;
   title: string;
-  app_role: 'governance_admin' | 'employee';
+  app_role: AppRole;
   roles: string[];
+  permissions: string[];
+  custom_role: string | null;
+  organization: { id: number; name: string; slug: string; plan: string; status: string };
   owned_database_ids: string[];
   session_expires_at: string;
   idle_timeout_minutes: number;

@@ -7,8 +7,10 @@ import { useUi, type ThemeMode } from '../../context/UiContext';
 import { cx } from '../../utils/format';
 import { Avatar, Badge, Callout, Card, Field, KeyValue, PageHeader, Segmented } from '../../components/common/ui';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
-import { isGovernanceAdmin } from '../../services/authz';
+import { hasPermission, isGovernanceAdmin } from '../../services/authz';
 import { AccountsAdmin } from './AccountsAdmin';
+import { OrganizationSettings } from './Organization';
+import { roleLabel } from '../../services/roles';
 import { DETECTION_THRESHOLDS, SOD_RULES } from '../../services/risk';
 import { fmtDateTime } from '../../utils/time';
 import { LogoMark } from '../../components/layout/Logo';
@@ -46,6 +48,8 @@ export function SettingsPage() {
   const { mode, setMode, toast, sidebarCollapsed, setSidebarCollapsed } = useUi();
   const nav = useNavigate();
   const admin = isGovernanceAdmin(state.currentUserId);
+  const canAudit = hasPermission(state.currentUserId, 'audit.read');
+  const canMembers = hasPermission(state.currentUserId, 'members.manage');
   const [pw, setPw] = useState({ current: '', next: '', repeat: '' });
   const [pwErr, setPwErr] = useState<string | null>(null);
   const [pwBusy, setPwBusy] = useState(false);
@@ -80,7 +84,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Configuration" title="Settings" description="Appearance, your account, demonstration clock, detection policy and server data." />
+      <PageHeader eyebrow="Configuration" title="Settings" description="Appearance, your account, your organisation, members, detection policy and server data." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><Palette className="h-4 w-4" /> Appearance</span>} subtitle="Saved in this browser. Hybrid keeps navigation dark and the workspace light.">
           <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
@@ -101,8 +105,8 @@ export function SettingsPage() {
             <Segmented value={sidebarCollapsed ? 'collapsed' : 'expanded'} onChange={(v) => setSidebarCollapsed(v === 'collapsed')} options={[{ id: 'expanded', label: 'Expanded' }, { id: 'collapsed', label: 'Collapsed' }]} />
           </div>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><UserCog className="h-4 w-4" /> Account</span>} subtitle="Your role is assigned by a governance administrator on the server.">
-          <KeyValue items={[{ k: 'Signed in as', v: auth.me?.name ?? '—' }, { k: 'Email', v: auth.me?.email ?? '—' }, { k: 'Application role', v: auth.me?.app_role === 'governance_admin' ? 'Governance administrator' : 'Employee' }, { k: 'Owns databases', v: auth.me?.owned_database_ids.length ? auth.me.owned_database_ids.join(', ') : 'None' }, { k: 'Session ends by', v: auth.me ? fmtDateTime(auth.me.session_expires_at) : '—' }]} />
+        <Card title={<span className="flex items-center gap-2"><UserCog className="h-4 w-4" /> Account</span>} subtitle="Your role is assigned by your organisation's owners or administrators on the server.">
+          <KeyValue items={[{ k: 'Signed in as', v: auth.me?.name ?? '—' }, { k: 'Email', v: auth.me?.email ?? '—' }, { k: 'Organisation', v: auth.me?.organization.name ?? '—' }, { k: 'Role', v: auth.me ? roleLabel(auth.me.app_role) + (auth.me.custom_role ? ` + ${auth.me.custom_role}` : '') : '—' }, { k: 'Owns databases', v: auth.me?.owned_database_ids.length ? auth.me.owned_database_ids.join(', ') : 'None' }, { k: 'Session ends by', v: auth.me ? fmtDateTime(auth.me.session_expires_at) : '—' }]} />
           <form className="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-white/[0.06]" onSubmit={(e) => { e.preventDefault(); void changePassword(); }}>
             <p className="flex items-center gap-2 text-[13px] font-medium text-slate-900 dark:text-white"><KeyRound className="h-4 w-4 text-slate-400" /> Change password</p>
             {pwErr && <Callout tone="red">{pwErr}</Callout>}
@@ -129,7 +133,7 @@ export function SettingsPage() {
         </Card>
         <Card title={<span className="flex items-center gap-2"><HardDrive className="h-4 w-4" /> Server data</span>} subtitle="Governance data is stored in the PRIVEX database. This browser keeps only display preferences.">
           <KeyValue items={[{ k: 'Last synchronised', v: syncedAt ? fmtDateTime(syncedAt.toISOString()) : '—' }, { k: 'Audit events visible to you', v: state.audit.length }, { k: 'Grants visible to you', v: state.assignments.length }]} />
-          {admin && (
+          {canAudit && (
             <div className="mt-4 space-y-3">
               <button className="btn-secondary" onClick={runVerify} disabled={verifying}><Link2 className="h-4 w-4" /> {verifying ? 'Verifying…' : 'Verify audit hash chain'}</button>
               {verify && (
@@ -142,7 +146,8 @@ export function SettingsPage() {
             </div>
           )}
         </Card>
-        {admin && <AccountsAdmin />}
+        <OrganizationSettings canManageMembers={canMembers} />
+        {canMembers && <AccountsAdmin />}
         <Card title={<span className="flex items-center gap-2"><Info className="h-4 w-4" /> About</span>}>
           <div className="flex items-center gap-3"><LogoMark size={44} /><div><p className="text-base font-semibold tracking-[0.14em]">PRIVEX</p><p className="text-[12.5px] text-slate-500">Intelligent Database Access Governance · v1.0</p></div></div>
           <p className="mt-3 text-[13px] italic text-slate-600 dark:text-slate-300">Secure access. Smarter permissions. Complete visibility.</p>

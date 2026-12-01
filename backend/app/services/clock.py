@@ -23,9 +23,9 @@ def utcnow() -> datetime:
 def demo_offset_ms(db: Session) -> int:
     if not get_settings().demo_mode:
         return 0
-    from app.models import SystemSetting
+    from app.services.settings_store import get_setting
 
-    row = db.get(SystemSetting, DEMO_CLOCK_KEY)
+    row = get_setting(db, DEMO_CLOCK_KEY)
     return int(row.value.get("ms", 0)) if row else 0
 
 

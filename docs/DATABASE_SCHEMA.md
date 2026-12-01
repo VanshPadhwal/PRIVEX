@@ -57,10 +57,18 @@ The schema is created by a single Alembic migration, `backend/alembic/versions/*
 - imports the seed's audit history into the chain, with details prefixed `[demo history]`;
 - creates demo sign-in accounts with random per-install passwords, written to the git-ignored `backend/.demo-credentials`.
 
+## Tenancy
+
+`organizations` (platform table, no RLS) holds each workspace: slug, status, plan, usage limits, retention and validated settings. `org_roles` holds custom roles.
+
+Every other governance table carries `org_id` (FK to `organizations`, indexed). Its default, `privex_current_org()`, raises without a tenant context. Row-Level Security policy `tenant_isolation` limits each table to `privex_org()`. `login_attempts` and `job_runs` are platform tables. Names, codes, e-mails and keys that used to be unique globally are unique per organisation; `user_accounts.email` stays unique platform-wide.
+
+`audit_events` gained `org_seq` (per-organisation chain position, unique with `org_id`) and `hash_version` (1 = pre-tenancy, 2 = covers the organisation fields). New sequences: `seq_audit_event`, `seq_department`, `seq_database`. Details: [TENANCY.md](TENANCY.md).
+
 ## Database roles
 | Role | Used by | Rights |
 |---|---|---|
 | Owner (`POSTGRES_USER`, via `PRIVEX_MIGRATION_DATABASE_URL`) | Alembic migrations, `privex grant-app-role`, backups | Owns every table, sequence and trigger |
-| Runtime (`privex_app` in Compose, via `PRIVEX_DATABASE_URL`) | The API and its background jobs | `CONNECT`; `USAGE` on schema `public` (no `CREATE`); `SELECT, INSERT, UPDATE, DELETE` on governance tables; only `SELECT, INSERT` on `audit_events`; `SELECT` on `alembic_version`; `USAGE, SELECT, UPDATE` on sequences. Not a superuser, cannot create roles or databases, owns nothing. |
+| Runtime (`privex_app` in Compose, via `PRIVEX_DATABASE_URL`) | The API and its background jobs | `CONNECT`; `USAGE` on schema `public` (no `CREATE`); `SELECT, INSERT, UPDATE, DELETE` on governance tables; only `SELECT, INSERT` on `audit_events`; `SELECT` on `alembic_version`; `USAGE, SELECT, UPDATE` on sequences. Not a superuser, cannot create roles or databases, owns nothing, `NOBYPASSRLS` (subject to tenant isolation). `EXECUTE` on the tenant-context and sign-in lookup functions. |
 
 `privex grant-app-role` is idempotent. The API container runs it after every `alembic upgrade head`, so tables added by later migrations are covered. Roles are cluster-wide and are not included in `pg_dump` output when restoring with `--no-privileges`.

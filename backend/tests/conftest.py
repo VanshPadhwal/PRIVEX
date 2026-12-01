@@ -3,12 +3,17 @@
 A template database is migrated once per test session; every test that needs the database gets a
 fresh copy (``CREATE DATABASE … TEMPLATE``), so tests are isolated and the append-only audit
 trigger never has to be bypassed.
+
+The application under test connects as a least-privileged, non-owner runtime role (like production),
+so PostgreSQL Row-Level Security is enforced in every test. ``fresh_db_url`` is the owner URL, for
+tests that need to inspect or tamper with the database directly.
 """
 
 from __future__ import annotations
 
 import contextlib
 import os
+import secrets
 import uuid
 from argparse import Namespace
 from collections.abc import Iterator
@@ -22,6 +27,8 @@ from sqlalchemy.engine import make_url
 
 BACKEND = Path(__file__).resolve().parents[1]
 TEMPLATE = "privex_test_tpl"
+RUNTIME_ROLE = "privex_test_rt"
+RUNTIME_SECRET = secrets.token_urlsafe(24)
 
 
 def _base_url() -> str:
@@ -39,6 +46,11 @@ def _admin_conninfo(url: str) -> str:
 
 def _with_db(url: str, name: str) -> str:
     return make_url(url).set(database=name).render_as_string(hide_password=False)
+
+
+def runtime_url_for(owner_url: str) -> str:
+    """The same database, reached as the least-privileged runtime role."""
+    return make_url(owner_url).set(username=RUNTIME_ROLE, password=RUNTIME_SECRET).render_as_string(hide_password=False)
 
 
 def _run_migrations(url: str, revision: str = "head", down: bool = False) -> None:
@@ -76,6 +88,10 @@ def template_db(pg_base_url: str) -> str:
         conn.execute(f'CREATE DATABASE "{TEMPLATE}"')
     url = _with_db(pg_base_url, TEMPLATE)
     _run_migrations(url)
+    from app.db.roles import ensure_app_role
+
+    # Grants are stored in the template's catalogue, so every copy inherits them.
+    ensure_app_role(url, runtime_url_for(url))
     return url
 
 
@@ -88,7 +104,9 @@ def fresh_db_url(pg_base_url: str, template_db: str) -> Iterator[str]:
         conn.execute(f'CREATE DATABASE "{name}" TEMPLATE "{TEMPLATE}"')
     url = _with_db(pg_base_url, name)
     old = os.environ.get("PRIVEX_DATABASE_URL")
-    os.environ["PRIVEX_DATABASE_URL"] = url
+    old_mig = os.environ.get("PRIVEX_MIGRATION_DATABASE_URL")
+    os.environ["PRIVEX_DATABASE_URL"] = runtime_url_for(url)
+    os.environ["PRIVEX_MIGRATION_DATABASE_URL"] = url
     os.environ["PRIVEX_ENV"] = "test"
     os.environ["PRIVEX_JOBS_ENABLED"] = "false"
     _reset_caches()
@@ -100,6 +118,10 @@ def fresh_db_url(pg_base_url: str, template_db: str) -> Iterator[str]:
             os.environ.pop("PRIVEX_DATABASE_URL", None)
         else:
             os.environ["PRIVEX_DATABASE_URL"] = old
+        if old_mig is None:
+            os.environ.pop("PRIVEX_MIGRATION_DATABASE_URL", None)
+        else:
+            os.environ["PRIVEX_MIGRATION_DATABASE_URL"] = old_mig
         with psycopg.connect(admin, autocommit=True) as conn:
             conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
@@ -118,11 +140,20 @@ def empty_db_url(pg_base_url: str) -> Iterator[str]:
             conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
+TEST_ORG_SLUG = "test-org"
+
+
 @pytest.fixture
 def db(fresh_db_url: str):  # type: ignore[no-untyped-def]
-    from app.db.session import get_sessionmaker
+    """A runtime-role session bound to a fresh organisation (enterprise plan: no usage limits)."""
+    from app.db.session import get_sessionmaker, set_tenant
+    from app.models import Organization
 
     with get_sessionmaker()() as session:
+        org = Organization(name="Test Organisation", slug=TEST_ORG_SLUG, plan="enterprise")
+        session.add(org)
+        session.commit()
+        set_tenant(session, org.id)
         yield session
 
 

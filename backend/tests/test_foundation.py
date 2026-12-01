@@ -40,7 +40,7 @@ def test_migrations_upgrade_downgrade_upgrade(empty_db_url):
     eng = create_engine(empty_db_url)
     with eng.connect() as c:
         n = c.execute(text("select count(*) from information_schema.tables where table_schema='public'")).scalar()
-    assert n == 41  # 40 tables + alembic_version
+    assert n == 43  # 42 tables (incl. organizations, org_roles) + alembic_version
     run_migrations(empty_db_url, "base", down=True)
     with eng.connect() as c:
         n = c.execute(text("select count(*) from information_schema.tables where table_schema='public'")).scalar()
@@ -147,7 +147,7 @@ def test_emergency_duration_capped_at_8_hours(db):
     db.rollback()
 
 
-def test_audit_events_are_append_only(db):
+def test_audit_events_are_append_only(db, fresh_db_url):
     now = datetime.now(UTC)
     db.execute(
         text(
@@ -156,10 +156,20 @@ def test_audit_events_are_append_only(db):
         {"t": now, "p": "0" * 64, "h": "a" * 64},
     )
     db.commit()
-    for stmt in ("UPDATE audit_events SET action='X'", "DELETE FROM audit_events", "TRUNCATE audit_events"):
-        with pytest.raises(DBAPIError, match="append-only"):
+    stmts = ("UPDATE audit_events SET action='X'", "DELETE FROM audit_events", "TRUNCATE audit_events")
+    # The application's runtime role has no UPDATE/DELETE/TRUNCATE privilege at all...
+    for stmt in stmts:
+        with pytest.raises(DBAPIError, match="permission denied"):
             db.execute(text(stmt))
         db.rollback()
+    # ...and even the table owner is stopped by the append-only trigger.
+    owner = create_engine(fresh_db_url)
+    with owner.connect() as c:
+        for stmt in stmts:
+            with pytest.raises(DBAPIError, match="append-only"):
+                c.execute(text(stmt))
+            c.rollback()
+    owner.dispose()
     assert db.execute(text("SELECT count(*) FROM audit_events")).scalar() == 1
 
 

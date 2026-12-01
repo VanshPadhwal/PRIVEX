@@ -169,7 +169,7 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
 
     # Grants: employees see only grants that reach them.
     grant_rows = db.scalars(select(AccessGrant).options(selectinload(AccessGrant.extensions)).order_by(AccessGrant.id)).all()
-    if not (p.is_admin or p.is_owner):
+    if not (p.sees_all or p.is_owner):
         visible = {gr.id for gr in g.grants if any(b.id == me for b in grant_beneficiaries(g, gr))}
         grant_rows = [a for a in grant_rows if a.id in visible]
     assignments = [
@@ -216,7 +216,7 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
     ]
 
     rq = select(AccessRequest).order_by(AccessRequest.id)
-    if not p.is_admin:
+    if not p.sees_all:
         rq = rq.where(or_(AccessRequest.requester_id == me, AccessRequest.database_id.in_(owned) if owned else False))
     requests = [
         _opt(
@@ -243,7 +243,7 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
     ]
 
     fq = select(RiskFinding).options(selectinload(RiskFinding.notes), selectinload(RiskFinding.grant_links)).order_by(RiskFinding.id)
-    if not p.is_admin:
+    if not p.sees_all:
         fq = fq.where(or_(RiskFinding.employee_id == me, RiskFinding.database_id.in_(owned) if owned else False))
     findings = [
         _opt(
@@ -275,7 +275,7 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
     ]
 
     cq = select(ReviewCampaign).options(selectinload(ReviewCampaign.items)).order_by(ReviewCampaign.created_at.desc())
-    if not p.is_admin:
+    if not p.sees_all:
         cq = cq.where(ReviewCampaign.reviewer_id == me)
     campaigns = [
         {
@@ -313,7 +313,7 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
     ]
 
     eq = select(EmergencySession).options(selectinload(EmergencySession.actions)).order_by(EmergencySession.requested_at.desc())
-    if not p.is_admin:
+    if not p.sees_all:
         eq = eq.where(or_(EmergencySession.requester_id == me, EmergencySession.database_id.in_(owned) if owned else False))
     emergencies = [
         _opt(
@@ -352,7 +352,7 @@ def build_snapshot(db: Session, p: Principal) -> dict[str, Any]:
     ]
 
     aq = select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(AUDIT_LIMIT)
-    if not p.is_admin:
+    if not p.has("audit.read"):
         conds = [AuditEvent.actor_id == me, AuditEvent.employee_id == me]
         if owned:
             conds.append(AuditEvent.database_id.in_(owned))

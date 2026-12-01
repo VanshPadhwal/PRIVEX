@@ -8,7 +8,7 @@ import { connectorsApi, type Capability, type Connection, type Discovery, type N
 import { Badge, Callout, Card, EmptyState, Field, Input, KeyValue, PageHeader, Select, Tabs, type Tone } from '../../components/common/ui';
 import { Drawer, Modal } from '../../components/dialogs/Modal';
 import { EngineBadge, PrivilegeList } from '../../components/common/badges';
-import { isGovernanceAdmin } from '../../services/authz';
+import { hasPermission } from '../../services/authz';
 import { fmtDateTime, relative } from '../../utils/time';
 import type { PermissionAssignment, Privilege } from '../../types';
 
@@ -26,7 +26,7 @@ export function Connectors() {
   const { state, auth } = useStore();
   const { toast } = useUi();
   const L = useLookup();
-  const admin = isGovernanceAdmin(state.currentUserId);
+  const admin = hasPermission(state.currentUserId, 'connectors.manage');
   const owned = useMemo(() => new Set(auth.me?.owned_database_ids ?? []), [auth.me]);
   const canOperate = useCallback((dbId: string) => admin || owned.has(dbId), [admin, owned]);
 

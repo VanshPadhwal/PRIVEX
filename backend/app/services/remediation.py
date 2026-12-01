@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, NotFound, PolicyViolation
 from app.models import AccessGrant, Employee, EmployeeActivity, RiskFinding, RiskFindingHistory, RiskFindingNote, RiskRemediation
 from app.services import audit
-from app.services.authz import Principal, require_admin
+from app.services.authz import Principal, require_permission
 from app.services.clock import business_now
 from app.services.governance import revoke_grant_row
 from app.services.graph import load_graph
@@ -229,7 +229,7 @@ def _finding(db: Session, finding_id: str) -> RiskFinding:
 
 
 def set_status(db: Session, p: Principal, finding_id: str, status: str, note: str) -> RiskFinding:
-    require_admin(p)
+    require_permission(p, "risk.manage", "Only security officers and governance administrators can manage risk findings.")
     if status not in FINDING_STATUSES or status == "Remediated":
         raise PolicyViolation("Use a remediation option to mark a finding remediated.")
     f = _finding(db, finding_id)
@@ -267,7 +267,7 @@ def set_status(db: Session, p: Principal, finding_id: str, status: str, note: st
 
 
 def add_note(db: Session, p: Principal, finding_id: str, text: str) -> RiskFinding:
-    require_admin(p)
+    require_permission(p, "risk.manage", "Only security officers and governance administrators can manage risk findings.")
     if not text.strip():
         raise PolicyViolation("Note cannot be empty.")
     f = _finding(db, finding_id)
@@ -296,7 +296,7 @@ def add_note(db: Session, p: Principal, finding_id: str, text: str) -> RiskFindi
 
 
 def remediate(db: Session, p: Principal, finding_id: str, option_id: str) -> RiskFinding:
-    require_admin(p)
+    require_permission(p, "risk.manage", "Only security officers and governance administrators can manage risk findings.")
     f = _finding(db, finding_id)
     if f.status not in ("Open", "Investigating"):
         raise Conflict(f"{f.id} is already {f.status.lower()}.")

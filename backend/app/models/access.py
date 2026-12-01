@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TenantMixin, TimestampMixin
 from app.models.common import IdStr, PrivilegeArray, in_check, privileges_check
 
 PRINCIPAL_TYPES = ("employee", "group", "role")
@@ -18,7 +18,7 @@ DECISION_STATUSES = ("Pending", "Approved", "Rejected")
 APPROVAL_SUBJECTS = ("access_request", "extension", "emergency_review", "connector_operation")
 
 
-class AccessGrant(TimestampMixin, Base):
+class AccessGrant(TenantMixin, TimestampMixin, Base):
     """A set of privileges on a scope (database, schema or table) given to a person, group or role."""
 
     __tablename__ = "access_grants"
@@ -58,7 +58,7 @@ class AccessGrant(TimestampMixin, Base):
     extensions: Mapped[list[GrantExtension]] = relationship(cascade="all, delete-orphan", order_by="GrantExtension.requested_at")
 
 
-class GrantExtension(Base):
+class GrantExtension(TenantMixin, Base):
     __tablename__ = "grant_extensions"
     __table_args__ = (
         in_check("status", DECISION_STATUSES, "status_valid"),
@@ -75,7 +75,7 @@ class GrantExtension(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class AccessRequest(TimestampMixin, Base):
+class AccessRequest(TenantMixin, TimestampMixin, Base):
     __tablename__ = "access_requests"
     __table_args__ = (
         in_check("status", REQUEST_STATUSES, "status_valid"),
@@ -110,7 +110,7 @@ class AccessRequest(TimestampMixin, Base):
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
 
-class ApprovalRecord(Base):
+class ApprovalRecord(TenantMixin, Base):
     """Immutable record of every decision (requests, extensions, emergency reviews, connector operations)."""
 
     __tablename__ = "approval_records"
