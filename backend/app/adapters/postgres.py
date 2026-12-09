@@ -27,6 +27,8 @@ def _connect(cfg: ConnectionConfig, *, read_only: bool):
     try:
         conn = psycopg.connect(
             host=cfg.host,
+            # Connect to the address the SSRF guard vetted, never to a fresh DNS answer.
+            hostaddr=cfg.hostaddr,
             port=cfg.port,
             dbname=cfg.dbname,
             user=cfg.username,

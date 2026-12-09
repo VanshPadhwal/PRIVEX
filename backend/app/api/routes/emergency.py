@@ -114,7 +114,8 @@ def set_groups(body: GroupsIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any
 def job_history(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
     if not ctx.principal.is_admin:
         raise Forbidden("Only a governance administrator can view job history.")
-    rows = ctx.db.scalars(select(JobRun).order_by(JobRun.id.desc()).limit(100)).all()
+    # Row-level security limits job_runs to this organisation; the explicit filter is defence in depth.
+    rows = ctx.db.scalars(select(JobRun).where(JobRun.org_id == ctx.principal.org_id).order_by(JobRun.id.desc()).limit(100)).all()
     return [
         {"job": r.job, "startedAt": iso(r.started_at), "finishedAt": iso(r.finished_at), "ok": r.ok, "changed": r.changed, "error": r.error}
         for r in rows

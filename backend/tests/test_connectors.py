@@ -61,6 +61,14 @@ def _has(role: str, obj: str, priv: str) -> bool:
 
 
 @pytest.fixture(autouse=True)
+def _approved_sample_target(db):
+    """Strict destination approval: the organisation approves the sample target (127.0.0.1:5433)."""
+    from tests.helpers import approve_destination
+
+    return approve_destination(db)
+
+
+@pytest.fixture(autouse=True)
 def _clean_target():
     from app.core.ratelimit import api_write_limiter, auth_limiter
 
@@ -334,3 +342,66 @@ def test_auto_revoke_can_be_turned_off_by_policy(as_user, db):
     _expire(db, gid)
     assert run_jobs_once()["expiry_revocation"] == 0
     assert _has("analyst_neha", "marts.fct_transactions", "SELECT")
+
+
+# ---------------------------------------------------------------- audit fix S4: revoked grants leave the database too
+
+
+def test_revoked_grant_is_removed_from_the_database(as_user, db):
+    from app.jobs.scheduler import run_jobs_once
+
+    admin, _cid, gid = _applied_managed_grant(as_user)
+    assert post(as_user(KARTHIK), f"/api/grants/{gid}/revoke", {"reason": "Dashboard validated early."}).status_code == 200
+    assert _has("analyst_neha", "marts.fct_transactions", "SELECT")  # revoking in PRIVEX alone changes nothing yet
+    res = run_jobs_once()
+    assert res["expiry_revocation"] == 1, res
+    assert not _has("analyst_neha", "marts.fct_transactions", "SELECT")  # checked directly in PostgreSQL
+    db.expire_all()
+    op = db.execute(
+        text("SELECT status, requested_by, approved_by FROM connector_operations WHERE grant_id = :g AND kind = 'revoke'"), {"g": gid}
+    ).one()
+    assert tuple(op) == ("verified", "system", "policy:expiry")
+    detail = db.execute(text("SELECT details FROM audit_events WHERE action = 'DB_AUTO_REVOKED' ORDER BY seq DESC LIMIT 1")).scalar()
+    assert f"{gid} revoked" in detail
+    assert run_jobs_once()["expiry_revocation"] == 0
+
+
+def test_leaver_workflow_removes_database_access(as_user, db):
+    from app.jobs.scheduler import run_jobs_once
+
+    admin, _cid, gid = _applied_managed_grant(as_user)
+    r = post(admin, f"/api/people/{NEHA}/offboard", {"reason": "Left the company."})
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert db.execute(text("SELECT status FROM access_grants WHERE id = :g"), {"g": gid}).scalar() == "revoked"
+    run_jobs_once()
+    assert not _has("analyst_neha", "marts.fct_transactions", "SELECT")
+
+
+def test_revocation_fails_closed_without_destination_approval(as_user, db, _approved_sample_target):
+    """Strict destination approval: if the destination's approval is revoked, expired access cannot be
+    removed, a Critical incident is raised, and it is removed once the destination is approved again."""
+    from app.jobs.scheduler import run_jobs_once
+    from tests.helpers import approve_destination
+
+    admin, _cid, gid = _applied_managed_grant(as_user)
+    assert (
+        post(admin, f"/api/org/connector-destinations/{_approved_sample_target}/revoke", {"comment": "Network change"}).status_code == 200
+    )
+    _expire(db, gid)
+    run_jobs_once()
+    assert _has("analyst_neha", "marts.fct_transactions", "SELECT")  # refused: PRIVEX could not reach the database
+    db.expire_all()
+    f = db.execute(text("SELECT severity, status FROM risk_findings WHERE key = :k"), {"k": f"revocation_failed:{gid}"}).one_or_none()
+    notes = db.execute(
+        text("SELECT count(*) FROM notifications WHERE dedupe_key = :k AND severity = 'critical'"), {"k": f"auto-revoke-failed:{gid}"}
+    ).scalar()
+    assert notes >= 1
+    refused = db.execute(
+        text("SELECT count(*) FROM audit_events WHERE action = 'DB_CONNECTION_ATTEMPT' AND new_state = 'refused'")
+    ).scalar()
+    assert refused >= 1
+    approve_destination(db)  # a new approval for the same destination
+    run_jobs_once()
+    assert not _has("analyst_neha", "marts.fct_transactions", "SELECT")
+    assert f is None or tuple(f)[0] == "Critical"

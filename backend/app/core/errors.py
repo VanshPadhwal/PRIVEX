@@ -58,7 +58,11 @@ class RateLimited(AppError):
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content={"error": {"code": exc.code, "message": exc.message}})
+        body: dict[str, object] = {"code": exc.code, "message": exc.message}
+        details = getattr(exc, "details", None)
+        if details:  # structured, non-secret context (e.g. why a connector destination was refused)
+            body["details"] = details
+        return JSONResponse(status_code=exc.status_code, content={"error": body})
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:

@@ -40,7 +40,7 @@ def test_migrations_upgrade_downgrade_upgrade(empty_db_url):
     eng = create_engine(empty_db_url)
     with eng.connect() as c:
         n = c.execute(text("select count(*) from information_schema.tables where table_schema='public'")).scalar()
-    assert n == 44  # 43 tables (incl. organizations, org_roles, mfa_recovery_codes) + alembic_version
+    assert n == 45  # 44 tables (incl. organizations, org_roles, mfa_recovery_codes, connector_destinations) + alembic_version
     run_migrations(empty_db_url, "base", down=True)
     with eng.connect() as c:
         n = c.execute(text("select count(*) from information_schema.tables where table_schema='public'")).scalar()
@@ -176,6 +176,10 @@ def test_audit_events_are_append_only(db, fresh_db_url):
 def test_production_config_rejects_unsafe_values(monkeypatch):
     from app.core.config import Settings
 
+    # The test harness enables the loopback switch for the sample targets; production must start
+    # from a clean environment (and must refuse the switch, asserted below).
+    monkeypatch.delenv("PRIVEX_CONNECTOR_ALLOW_LOOPBACK_FOR_TESTS", raising=False)
+
     with pytest.raises(ValueError, match="Unsafe production configuration"):
         Settings(
             env="production",
@@ -200,3 +204,11 @@ def test_production_config_rejects_unsafe_values(monkeypatch):
         **safe,  # type: ignore[arg-type]
     )
     assert ok.env == "production"
+    # Loopback connector targets are a test-only switch: refused in production.
+    with pytest.raises(ValueError, match="PRIVEX_CONNECTOR_ALLOW_LOOPBACK_FOR_TESTS"):
+        Settings(
+            database_url="postgresql+psycopg://privex_app:s3cret-value-123@h/db",
+            migration_database_url="postgresql+psycopg://owner:0wner-value-456@h/db",
+            connector_allow_loopback_for_tests=True,
+            **safe,  # type: ignore[arg-type]
+        )

@@ -95,3 +95,22 @@ PRIVEX is a governance tool, so its own controls must be stronger than what it g
 - React Router 6 carries a moderate open-redirect advisory fixed only in v7 (mitigated as described above).
 - No independent penetration test has been performed.
 - No external anchoring of the audit head hash (documented procedure only).
+
+## Fixes from the 9 Dec 2026 audit (P0)
+| Audit finding | Fix | Tests |
+|---|---|---|
+| S1 (High): SSRF through connector targets: **superseded by strict destination approval** (below) | `app/core/netguard.py` resolves the host and vets **every** address, applying these rules in order:<br>1. Link-local (cloud metadata), multicast, unspecified and reserved addresses, and PRIVEX's own database (including through any loopback address), are always refused.<br>2. Loopback, private and shared ranges are refused unless the operator lists the network in `PRIVEX_CONNECTOR_ALLOWED_NETWORKS`.<br>3. Public addresses are allowed.<br>Enforcement points:<br>• the check runs on create, on re-point, and **again on every use**;<br>• the vetted IP is pinned for the driver (`hostaddr`), which defeats DNS rebinding;<br>• refusals are audited (`DB_CONNECTION_TARGET_REFUSED`);<br>• test, discover and create are rate-limited per organisation (30 per 5 min). | `test_p0_fixes.py` (SSRF cases, re-check on use, pinning, rate limit) |
+| S3 (Medium): job history leaked across tenants | `job_runs` gained `org_id` and Row-Level Security (migration `804ffd51b569`). The scheduler records one run per organisation inside its tenant context. `GET /api/system/jobs` filters by organisation. Rows from before the change have no organisation and are visible to no tenant. | `test_job_history_is_per_organisation`, `test_scheduler_loop_runs_and_stops` |
+| S4 (Medium): grants revoked in PRIVEX stayed in the database | The automatic revocation job (`expiry_revocation`) now handles every **ended** grant: expired, or revoked manually, by the Leaver workflow, a review or a remediation. It uses the same pre-authorised operation, read-back verification, critical notification and `revocation_failed` finding. The organisation setting `auto_revoke_on_expiry` covers both. | `test_revoked_grant_is_removed_from_the_database`, `test_leaver_workflow_removes_database_access` (real PostgreSQL) |
+
+### Strict connector destination approval (supersedes the S1 allowlist)
+Every connector destination, **public or private**, needs an approval of the connection's own organisation for the same engine and port: an exact hostname, an exact IP, or a private CIDR (at most /16 or /48, inside the operator's `PRIVEX_CONNECTOR_PRIVATE_NETWORKS`).
+- **Separation of duties:** an owner who is not the requester decides (`org.manage`; a database CHECK forbids self-decisions).
+- **Hard blocks** apply whatever is approved: loopback, cloud metadata (including `fd00:ec2::254`, `100.100.100.200`, `168.63.129.16`), link-local, multicast, unspecified, broadcast, reserved, PRIVEX's own database and `PRIVEX_INFRASTRUCTURE_NETWORKS`.
+- **Fresh DNS per attempt:** every answer is vetted; mixed public/private answers are refused; an approved public name does not cover private answers.
+- **Pinned connections:** the vetted IP is used (`hostaddr`) while `host` keeps the name, so TLS `verify-full` still checks the certificate's host name. A real TLS test proves a mismatched name is rejected.
+- **Upgrade path:** saved connections fail closed until approved. The `destination_backfill` job files pending requests and never approves.
+- **Audit:** requests, decisions, modifications, revocations and **every connection attempt** (allowed or refused, with the reason) go into the tenant's hash chain.
+
+Design and tests: [CONNECTOR_DESTINATION_APPROVAL_DESIGN.md](CONNECTOR_DESTINATION_APPROVAL_DESIGN.md), `tests/test_destinations.py`, `tests/test_p0_fixes.py`.
+

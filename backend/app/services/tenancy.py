@@ -58,7 +58,7 @@ class OrgSettings(BaseModel):
     # Second distinct approver for access requests: none, privileged (CREATE/ALTER/DROP/ADMIN),
     # production databases, either of those, or every request.
     dual_approval: Literal["none", "privileged", "production", "production_or_privileged", "all"] = "none"
-    # When a temporary grant expires, revoke it on managed connections automatically and verify.
+    # When a grant ends (expires or is revoked in PRIVEX), revoke it on managed connections automatically and verify.
     auto_revoke_on_expiry: bool = True
 
 

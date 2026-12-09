@@ -17,10 +17,10 @@ from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.rbac import BUILTIN_ROLES, PERMISSIONS
 from app.db.session import get_db
-from app.models import OrgRole, UserAccount
+from app.models import ConnectorDestination, OrgRole, UserAccount
 from app.schemas.auth import MeOut
 from app.services import auth as auth_svc
-from app.services import inventory, tenancy
+from app.services import destinations, inventory, tenancy
 from app.services.authz import build_principal
 
 public = APIRouter(prefix="/orgs", tags=["organisations"])
@@ -204,3 +204,55 @@ def request_deletion(body: DeleteIn, response: Response, ctx: Ctx = Depends(owne
     org = tenancy.request_deletion(ctx.db, ctx.principal, confirm_slug=body.confirm_slug, ip=ctx.ip)
     _clear_cookies(response)
     return tenancy.org_out(org)
+
+
+# ---------------------------------------------------------------- connector destinations (strict approval)
+
+
+class DestinationIn(_In):
+    engine: Literal["PostgreSQL", "MySQL", "SQL Server", "Oracle", "MongoDB"]
+    kind: Literal["hostname", "ip", "cidr"]
+    value: str = Field(min_length=1, max_length=255)
+    port: int = Field(ge=1, le=65535)
+    justification: str = Field(min_length=20, max_length=2000)
+
+
+class DestinationDecisionIn(_In):
+    approve: bool
+    comment: str = Field("", max_length=2000)
+
+
+class DestinationRevokeIn(_In):
+    comment: str = Field("", max_length=2000)
+
+
+@router.get("/connector-destinations")
+def list_destinations(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
+    if not (ctx.principal.has("connectors.manage") or ctx.principal.has("org.manage")):
+        raise Forbidden("Only database or organisation administrators can view connector destinations.")
+    rows = ctx.db.scalars(select(ConnectorDestination).order_by(ConnectorDestination.id.desc())).all()
+    return [destinations.destination_out(d) for d in rows]
+
+
+@router.post("/connector-destinations", status_code=201)
+def request_destination(body: DestinationIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    d = destinations.request(ctx.db, ctx.principal, **body.model_dump(), ip=ctx.ip)
+    return destinations.destination_out(d)
+
+
+@router.post("/connector-destinations/{dest_id}/decision")
+def decide_destination(dest_id: int, body: DestinationDecisionIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    d = destinations.decide(ctx.db, ctx.principal, dest_id, approve=body.approve, comment=body.comment, ip=ctx.ip)
+    return destinations.destination_out(d)
+
+
+@router.patch("/connector-destinations/{dest_id}")
+def modify_destination(dest_id: int, body: DestinationIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    d = destinations.modify(ctx.db, ctx.principal, dest_id, **body.model_dump(), ip=ctx.ip)
+    return destinations.destination_out(d)
+
+
+@router.post("/connector-destinations/{dest_id}/revoke")
+def revoke_destination(dest_id: int, body: DestinationRevokeIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    d = destinations.revoke(ctx.db, ctx.principal, dest_id, comment=body.comment, ip=ctx.ip)
+    return destinations.destination_out(d)

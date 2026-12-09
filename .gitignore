@@ -15,3 +15,6 @@ backend/.demo-credentials
 
 # Database backups (contain personal and governance data)
 backups/
+
+# Local TLS test material (deploy/make-test-tls.sh)
+deploy/tls-test/

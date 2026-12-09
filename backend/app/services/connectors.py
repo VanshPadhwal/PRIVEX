@@ -22,12 +22,14 @@ from app.adapters.base import CAPABILITIES, AdapterError, ConnectionConfig, Perm
 from app.adapters.postgres import PostgresAdapter
 from app.core.crypto import decrypt, encrypt
 from app.core.errors import Conflict, Forbidden, NotFound, PolicyViolation
+from app.core.netguard import DestinationError
 from app.db.session import require_org
 from app.models import AccessGrant, ApprovalRecord, ConnectorOperation, DatabaseAsset, DbConnection, Organization
-from app.services import audit
+from app.services import audit, destinations
 from app.services.authz import Principal, require_permission
 from app.services.clock import utcnow
 from app.services.common import ADMINS, notify, owners_of
+from app.services.destinations import DestinationRefused
 
 ADAPTERS = {"PostgreSQL": PostgresAdapter()}
 
@@ -39,8 +41,54 @@ def adapter_for(engine: str) -> PostgresAdapter:
     return a
 
 
-def _cfg(conn: DbConnection) -> ConnectionConfig:
-    return ConnectionConfig(conn.host, conn.port, conn.dbname, conn.username, decrypt(conn.secret_ciphertext), conn.ssl_mode)
+def _connect_cfg(db: Session, conn: DbConnection, *, actor: str, purpose: str, ip: str | None = None) -> ConnectionConfig:
+    """Vet the destination for this attempt (organisation approval, fresh DNS, hard blocks), audit
+    the attempt, and return settings pinned to the vetted IP. The host name is kept for TLS
+    certificate and hostname verification (libpq: ``host`` + ``hostaddr``)."""
+    try:
+        v = destinations.vet(db, engine=conn.adapter, host=conn.host, port=conn.port)
+    except DestinationError as exc:
+        audit.record(
+            db,
+            action="DB_CONNECTION_ATTEMPT",
+            actor_id=actor,
+            resource=f"connection {conn.id} ({purpose})",
+            database_id=conn.database_id,
+            new_state="refused",
+            details=f"{exc.code}: {exc}"[:1000],
+            ip=ip,
+        )
+        db.commit()
+        raise DestinationRefused(exc) from None
+    audit.record(
+        db,
+        action="DB_CONNECTION_ATTEMPT",
+        actor_id=actor,
+        resource=f"connection {conn.id} ({purpose})",
+        database_id=conn.database_id,
+        new_state="allowed",
+        details=f"{conn.host}:{conn.port} -> {v.ip} (destination #{v.destination_id}; resolved {', '.join(v.resolved)})",
+        ip=ip,
+    )
+    return ConnectionConfig(conn.host, conn.port, conn.dbname, conn.username, decrypt(conn.secret_ciphertext), conn.ssl_mode, hostaddr=v.ip)
+
+
+def _guard_target(db: Session, p: Principal, host: str, port: int, database_id: str | None) -> None:
+    """Refuse (and audit) hard-blocked or unresolvable targets when a connection is saved.
+    Organisation approval is checked on every connection attempt."""
+    try:
+        destinations.check_storable(host, port)
+    except DestinationError as exc:
+        audit.record(
+            db,
+            action="DB_CONNECTION_TARGET_REFUSED",
+            actor_id=p.employee_id,
+            resource=f"{host}:{port}",
+            database_id=database_id,
+            details=f"{exc.code}: {exc}",
+        )
+        db.commit()
+        raise DestinationRefused(exc) from None
 
 
 def connection_out(c: DbConnection) -> dict[str, Any]:
@@ -90,6 +138,7 @@ def create_connection(
         raise PolicyViolation(f"{asset.engine} connections are not supported yet (only PostgreSQL is implemented).")
     if db.scalar(select(DbConnection.id).where(DbConnection.database_id == database_id)):
         raise Conflict("This database already has a connection; update it instead.")
+    _guard_target(db, p, host, port, database_id)
     org = db.get(Organization, require_org(db))
     if org and org.max_connections is not None:
         if (db.scalar(select(func.count()).select_from(DbConnection)) or 0) >= org.max_connections:
@@ -137,6 +186,8 @@ def update_connection(
     changes = []
     if target:
         moved = {k: v for k, v in target.items() if v is not None and getattr(c, k) != v}
+        if "host" in moved or "port" in moved:
+            _guard_target(db, p, moved.get("host", c.host), moved.get("port", c.port), c.database_id)
         if moved:
             changes.append("target " + ", ".join(f"{k} {getattr(c, k)} → {v}" for k, v in moved.items()))
             for k, v in moved.items():
@@ -173,7 +224,8 @@ def test_connection(db: Session, p: Principal, connection_id: int) -> dict[str, 
         raise Forbidden("Only administrators and the data owner can test this connection.")
     if c.status == "disabled":
         raise PolicyViolation("The connection is disabled.")
-    r = adapter_for(c.adapter).test_connection(_cfg(c))
+    cfg = _connect_cfg(db, c, actor=p.employee_id, purpose="test")
+    r = adapter_for(c.adapter).test_connection(cfg)
     c.last_tested_at, c.status, c.last_error, c.server_version = utcnow(), "ok" if r.ok else "failed", r.error, r.server_version
     audit.record(
         db,
@@ -200,7 +252,7 @@ def discover(db: Session, p: Principal, connection_id: int) -> dict[str, Any]:
     if not (p.has("connectors.manage") or c.database_id in p.owned_db_ids):
         raise Forbidden("Only administrators and the data owner can run discovery.")
     try:
-        data = adapter_for(c.adapter).discover(_cfg(c))
+        data = adapter_for(c.adapter).discover(_connect_cfg(db, c, actor=p.employee_id, purpose="discover"))
     except AdapterError as exc:
         audit.record(
             db,
@@ -277,7 +329,7 @@ def plan_operation(db: Session, p: Principal, *, grant_id: str, kind: str, targe
         raise PolicyViolation("The connector is disabled.")
     spec = PermissionSpec(role=target_role, privileges=list(g.privileges), schema=g.schema_name, table=g.table_name)
     try:
-        plan = adapter_for(c.adapter).plan(_cfg(c), kind, spec)
+        plan = adapter_for(c.adapter).plan(_connect_cfg(db, c, actor=p.employee_id, purpose="plan"), kind, spec)
     except AdapterError as exc:
         raise PolicyViolation(str(exc), code="connector_error") from None
     o = ConnectorOperation(
@@ -367,7 +419,7 @@ def execute_operation(db: Session, p: Principal, op_id: int, *, confirm: bool, c
         raise PolicyViolation(f"High-risk operation: type “EXECUTE {o.id}” to confirm.")
     spec = PermissionSpec(o.target_role, list(o.spec["privileges"]), o.spec.get("schema"), o.spec.get("table"))
     adapter = adapter_for(c.adapter)
-    cfg = _cfg(c)
+    cfg = _connect_cfg(db, c, actor=p.employee_id, purpose="execute")
     o.status, o.executed_by, o.executed_at = "executing", p.employee_id, utcnow()
     db.flush()
     try:
@@ -424,7 +476,10 @@ def reverify(db: Session, p: Principal, op_id: int) -> dict[str, Any]:
     if o.status not in ("verified", "failed", "executed"):
         raise Conflict("Only executed operations can be verified.")
     spec = PermissionSpec(o.target_role, list(o.spec["privileges"]), o.spec.get("schema"), o.spec.get("table"))
-    check = adapter_for(c.adapter).verify(_cfg(c), o.kind, spec)
+    try:
+        check = adapter_for(c.adapter).verify(_connect_cfg(db, c, actor=p.employee_id, purpose="verify"), o.kind, spec)
+    except AdapterError as exc:
+        raise PolicyViolation(str(exc), code="connector_error") from None
     audit.record(
         db,
         action="DB_OPERATION_REVERIFIED",
@@ -453,13 +508,18 @@ def _applied_grant_op(db: Session, grant_id: str) -> ConnectorOperation | None:
     )
 
 
+# Grant states after which the database privilege must go as well.
+ENDED_STATUSES = ("expired", "revoked")
+
+
 def expired_still_applied(db: Session) -> list[tuple[AccessGrant, ConnectorOperation, ConnectorOperation | None]]:
-    """Expired grants that were applied to a database and have no verified revocation yet.
+    """Grants that ended in PRIVEX (expired, or revoked: manually, by the Leaver workflow, a review
+    or a remediation) but were applied to a database and have no verified revocation since.
 
     Returns (grant, applying operation, latest revoke operation or None).
     """
     out = []
-    for g in db.scalars(select(AccessGrant).where(AccessGrant.status == "expired")):
+    for g in db.scalars(select(AccessGrant).where(AccessGrant.status.in_(ENDED_STATUSES))):
         applied = _applied_grant_op(db, g.id)
         if not applied:
             continue
@@ -476,10 +536,13 @@ def expired_still_applied(db: Session) -> list[tuple[AccessGrant, ConnectorOpera
 
 
 def revoke_expired_grants(db: Session) -> int:
-    """Background job: remove expired grants from managed databases and verify the removal.
+    """Background job: remove ended grants (expired or revoked in PRIVEX) from managed databases
+    and verify the removal.
 
-    Removing a grant that has expired only reduces access, so it is pre-authorised by the
-    organisation's ``auto_revoke_on_expiry`` policy (on by default). It is recorded as a connector
+    Removing a grant that has ended only reduces access, so it is pre-authorised by the
+    organisation's ``auto_revoke_on_expiry`` policy (on by default; it covers revoked grants too).
+    A grant revoked in PRIVEX (manually, Leaver workflow, review or remediation) therefore no
+    longer stays usable in the database until someone runs a revoke operation. It is recorded as a connector
     operation requested by ``system`` and approved by ``policy:expiry``, with the same execution
     and verification as a manual revoke. A failure leaves a ``failed`` operation, a critical
     notification to the data owners and administrators, and a ``revocation_failed`` risk finding
@@ -505,8 +568,9 @@ def revoke_expired_grants(db: Session) -> int:
         spec = PermissionSpec(applied.target_role, list(applied.spec["privileges"]), applied.spec.get("schema"), applied.spec.get("table"))
         adapter = adapter_for(c.adapter)
         try:
-            plan = adapter.plan(_cfg(c), "revoke", spec)
-        except AdapterError as exc:
+            cfg = _connect_cfg(db, c, actor="system", purpose="automatic revocation")
+            plan = adapter.plan(cfg, "revoke", spec)
+        except (AdapterError, DestinationRefused) as exc:
             _revocation_alert(db, g, str(exc), dedupe=f"auto-revoke-failed:{g.id}")
             continue
         o = ConnectorOperation(
@@ -543,8 +607,8 @@ def revoke_expired_grants(db: Session) -> int:
         )
         changed += 1
         try:
-            adapter.execute(_cfg(c), "revoke", spec)
-            check = adapter.verify(_cfg(c), "revoke", spec)
+            adapter.execute(cfg, "revoke", spec)
+            check = adapter.verify(cfg, "revoke", spec)
         except AdapterError as exc:
             o.status, o.error = "failed", str(exc)
             audit.record(
@@ -570,7 +634,7 @@ def revoke_expired_grants(db: Session) -> int:
                 database_id=g.database_id,
                 previous_state=f"{', '.join(spec.privileges)} for role {spec.role}",
                 new_state="revoked and verified absent",
-                details=f"Grant {g.id} expired; {len(plan.statements)} statement(s) executed and verified.",
+                details=f"Grant {g.id} {g.status}; {len(plan.statements)} statement(s) executed and verified.",
             )
         else:
             o.status, o.error = "failed", "Revoke executed, but the privilege is still present."
@@ -591,8 +655,8 @@ def _revocation_alert(db: Session, g: AccessGrant, reason: str, *, dedupe: str) 
     notify(
         db,
         [*owners_of(db, g.database_id), ADMINS],
-        title="Expired access could not be removed from the database",
-        body=f"Grant {g.id} expired in PRIVEX but its database privilege is still present: {reason[:300]}",
+        title="Ended access could not be removed from the database",
+        body=f"Grant {g.id} ended in PRIVEX ({g.status}) but its database privilege is still present: {reason[:300]}",
         severity="critical",
         link="/connectors",
         dedupe_key=dedupe,

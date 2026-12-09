@@ -22,7 +22,7 @@ export const RISK_TYPE_LABEL: Record<RiskType, string> = {
   privilege_escalation: 'Privilege escalation via role nesting',
   expired_access: 'Expired access still active',
   emergency_review_overdue: 'Break-glass review overdue',
-  revocation_failed: 'Expired access not removed from database',
+  revocation_failed: 'Ended access not removed from database',
 };
 
 export const DETECTION_THRESHOLDS = {

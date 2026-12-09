@@ -27,7 +27,9 @@ Each organisation has **its own hash chain**. Event ids (`EVT-10001`, …) and t
 Failed sign-ins for an e-mail address that belongs to no organisation cannot go into any tenant's trail. They are recorded in the platform table `login_attempts` and the security log instead.
 
 ### Background jobs
-The scheduler runs each job once **per organisation**, in a transaction bound to that tenant. A job sees and changes only that tenant's rows, and one tenant's failure does not stop the others. `job_runs` records the failing organisation id.
+The scheduler runs each job once **per organisation**, in a transaction bound to that tenant. A job sees and changes only that tenant's rows, and one tenant's failure does not stop the others.
+
+Each run is recorded in `job_runs` **for its organisation**: an `org_id` column with row-level security, added by the 9 Dec 2026 audit fix S3. `GET /api/system/jobs` therefore shows an administrator only their own organisation's runs. Older platform-wide rows have no organisation and are visible to no tenant.
 
 ## Organisations
 

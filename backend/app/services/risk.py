@@ -45,7 +45,7 @@ RISK_TYPE_LABEL = {
     "privilege_escalation": "Privilege escalation via role nesting",
     "expired_access": "Expired access still active",
     "emergency_review_overdue": "Break-glass review overdue",
-    "revocation_failed": "Expired access not removed from database",
+    "revocation_failed": "Ended access not removed from database",
 }
 
 DETECTION_THRESHOLDS = {
@@ -587,9 +587,9 @@ def detect_revocation_failures(db: Session) -> list[Detection]:
                 key=f"revocation_failed:{gr.id}",
                 type="revocation_failed",
                 severity="Critical",
-                title=f"Expired access {gr.id} is still present in the database",
+                title=f"Ended access {gr.id} ({gr.status}) is still present in the database",
                 resource=gr.database_id,
-                description=f"Grant {gr.id} ({', '.join(gr.privileges)}) expired in PRIVEX, but {reason}.",
+                description=f"Grant {gr.id} ({', '.join(gr.privileges)}) is {gr.status} in PRIVEX, but {reason}.",
                 evidence=[
                     f"Applied by operation {applied.id} (verified)",
                     f"Revocation operation {last.id}: {last.status}" if last else "No revocation could be attempted",

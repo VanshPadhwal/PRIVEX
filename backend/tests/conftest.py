@@ -33,6 +33,11 @@ RUNTIME_SECRET = secrets.token_urlsafe(24)
 
 def _base_url() -> str:
     os.environ.setdefault("PRIVEX_ENV", "test")
+    # The sample governed databases run on 127.0.0.1 (docker compose --profile connectors). Loopback
+    # is hard-blocked unless this test-only switch is on (refused in production); it then counts as
+    # a private network, so it must also be inside the operator ceiling and approved per organisation.
+    os.environ.setdefault("PRIVEX_CONNECTOR_ALLOW_LOOPBACK_FOR_TESTS", "true")
+    os.environ.setdefault("PRIVEX_CONNECTOR_PRIVATE_NETWORKS", "127.0.0.1/32,::1/128")
     from app.core.config import get_settings
 
     get_settings.cache_clear()
@@ -66,7 +71,13 @@ def _run_migrations(url: str, revision: str = "head", down: bool = False) -> Non
 
 def _reset_caches() -> None:
     from app.core.config import get_settings
+    from app.core.netguard import reset_cache as reset_netguard
+    from app.core.ratelimit import api_write_limiter, auth_limiter, connector_probe_limiter
     from app.db.session import get_engine, get_sessionmaker
+
+    reset_netguard()
+    for limiter in (auth_limiter, api_write_limiter, connector_probe_limiter):
+        limiter.reset()
 
     with contextlib.suppress(Exception):
         get_engine().dispose()

@@ -11,6 +11,7 @@ import { hasPermission, isGovernanceAdmin } from '../../services/authz';
 import { AccountsAdmin } from './AccountsAdmin';
 import { OrganizationSettings } from './Organization';
 import { SecuritySettings } from './Security';
+import { ConnectorDestinations } from './Destinations';
 import { roleLabel } from '../../services/roles';
 import { DETECTION_THRESHOLDS, SOD_RULES } from '../../services/risk';
 import { fmtDateTime } from '../../utils/time';
@@ -149,6 +150,7 @@ export function SettingsPage() {
         </Card>
         <SecuritySettings />
         <OrganizationSettings canManageMembers={canMembers} />
+        {(hasPermission(state.currentUserId, 'connectors.manage') || hasPermission(state.currentUserId, 'org.manage')) && <ConnectorDestinations canRequest={hasPermission(state.currentUserId, 'connectors.manage') || hasPermission(state.currentUserId, 'org.manage')} canDecide={hasPermission(state.currentUserId, 'org.manage')} />}
         {canMembers && <AccountsAdmin />}
         <Card title={<span className="flex items-center gap-2"><Info className="h-4 w-4" /> About</span>}>
           <div className="flex items-center gap-3"><LogoMark size={44} /><div><p className="text-base font-semibold tracking-[0.14em]">PRIVEX</p><p className="text-[12.5px] text-slate-500">Intelligent Database Access Governance · v1.0</p></div></div>

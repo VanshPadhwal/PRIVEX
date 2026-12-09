@@ -139,13 +139,68 @@ class SystemSetting(Base):
 
 
 class JobRun(Base):
-    """History of background job executions (observability, not control flow)."""
+    """History of background job executions (observability, not control flow).
+
+    One row per job per organisation, written inside that organisation's tenant context and
+    row-level secured, so an organisation only ever sees its own runs. Rows from before the
+    per-tenant change have no organisation and are visible to no tenant.
+    """
 
     __tablename__ = "job_runs"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    org_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
     job: Mapped[str] = mapped_column(String(64), index=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ok: Mapped[bool | None] = mapped_column(Boolean)
     changed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     error: Mapped[str | None] = mapped_column(Text)
+
+
+DESTINATION_KINDS = ("hostname", "ip", "cidr")
+DESTINATION_STATUSES = ("pending", "approved", "rejected", "revoked")
+DESTINATION_ENGINES = ("PostgreSQL", "MySQL", "SQL Server", "Oracle", "MongoDB")
+
+
+class ConnectorDestination(TenantMixin, Base):
+    """An organisation's approval for connectors to reach one destination (engine + host/IP/CIDR + port).
+
+    Every connector connection must match an approved destination of its own organisation
+    (row-level secured, never shared). Requests and decisions are separate people.
+    """
+
+    __tablename__ = "connector_destinations"
+    __table_args__ = (
+        in_check("kind", DESTINATION_KINDS, "kind_valid"),
+        in_check("status", DESTINATION_STATUSES, "status_valid"),
+        in_check("engine", DESTINATION_ENGINES, "engine_valid"),
+        CheckConstraint("port BETWEEN 1 AND 65535", name="port_range"),
+        CheckConstraint("decided_by IS NULL OR decided_by <> requested_by", name="no_self_approval"),
+        CheckConstraint("status IN ('pending', 'revoked') OR decided_by IS NOT NULL", name="decision_recorded"),
+        CheckConstraint("status <> 'revoked' OR revoked_by IS NOT NULL", name="revocation_recorded"),
+        Index(
+            "uq_connector_destinations_active",
+            "org_id",
+            "engine",
+            "kind",
+            "value",
+            "port",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'approved')"),
+        ),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    engine: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(16))
+    value: Mapped[str] = mapped_column(String(255))
+    port: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
+    justification: Mapped[str] = mapped_column(Text)
+    requested_by: Mapped[str] = mapped_column(String(32))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_by: Mapped[str | None] = mapped_column(String(32))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_comment: Mapped[str | None] = mapped_column(Text)
+    # Revocation (any owner, including the requester: it only reduces access). Approval evidence stays.
+    revoked_by: Mapped[str | None] = mapped_column(String(32))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

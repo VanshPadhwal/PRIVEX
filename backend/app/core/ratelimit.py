@@ -39,3 +39,5 @@ class SlidingWindowLimiter:
 
 auth_limiter = SlidingWindowLimiter(limit=30, window_seconds=60)
 api_write_limiter = SlidingWindowLimiter(limit=240, window_seconds=60)
+# Connector test / discover / create per organisation: bounds probing through connectors.
+connector_probe_limiter = SlidingWindowLimiter(limit=30, window_seconds=300)

@@ -80,3 +80,19 @@ def put(client, url: str, json=None):
 def audit_actions(db) -> list[str]:
     db.expire_all()
     return [r[0] for r in db.execute(text("SELECT action FROM audit_events ORDER BY seq")).all()]
+
+
+def approve_destination(db, *, engine: str = "PostgreSQL", kind: str = "ip", value: str = "127.0.0.1", port: int = 5433,
+                        requested_by: str = "E002", decided_by: str = "E001") -> int:  # fmt: skip
+    """Record an approved connector destination for the session's organisation (test set-up).
+
+    The approval API itself (request by one person, decision by another owner) is tested in
+    test_destinations.py; connector tests only need the approval to exist."""
+    from app.models import ConnectorDestination
+    from app.services.clock import utcnow
+
+    d = ConnectorDestination(engine=engine, kind=kind, value=value, port=port, status="approved", requested_by=requested_by,
+                             decided_by=decided_by, decided_at=utcnow(), justification="Sample governed database for tests.")  # fmt: skip
+    db.add(d)
+    db.commit()
+    return d.id

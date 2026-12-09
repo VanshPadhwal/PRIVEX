@@ -32,6 +32,8 @@ class ConnectionConfig:
     password: str
     ssl_mode: str = "prefer"
     connect_timeout: int = 5
+    # IP address vetted by the SSRF guard; adapters connect to it (host stays for TLS verification).
+    hostaddr: str | None = None
 
     def __repr__(self) -> str:  # never print the password
         return f"ConnectionConfig(host={self.host!r}, port={self.port}, dbname={self.dbname!r}, username={self.username!r}, password='***')"

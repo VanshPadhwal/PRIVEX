@@ -54,3 +54,30 @@ export const orgApi = {
   register: (body: { organization_name: string; slug: string; owner_name: string; owner_email: string; password: string }) =>
     api.post<unknown>('/orgs/register', body, { quietAuth: true }),
 };
+
+export interface ConnectorDestination {
+  id: number;
+  engine: 'PostgreSQL' | 'MySQL' | 'SQL Server' | 'Oracle' | 'MongoDB';
+  kind: 'hostname' | 'ip' | 'cidr';
+  value: string;
+  port: number;
+  status: 'pending' | 'approved' | 'rejected' | 'revoked';
+  justification: string;
+  requestedBy: string;
+  requestedAt: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionComment: string | null;
+  revokedBy: string | null;
+  revokedAt: string | null;
+}
+
+export type DestinationInput = Pick<ConnectorDestination, 'engine' | 'kind' | 'value' | 'port'> & { justification: string };
+
+/** Strict connector destination approval (organisation-scoped; owners decide, never the requester). */
+export const destinationsApi = {
+  list: () => api.get<ConnectorDestination[]>('/org/connector-destinations'),
+  request: (body: DestinationInput) => api.post<ConnectorDestination>('/org/connector-destinations', body),
+  decide: (id: number, approve: boolean, comment: string) => api.post<ConnectorDestination>(`/org/connector-destinations/${id}/decision`, { approve, comment }),
+  revoke: (id: number, comment: string) => api.post<ConnectorDestination>(`/org/connector-destinations/${id}/revoke`, { comment }),
+};

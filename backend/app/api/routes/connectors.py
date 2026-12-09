@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.adapters.base import CAPABILITIES
 from app.api.deps import Ctx, current_ctx
+from app.core.ratelimit import connector_probe_limiter
 from app.models import ConnectorOperation, DbConnection
 from app.services import connectors as svc
 
@@ -74,6 +75,7 @@ def list_connections(ctx: Ctx = Depends(current_ctx)) -> list[dict[str, Any]]:
 
 @router.post("/connectors", status_code=201)
 def create_connection(body: ConnectionIn, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    connector_probe_limiter.check(f"org:{ctx.principal.org_id}")
     c = svc.create_connection(
         ctx.db,
         ctx.principal,
@@ -105,11 +107,13 @@ def update_connection(connection_id: int, body: ConnectionUpdate, ctx: Ctx = Dep
 
 @router.post("/connectors/{connection_id}/test")
 def test_connection(connection_id: int, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    connector_probe_limiter.check(f"org:{ctx.principal.org_id}")  # bounds probing through connectors
     return svc.test_connection(ctx.db, ctx.principal, connection_id)
 
 
 @router.post("/connectors/{connection_id}/discover")
 def discover(connection_id: int, ctx: Ctx = Depends(current_ctx)) -> dict[str, Any]:
+    connector_probe_limiter.check(f"org:{ctx.principal.org_id}")  # bounds probing through connectors
     return svc.discover(ctx.db, ctx.principal, connection_id)
 
 

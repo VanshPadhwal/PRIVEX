@@ -41,6 +41,9 @@ services:
       FORWARDED_ALLOW_IPS: 172.28.0.10
     ports:
       - "127.0.0.1:8000:8000"
+    networks:
+      default:
+      targets:
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3).status == 200 else 1)"]
       interval: 10s
@@ -73,12 +76,44 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - ./deploy/target-pg-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks:
+      targets:
+        # Sample governed databases live on their own network, separate from PRIVEX's
+        # infrastructure (172.28.0.0/24, hard-blocked via PRIVEX_INFRASTRUCTURE_NETWORKS). The
+        # operator ceiling (PRIVEX_CONNECTOR_PRIVATE_NETWORKS) opens exactly this address, and an
+        # organisation owner must still approve the destination.
+        ipv4_address: 172.29.0.20
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U target_admin -d analytics"]
       interval: 5s
       timeout: 3s
       retries: 20
 
+
+  # TLS-enabled sample target (local test CA from deploy/make-test-tls.sh): proves that connecting
+  # to a pinned IP keeps certificate and host-name verification (sslmode=verify-full).
+  target-pg-tls:
+    profiles: ["connectors"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: target_admin
+      POSTGRES_PASSWORD: ${TARGET_PG_PASSWORD:?set TARGET_PG_PASSWORD in .env}
+    # The key must be owned by postgres with mode 0600; bind mounts from Windows cannot be, so copy it.
+    entrypoint: ["sh", "-c", "cp /tls/server.crt /tls/server.key /tmp/ && chown postgres /tmp/server.key /tmp/server.crt && chmod 600 /tmp/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key"]
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ./deploy/tls-test:/tls:ro
+    networks:
+      targets:
+        ipv4_address: 172.29.0.21
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U target_admin -d analytics"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 volumes:
   pgdata:
 
@@ -87,3 +122,7 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/24
+  targets:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

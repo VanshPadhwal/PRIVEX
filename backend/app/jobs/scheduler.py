@@ -45,27 +45,36 @@ def run_jobs_once(jobs: dict[str, JobFn] | None = None) -> dict[str, int | str]:
             for name, fn in jobs.items():
                 total = 0
                 errors: list[str] = []
-                run_db = maker()
-                run = JobRun(job=name)
-                run_db.add(run)
-                run_db.commit()
                 # Each organisation is processed in its own tenant-bound transaction, so a job can
-                # only see and change that organisation's rows (Row-Level Security) and one
-                # organisation's failure does not affect the others.
+                # only see and change that organisation's rows (Row-Level Security), one
+                # organisation's failure does not affect the others, and the run is recorded in
+                # that organisation's own (row-level secured) job history.
                 for org_id in org_ids:
+                    started = datetime.now(UTC)
+                    ok, changed, error = True, 0, None
                     with maker() as db:
                         set_tenant(db, org_id)
                         try:
-                            total += fn(db)
+                            changed = fn(db)
                             db.commit()
                         except Exception as exc:  # noqa: BLE001 - one failing job must not stop the others
                             db.rollback()
                             log.exception("job failed", extra={"job": name, "org_id": org_id})
-                            errors.append(f"org {org_id}: {type(exc).__name__}")
-                run.ok, run.changed, run.finished_at = not errors, total, datetime.now(UTC)
-                run.error = "; ".join(errors)[:2000] or None
-                run_db.commit()
-                run_db.close()
+                            ok, error = False, type(exc).__name__
+                            errors.append(f"org {org_id}: {error}")
+                        db.add(
+                            JobRun(
+                                org_id=org_id,
+                                job=name,
+                                started_at=started,
+                                finished_at=datetime.now(UTC),
+                                ok=ok,
+                                changed=changed,
+                                error=error,
+                            )
+                        )
+                        db.commit()
+                    total += changed
                 results[name] = total if not errors else "error: " + "; ".join(errors)
         finally:
             lock_conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": JOB_LOCK_KEY})

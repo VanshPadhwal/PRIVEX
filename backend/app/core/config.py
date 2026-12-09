@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     # CORS — only needed when the SPA is served from a different origin than the API.
     cors_origins: Annotated[list[str], NoDecode] = []
 
+    # Connector destinations (app/core/netguard.py, app/services/destinations.py). Every destination
+    # needs an organisation approval; these operator settings bound what can be approved:
+    # - private networks tenants may approve destinations in (customer peering / VPN ranges);
+    #   empty = no private destinations at all;
+    connector_private_networks: Annotated[list[str], NoDecode] = []
+    # - PRIVEX's own infrastructure networks: always refused, whatever a tenant approves;
+    infrastructure_networks: Annotated[list[str], NoDecode] = []
+    # - development/test only: treat loopback as a private network (refused in production).
+    connector_allow_loopback_for_tests: bool = False
+
     # Demo mode: enables the simulated clock and demo seed helpers. Never enable in production.
     demo_mode: bool = False
 
@@ -77,6 +87,16 @@ class Settings(BaseSettings):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
 
+    @field_validator("connector_private_networks", "infrastructure_networks", mode="before")
+    @classmethod
+    def _split_networks(cls, v: object) -> object:
+        import ipaddress
+
+        items = [o.strip() for o in v.split(",") if o.strip()] if isinstance(v, str) else v
+        for n in items or []:  # type: ignore[union-attr]
+            ipaddress.ip_network(n, strict=False)  # raises → configuration error at start-up
+        return items
+
     @model_validator(mode="after")
     def _production_safety(self) -> Settings:
         if self.env != "production":
@@ -91,6 +111,8 @@ class Settings(BaseSettings):
             problems.append("PRIVEX_COOKIE_SECURE must be true in production")
         if self.demo_mode:
             problems.append("PRIVEX_DEMO_MODE must be false in production")
+        if self.connector_allow_loopback_for_tests:
+            problems.append("PRIVEX_CONNECTOR_ALLOW_LOOPBACK_FOR_TESTS must be false in production")
         if "*" in self.cors_origins:
             problems.append("PRIVEX_CORS_ORIGINS must not contain '*'")
         if not self.migration_database_url:

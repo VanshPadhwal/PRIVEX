@@ -161,6 +161,7 @@ def test_jobs_idempotent_and_recorded(db):
     assert set(first) == {
         "grant_expiry",
         "emergency_expiry",
+        "destination_backfill",
         "expiry_revocation",
         "request_sla",
         "review_deadlines",
@@ -168,7 +169,7 @@ def test_jobs_idempotent_and_recorded(db):
         "housekeeping",
     }
     assert all(v == 0 for v in second.values()), second
-    assert db.execute(text("SELECT count(*) FROM job_runs WHERE ok")).scalar() == 14  # 7 jobs x 2 runs
+    assert db.execute(text("SELECT count(*) FROM job_runs WHERE ok")).scalar() == 16  # 8 jobs x 2 runs
 
 
 def test_only_one_runner_holds_the_job_lock(fresh_db_url, db):
@@ -212,7 +213,13 @@ def test_housekeeping_prunes_auth_rows_but_never_audit(db):
 def test_scheduler_loop_runs_and_stops(fresh_db_url):
     import asyncio
 
+    from app.jobs.registry import JOBS
     from app.jobs.scheduler import Scheduler
+
+    # Job runs are recorded per organisation (audit fix S3), so the loop needs one to run for.
+    eng = create_engine(fresh_db_url)
+    with eng.begin() as c:
+        org = c.execute(text("INSERT INTO organizations (name, slug) VALUES ('Loop Org', 'loop-org') RETURNING id")).scalar()
 
     async def go() -> None:
         s = Scheduler(interval_seconds=5)
@@ -221,10 +228,10 @@ def test_scheduler_loop_runs_and_stops(fresh_db_url):
         await s.stop()
 
     asyncio.run(go())
-    eng = create_engine(fresh_db_url)
     with eng.connect() as c:
-        assert c.execute(text("SELECT count(*) FROM job_runs")).scalar() >= 6
+        jobs = {j for (j,) in c.execute(text("SELECT DISTINCT job FROM job_runs WHERE org_id = :o"), {"o": org}).all()}
     eng.dispose()
+    assert jobs == set(JOBS)  # every registered job ran (and was recorded) for the organisation
 
 
 def test_full_8_hour_session_satisfies_database_constraint(as_user, db):

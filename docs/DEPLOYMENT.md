@@ -73,6 +73,9 @@ Requirements: Docker Engine 24+ with Compose v2, about 2 GB RAM, and a TLS-termi
 | `PRIVEX_RESET_TOKEN_MINUTES` / `PRIVEX_ACTIVATION_TOKEN_HOURS` | 30 / 72 | |
 | `PRIVEX_CORS_ORIGINS` | empty | Only if the SPA is on another origin. Never `*`. |
 | `PRIVEX_DEMO_MODE` | `false` | Demo clock and demo seed. Never in production. |
+| `PRIVEX_CONNECTOR_PRIVATE_NETWORKS` | empty | Private networks (CIDR, comma-separated) where customers' databases may be. Organisations can approve private destinations only inside them; empty means no private destinations at all. Every destination, public or private, also needs an organisation owner's approval. |
+| `PRIVEX_INFRASTRUCTURE_NETWORKS` | empty | PRIVEX's own networks, refused as connector destinations whatever is approved. For Docker Compose: `172.28.0.0/24`. PRIVEX's own database endpoints are always refused. |
+| `PRIVEX_CONNECTOR_ALLOW_LOOPBACK_FOR_TESTS` | `false` | Development/test only: lets loopback count as a private network for the sample targets. Production refuses to start with it. |
 | `PRIVEX_PUBLIC_REGISTRATION` | unset (on outside production, off in production) | Self-service workspace registration at `/register` |
 | `PRIVEX_JOBS_ENABLED` / `PRIVEX_JOB_INTERVAL_SECONDS` | `true` / 30 | Several API replicas are safe: each job takes a PostgreSQL advisory lock |
 | `PRIVEX_LOG_LEVEL` / `PRIVEX_LOG_JSON` | `INFO` / `true` | JSON logs with request ids; secrets and tokens are redacted |

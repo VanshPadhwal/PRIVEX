@@ -92,6 +92,11 @@ Sessions waiting for a second factor answer `401 mfa_required`, and sessions who
 | POST / PUT / DELETE | `/org/roles[/{id}]` | `members.manage` | Custom roles. `org.manage` is never allowed; a role still assigned cannot be deleted. |
 | POST | `/org/departments` | `governance.admin` | `{name, code, description?}` |
 | POST | `/org/databases` | `governance.admin` | Register a governed database with its primary data owner |
+| GET | `/org/connector-destinations` | `connectors.manage` or `org.manage` | Approved, pending, rejected and revoked connector destinations of the organisation |
+| POST | `/org/connector-destinations` | `connectors.manage` or `org.manage` | `{engine, kind: hostname\|ip\|cidr, value, port, justification}`. Hard-blocked, invalid, public CIDR or out-of-ceiling requests are refused (`destination_blocked`, `destination_invalid`, `approval_scope_invalid`). |
+| POST | `/org/connector-destinations/{id}/decision` | `org.manage`, not the requester | `{approve, comment}`; a rejection needs a comment |
+| PATCH | `/org/connector-destinations/{id}` | `connectors.manage` or `org.manage` | Changing what it covers sets it back to `pending` |
+| POST | `/org/connector-destinations/{id}/revoke` | `org.manage` | Connections to it stop immediately |
 | POST | `/org/deletion` | `org.manage` | `{confirm_slug}`. The workspace becomes `pending_deletion` and every session ends; the operator purges it after 30 days. |
 
 ### Governance
@@ -154,3 +159,16 @@ Sessions waiting for a second factor answer `401 mfa_required`, and sessions who
 | POST | `/connector-operations/{id}/decision` | data owner, admin; **not the planner** | |
 | POST | `/connector-operations/{id}/execute` | data owner, admin | `{confirm: true, confirm_text}`. The connection must be `managed`; high-risk plans need `confirm_text = "EXECUTE <id>"`. Executes and then verifies. |
 | POST | `/connector-operations/{id}/verify` | data owner, admin | Re-reads privileges to detect drift |
+
+### Connector destination errors
+Connector endpoints (`test`, `discover`, plan, execute, verify) refuse a connection with HTTP 422 and one of these codes. `details` explains why.
+
+| Code | Meaning |
+|---|---|
+| `destination_not_approved` | No approval of your organisation matches the engine, host and port |
+| `destination_pending`, `destination_rejected`, `destination_revoked` | The matching entry has that status |
+| `destination_blocked` | Never allowed (`details.category`: loopback, metadata, link_local, multicast, unspecified, broadcast, reserved, infrastructure) |
+| `destination_mixed_dns` | The host name resolves to both public and private addresses |
+| `destination_outside_private_ceiling` | Private address outside the operator's networks |
+| `destination_unresolvable`, `destination_invalid` | DNS failure / malformed host |
+

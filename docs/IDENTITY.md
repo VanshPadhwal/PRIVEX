@@ -41,7 +41,10 @@ When the organisation's `dual_approval` rule matches a request, it is stored wit
 
 Single, dual and emergency approval are configurable in this way. Emergency access keeps its existing model: immediate activation for on-call groups, otherwise approval, plus a mandatory post-incident review.
 
-## Expiry removes access from the database
+## Ended access is removed from the database (expiry and revocation)
+
+Since the 9 Dec 2026 audit fix S4, the same job also handles grants **revoked** in PRIVEX: manually, by the Leaver workflow, by an access review or by a risk remediation. Before that fix, only expired grants were removed automatically. The rest of this section applies to both cases.
+
 Before Phase 12 an expired grant changed only PRIVEX's records; the database privilege stayed until someone ran a revoke. The `expiry_revocation` background job (after `grant_expiry`, every tick, per organisation) now closes that gap.
 
 1. It finds expired grants that a **verified** connector operation applied, with no verified revocation since.
