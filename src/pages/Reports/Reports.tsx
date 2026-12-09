@@ -54,8 +54,8 @@ export function Reports() {
           >
             <div className="no-print flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] md:flex-row">
               <SearchInput value={q} onChange={setQ} placeholder="Filter rows…" className="md:max-w-xs md:flex-1" />
-              <Select value={dept} onChange={(e) => setDept(e.target.value)} className="md:w-48"><option value="">All departments</option>{state.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
-              <Select value={db} onChange={(e) => setDb(e.target.value)} className="md:w-52"><option value="">All databases</option>{state.databases.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
+              <Select aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value)} className="md:w-48"><option value="">All departments</option>{state.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
+              <Select aria-label="Database" value={db} onChange={(e) => setDb(e.target.value)} className="md:w-52"><option value="">All databases</option>{state.databases.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
             </div>
             <div className="no-print">
               <DataTable<ReportRow & { idx: number }>

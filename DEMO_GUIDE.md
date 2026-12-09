@@ -43,10 +43,10 @@ The fictional company is **Veridian Finserv**: 20 people in 5 departments, 8 dat
 | 6 | **Employee signs in** | In the private window, open the activation link, choose a password, then sign in. The employee sees only their own data. | 0:30 |
 | 7 | **Access request** | As the employee: Access Requests → New request on *analytics-warehouse*, with a justification. Point out the plain-English explanation and the impact preview. | 0:45 |
 | 8 | **Owner approval** | As **Karthik** (owner of analytics-warehouse): Approvals → review → Approve. Then show that the employee cannot approve their own request: the server refuses it. | 0:45 |
-| 9 | **Real PostgreSQL change** | DB Connectors:<br>• **Plan change** for the new grant. The SQL is only a *preview*.<br>• Someone else approves.<br>• **Execute**, with a typed confirmation for broad changes.<br>• **Verified**: PRIVEX read the privileges back from PostgreSQL.<br>Optionally run `\dp` in psql to show it is real. | 1:30 |
-| 10 | **Audit history** | Audit Trail: filter by the employee and show request → approval → grant → operation planned / approved / executed / verified. Settings → **Verify audit hash chain** → *Chain intact*. | 0:45 |
+| 9 | **Real PostgreSQL change** | Database Connections:<br>• **Plan change** for the new grant. The SQL is only a *preview*.<br>• Someone else approves.<br>• **Execute**, with a typed confirmation for broad changes.<br>• **Verified**: PRIVEX read the privileges back from PostgreSQL.<br>Optionally run `\dp` in psql to show it is real. | 1:30 |
+| 10 | **Audit history** | Audit Logs: filter by the employee and show request → approval → grant → operation planned / approved / executed / verified. Settings → **Verify audit hash chain** → *Chain intact*. | 0:45 |
 | 11 | **Security checks** | Mention:<br>• passwords hashed with Argon2id;<br>• HttpOnly session cookie;<br>• CSRF token;<br>• lockout after 5 failed sign-ins;<br>• the server refuses forged API calls (403).<br>Optionally show a 403 in the browser's network tab. | 0:45 |
-| 12 | **Risk detection** | Risk Center: explainable findings, for example a terminated employee who still has access, or segregation-of-duties conflicts. Remediate one and watch the finding resolve. | 0:45 |
+| 12 | **Risk detection** | Risk Monitoring: explainable findings, for example a terminated employee who still has access, or segregation-of-duties conflicts. Remediate one and watch the finding resolve. | 0:45 |
 | 13 | **Backup and recovery** | `deploy/backup.sh` makes a `pg_dump`. The documented restore was tested, and the restored audit chain verified. | 0:30 |
 | 14 | **Future scope** | Connectors for MySQL, SQL Server, Oracle and MongoDB (designed, not built), SSO/MFA, email delivery, browser end-to-end tests, an independent security review. | 0:30 |
 
@@ -78,39 +78,39 @@ The fictional company is **Veridian Finserv**: 20 people in 5 departments, 8 dat
 **Overview.** Point out the eight KPIs (all computed from data), the access-activity chart, the risk posture donut and score, permission distribution, security alerts and quick actions. Toggle light/dark with the sun/moon icon.
 
 ## Scenario 2 — Visual permission inheritance (3 min) ★
-**Access Explorer → By person → Rahul Sharma.**
+**Active Grants → By person → Rahul Sharma.**
 - The graph shows every path: **Rahul Sharma → Engineering Team → Developer → core_banking_app_rw → core_banking_readonly → effective permissions**, plus Platform On-Call and a dashed amber **direct** DELETE grant.
 - Hover a node to highlight its paths. Click **core-banking-prod › public.customers**: the drawer shows the PostgreSQL statement, the plain-English explanation and all **4 paths** that grant access to that table — including broader schema grants.
 - Point out the open risk banner: his direct DELETE grant has been unused for 75 days.
 - **What-if:** remove *Platform On-Call* (× on the chip) to see an impact preview without changing anything.
 
 ## Scenario 3 — Database-centric view (1 min)
-**Access Explorer → By database → hr-payroll → dbo → salary_records.** Columns are classified (Compensation). *Users with access* lists Divya (temporary), Sanjay and Kavya (HR & Payroll → payroll_admin) and Meera (DBA). Compare with **Database Inventory → Engine permission models** to show the same grant in five native syntaxes.
+**Active Grants → By database → hr-payroll → dbo → salary_records.** Columns are classified (Compensation). *Users with access* lists Divya (temporary), Sanjay and Kavya (HR & Payroll → payroll_admin) and Meera (DBA). Compare with **Database Inventory → Engine permission models** to show the same grant in five native syntaxes.
 
 ## Scenario 4 — Request → approval → audit (3 min) ★
 1. **Access Requests → New request.** Requesting employee *Sneha Kapoor*, database *customer-crm*, schema *crm*, table *tickets*, permission SELECT, 3 days, justification of 20+ characters.
 2. Before submitting, point out the live **Permission Explainer** and **impact preview** ("give Sneha access to 1 additional table").
 3. Submit → toast and new *Pending* request.
 4. **Approvals** → select the request. Walk through justification, *Existing vs requested access*, *Consequences of approving* (diff, SoD check, requester risks). Approve.
-5. **Temporary Access** shows the new grant with a countdown. **Audit Trail** shows `REQUEST_SUBMITTED`, `REQUEST_APPROVED`, `ACCESS_GRANTED`.
+5. **Active Grants → Temporary access** shows the new grant with a countdown. **Audit Logs** shows `REQUEST_SUBMITTED`, `REQUEST_APPROVED`, `ACCESS_GRANTED`.
 6. Optional: sign in as the requester and try to approve your own request: the server refuses it. Sign in as Rahul Sharma (employee): the Approve button is disabled with an explanation, and a forged API call is refused with 403. Sign in as Priya Venkatesh: she can approve only payments-gateway and finance-ledger requests.
 
 ## Scenario 5 — Just-in-time expiry with time simulation (2 min) ★
-**Temporary Access** (as Ananya — only a governance administrator can move the demo clock). In *JIT lifecycle trace* pick **A27 · Rohan Gupta** (expires in under 24h — the expiry warning has already fired; warnings fire when the lesser of 24 hours or half the grant's window remains). Click **+1d** in *Time simulation*:
+**Active Grants → Temporary access** (as Ananya — only a governance administrator can move the demo clock). In *JIT lifecycle trace* pick **A27 · Rohan Gupta** (expires in under 24h — the expiry warning has already fired; warnings fire when the lesser of 24 hours or half the grant's window remains). Click **+1d** in *Time simulation*:
 - the trace completes **Expiration → Audit event**;
 - the grant moves to *Expired & revoked*;
 - a notification appears and the top bar shows the simulated clock.
 Use **Reset to real time** afterwards (expired grants stay expired).
 
 ## Scenario 6 — Explainable risk and remediation (3 min) ★
-**Risk Center.** Note the risk score and the nine detection rules.
+**Risk Monitoring.** Note the risk score and the nine detection rules.
 1. Open **Suresh Iyengar left the company but still has database access** (Critical). Show evidence, *Why this matters* and the recommended remediation.
 2. Apply **Run Leaver de-provisioning** → finding becomes *Remediated*; the risk score and dashboard KPIs drop immediately.
 3. Open **Amit Patel can both create payment requests and approve payment requests** (segregation of duties) → apply **Remove from Payment Approvers**.
 4. Optional: open Rohan Gupta's *unusual access* finding, add an investigation note, and mark it *Mark activity as verified*.
 
 ## Scenario 7 — Least-privilege recommendations (2 min)
-**Access Explorer → Least-privilege recommendations.** Each card compares current vs recommended access with reasoning, confidence and impact. Apply **Narrow Data Team's database-wide access on core-banking-prod** → the *Sensitive database exposure* finding in the Risk Center is automatically remediated.
+**Active Grants → Least-privilege recommendations.** Each card compares current vs recommended access with reasoning, confidence and impact. Apply **Narrow Data Team's database-wide access on core-banking-prod** → the *Sensitive database exposure* finding in the Risk Monitoring is automatically remediated.
 
 ## Scenario 8 — Joiner, Mover, Leaver (3 min) ★
 **People & Teams → Joiner · Mover · Leaver.**
@@ -124,12 +124,25 @@ Use **Reset to real time** afterwards (expired grants stay expired).
 ## Scenario 10 — Break-glass access (2 min)
 **Emergency Access → Activate break-glass.** Requester Meera Nair, incident `INC-4520`, database payments-gateway, schema PAYMENTS, SELECT + UPDATE, 2 hours, a reason of 20+ characters. Confirm by typing the incident reference. Show the active session, log an action, then **End now**. Complete the **post-incident review** for EMG-001 (sign in as a different administrator or data owner if you are the requester).
 
-## Scenario 10b — Applying a grant to a real database (3 min) ★
-Needs the sample target database: `docker compose --profile connectors up -d target-pg`. Set the connector role's password as described in [docs/DATABASE_ADAPTERS.md](docs/DATABASE_ADAPTERS.md#trying-it-locally).
-1. As **Ananya**, go to **DB Connectors → Add connection**: analytics-warehouse, host `127.0.0.1`, port `5433`, database `analytics`, account `privex_connector`. Point out that it starts **read-only**. **Test**, then **Discover** to see roles and table privileges read from the database. Click **Allow changes**.
-2. **Plan change**: grant **A30** (Neha Joshi, SELECT + UPDATE on `marts`), target role `analyst_neha`. The SQL appears as a *preview*. Point out that nothing has run and that Ananya cannot approve her own plan.
-3. Sign in as **Karthik Rao** (owner of analytics-warehouse) → **DB Connectors** → OP-1 → **Approve** → **Execute on database…**. It is schema-wide, so high risk: tick the confirmation and type `EXECUTE 1`. PRIVEX runs the statements in one transaction and reads the privileges back (**verified**).
-4. Optional: remove one privilege directly in the database, then **Verify again**. The drift is reported.
+## Scenario 10b — Applying a grant to a real database (4 min) ★
+Needs the sample target database: `docker compose --profile connectors up -d`. Set the connector role's password as described in [docs/DATABASE_ADAPTERS.md](docs/DATABASE_ADAPTERS.md#trying-it-locally).
+
+**Installations created before 9 Dec 2026:** the sample target used to sit on PRIVEX's own Docker network. PRIVEX now refuses that as an *infrastructure* destination (`destination_blocked`), which is correct. Back it up and recreate it on the isolated `targets` network; its data volume is kept:
+```powershell
+docker compose --profile connectors up -d --no-deps target-pg
+```
+
+**First, approve the destination.** This is strict connector destination approval: PRIVEX connects only to hosts an owner has approved, and never on the requester's own say-so.
+1. As **Ananya** (the owner), open **Administration → Users & Roles** and give **Meera Nair** the *Database administrator* role. Meera must sign in again for the role to apply.
+2. Open **Administration → Connector Destinations**. The upgrade filed a pending request for `target-pg:5432` ("PRIVEX (upgrade)"). Click **Approve**.
+3. `target-pg` resolves to a private address (172.29.0.20). A host-name approval alone does not cover private addresses; this is the DNS-rebinding protection. Sign in as **Meera** → **Connector Destinations** → **Request destination**: PostgreSQL, *IP address* `172.29.0.20`, port `5432`, with a justification.
+4. Sign in as **Ananya** and approve Meera's request. Point out that Meera cannot approve it herself, and that every request, decision and connection attempt appears in **Audit Logs**.
+
+**Then apply a grant:**
+1. **Infrastructure → Database Connections**: the existing *analytics-warehouse* connection (`target-pg:5432`, read-only). **Test**, then **Discover** to see roles and table privileges read from the database. Click **Allow changes**.
+2. **Plan change**: grant **A30** (Neha Joshi, SELECT + UPDATE on `marts`), target role `analyst_neha`. The SQL appears as a *preview*. Point out that nothing has run and that the planner cannot approve their own plan.
+3. Sign in as **Karthik Rao** (owner of analytics-warehouse) → **Database Connections** → OP-1 → **Approve** → **Execute on database…**. It is schema-wide, so high risk: tick the confirmation and type `EXECUTE 1`. PRIVEX runs the statements in one transaction and reads the privileges back (**verified**).
+4. Optional: as Ananya, **Revoke** the destination. The next **Test** is refused with `destination_revoked`.
 
 ## Scenario 11 — PRIVEX Assistant (1 min)
 Press **Ctrl J** and ask:

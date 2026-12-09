@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useState, type ComponentType, type ReactElement, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
-import { Inbox, Search, ArrowUpRight } from 'lucide-react';
+import { Inbox, Search, ArrowUpRight, CloudOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { m, AnimatePresence } from 'motion/react';
 import { AnimatedNumber, T } from '../../motion';
@@ -92,6 +92,23 @@ export function EmptyState({ icon: Icon = Inbox, title, body, action }: { icon?:
   );
 }
 
+/** A section whose data failed to load: says why and offers a retry (never an endless "Loading…"). */
+export function LoadFailed({ what, message, onRetry }: { what: string; message: string; onRetry: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div role="alert">
+      <EmptyState
+        icon={CloudOff}
+        title={`${what} could not be loaded`}
+        body={message}
+        action={<button className="btn-secondary" disabled={busy} onClick={async () => { setBusy(true); try { await onRetry(); } finally { setBusy(false); } }}>{busy ? 'Retrying…' : 'Try again'}</button>}
+      />
+    </div>
+  );
+}
+
+export const loadErrorMessage = (e: unknown) => (e && typeof e === 'object' && 'message' in e && typeof (e as { message: unknown }).message === 'string' ? (e as { message: string }).message : 'The PRIVEX server did not respond.');
+
 export function Avatar({ name, size = 32, tone }: { name: string; size?: number; tone?: string }) {
   const palette = ['#0F766E', '#2F5D8A', '#4D5A69', '#1D6A80', '#8A6A2E', '#56628C', '#2E6B4F', '#7A4E3A', '#365E6E'];
   const h = [...name].reduce((s, c) => s + c.charCodeAt(0), 0);
@@ -144,7 +161,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
   return (
     <div className={cx('relative', className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-      <input className="input pl-9" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+      <input className="input pl-9" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder.replace(/…$/, '')} />
     </div>
   );
 }

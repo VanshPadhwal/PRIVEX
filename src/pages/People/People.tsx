@@ -62,7 +62,7 @@ export function People() {
           { id: 'directory', label: <><Users2 className="h-4 w-4" /> Directory</>, count: state.employees.length },
           { id: 'departments', label: <><Building2 className="h-4 w-4" /> Departments</>, count: state.departments.length },
           { id: 'groups', label: <><Network className="h-4 w-4" /> Groups</>, count: state.groups.length },
-          { id: 'roles', label: <><ShieldCheck className="h-4 w-4" /> Roles</>, count: state.roles.length },
+          { id: 'roles', label: <><ShieldCheck className="h-4 w-4" /> Database roles</>, count: state.roles.length },
           { id: 'jml', label: <><UserCog className="h-4 w-4" /> Joiner · Mover · Leaver</> },
         ]}
       />
@@ -71,8 +71,8 @@ export function People() {
         <Card pad={false}>
           <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] md:flex-row">
             <SearchInput value={q} onChange={setQ} placeholder="Search name, email or designation…" className="md:max-w-sm md:flex-1" />
-            <Select value={dept} onChange={(e) => setDept(e.target.value)} className="md:w-48"><option value="">All departments</option>{state.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
-            <Select value={status} onChange={(e) => setStatus(e.target.value)} className="md:w-40"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="terminated">Terminated</option></Select>
+            <Select aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value)} className="md:w-48"><option value="">All departments</option>{state.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
+            <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="md:w-40"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="terminated">Terminated</option></Select>
           </div>
           <DataTable
             rows={rows}
@@ -193,7 +193,7 @@ export function People() {
           <>
             {profileEmp.status !== 'terminated' && isGovernanceAdmin(state.currentUserId) && <button className="btn-secondary" onClick={() => setConfirmStatus(profileEmp)}>{profileEmp.status === 'active' ? <><UserMinus className="h-4 w-4" /> Suspend</> : <><UserCheck className="h-4 w-4" /> Reinstate</>}</button>}
             {isGovernanceAdmin(state.currentUserId) && <Link to={`/people?tab=jml&mode=mover&emp=${profileEmp.id}`} className="btn-secondary" onClick={() => setProfile(null)}>Transfer</Link>}
-            <Link to={`/access-explorer?person=${profileEmp.id}`} className="btn-primary">Open in Access Explorer</Link>
+            <Link to={`/access-explorer?person=${profileEmp.id}`} className="btn-primary">Open in Active Grants</Link>
           </>
         )}
       >

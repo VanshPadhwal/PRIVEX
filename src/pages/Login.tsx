@@ -7,33 +7,38 @@ import { ApiError, auth as authApi } from '../api/client';
 import { orgApi } from '../api/org';
 import { MfaEnrolment } from '../components/auth/MfaEnrolment';
 import { Callout, Field } from '../components/common/ui';
+import { Magnetic, ParallaxLayer, usePointerParallax } from '../motion';
 
 /** Brand panel + form column shared by sign-in, activation and password reset. */
 function AuthLayout({ children }: { children: ReactNode }) {
+  // Gentle parallax: the background grid and the feature tiles move a few pixels at different depths.
+  const { x, y, bind } = usePointerParallax();
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden overflow-hidden border-r border-ink-border bg-ink-bg p-12 text-ink-text lg:flex lg:flex-col">
+      <div className="relative hidden overflow-hidden border-r border-ink-border bg-ink-bg p-12 text-ink-text lg:flex lg:flex-col" {...bind}>
         {/* Quiet structural detail: a faint grid, no gradients. */}
-        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.05]" aria-hidden>
-          <defs><pattern id="login-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="currentColor" /></pattern></defs>
-          <rect width="100%" height="100%" fill="url(#login-grid)" />
-        </svg>
+        <ParallaxLayer x={x} y={y} depth={-10} className="pointer-events-none absolute -inset-4">
+          <svg className="h-full w-full opacity-[0.05]" aria-hidden>
+            <defs><pattern id="login-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="currentColor" /></pattern></defs>
+            <rect width="100%" height="100%" fill="url(#login-grid)" />
+          </svg>
+        </ParallaxLayer>
         <Logo onNav className="relative [--nav-active:var(--ink-text)] [--nav-muted:var(--ink-muted)]" />
         <div className="relative mt-auto max-w-lg">
           <h1 className="text-[36px] font-semibold leading-[1.12] tracking-[-0.03em]">Secure access.<br />Smarter permissions.<br /><span className="text-brand-400 [[data-theme=light]_&]:text-brand-600">Complete visibility.</span></h1>
           <p className="mt-5 text-[14.5px] leading-relaxed text-ink-muted">PRIVEX helps organisations understand, control, monitor and govern access to their databases — from effective-permission visibility to just-in-time access and explainable risk detection.</p>
-          <div className="mt-10 grid grid-cols-2 gap-4">
+          <ParallaxLayer x={x} y={y} depth={6} className="mt-10 grid grid-cols-2 gap-4">
             {[
               { i: Network, t: 'Visual permission inheritance' },
               { i: Timer, t: 'Just-in-time temporary access' },
               { i: ShieldCheck, t: 'Explainable risk detection' },
               { i: ScrollText, t: 'Tamper-evident audit trail' },
-            ].map((f) => (
-              <div key={f.t} className="ink-tile flex items-center gap-3 p-3 text-[13px]">
+            ].map((f, i) => (
+              <div key={f.t} className="ink-tile float-soft flex items-center gap-3 p-3 text-[13px]" style={{ animationDelay: `${i * -1.6}s` }}>
                 <f.i className="h-4 w-4 shrink-0 text-brand-400" /> {f.t}
               </div>
             ))}
-          </div>
+          </ParallaxLayer>
         </div>
         <p className="relative mt-12 text-xs text-ink-muted">© PRIVEX · Intelligent Database Access Governance</p>
       </div>
@@ -110,9 +115,11 @@ export function Login() {
           </div>
           <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
         </div>
-        <button type="submit" className="btn-primary h-10 w-full text-[14px]" disabled={loading || !email.trim() || !password}>
+        <Magnetic className="flex w-full" strength={3}>
+          <button type="submit" className="btn-primary h-10 w-full text-[14px]" disabled={loading || !email.trim() || !password}>
           {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <>Sign in <ArrowRight className="h-4 w-4" /></>}
         </button>
+        </Magnetic>
       </form>
 
       <div className="mt-6 flex gap-2.5 rounded-lg border border-slate-200 bg-white p-3.5 text-[12.5px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">

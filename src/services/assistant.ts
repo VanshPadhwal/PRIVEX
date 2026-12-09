@@ -86,7 +86,7 @@ export function answer(state: AppState, question: string, now: Date): AssistantA
       intent: 'impact',
       text: `Removing the ${target.kind} “${target.name}” would affect ${affected.length} ${affected.length === 1 ? 'person' : 'people'} and remove access to ${totalLost} table-level permission${totalLost === 1 ? '' : 's'} in total. This is a preview only — nothing has been changed.`,
       bullets,
-      links: [{ label: 'Open Access Explorer', to: '/access-explorer' }],
+      links: [{ label: 'Open Active Grants', to: '/access-explorer' }],
       simulated: true,
     };
   }
@@ -102,7 +102,7 @@ export function answer(state: AppState, question: string, now: Date): AssistantA
       intent: 'who',
       text: `${holders.length} ${holders.length === 1 ? 'identity has' : 'identities have'} effective access to ${label}:`,
       bullets: holders.map((h) => `${h.employee.name}${h.employee.status !== 'active' ? ` [${h.employee.status.toUpperCase()}]` : ''} — ${h.privileges.join(', ')} via ${listJoin([...new Set(h.entries.map((e) => e.viaLabel))])}`),
-      links: [{ label: `Open ${label} in Access Explorer`, to: `/access-explorer?db=${t.db.id}${t.schema ? `&schema=${encodeURIComponent(t.schema)}` : ''}${t.table ? `&table=${encodeURIComponent(t.table)}` : ''}` }],
+      links: [{ label: `Open ${label} in Active Grants`, to: `/access-explorer?db=${t.db.id}${t.schema ? `&schema=${encodeURIComponent(t.schema)}` : ''}${t.table ? `&table=${encodeURIComponent(t.table)}` : ''}` }],
     };
   }
 
@@ -127,7 +127,7 @@ export function answer(state: AppState, question: string, now: Date): AssistantA
       intent: 'dormant',
       text: `${rows.length} active account${rows.length === 1 ? ' has' : 's have'} not signed in for 90 days or more:`,
       bullets: rows.map((e) => `${e.name} (${e.title}) — last login ${e.activity.lastLoginAt ? `${differenceInDays(now, new Date(e.activity.lastLoginAt))} days ago` : 'never'}, ${computeEffective(e, state, now).length} effective permissions`),
-      links: [{ label: 'Open Risk Center', to: '/risk-center' }],
+      links: [{ label: 'Open Risk Monitoring', to: '/risk-center' }],
     };
   }
 
@@ -164,7 +164,7 @@ export function answer(state: AppState, question: string, now: Date): AssistantA
       intent: 'risks',
       text: rows.length ? `${rows.length} open ${sevFilter ? sevFilter.join('/').toLowerCase() + ' ' : ''}finding${rows.length === 1 ? '' : 's'}:` : 'No open findings match.',
       bullets: rows.map((f) => `${f.id} [${f.severity}] ${RISK_TYPE_LABEL[f.type]} — ${f.title}`),
-      links: [{ label: 'Open Risk Center', to: '/risk-center' }],
+      links: [{ label: 'Open Risk Monitoring', to: '/risk-center' }],
     };
   }
 
@@ -202,7 +202,7 @@ export function answer(state: AppState, question: string, now: Date): AssistantA
       intent: 'explain',
       text: `${emp.name} (${emp.title}) has ${agg.length} effective permission scopes across ${new Set(agg.map((a) => a.databaseId)).size} databases — ${direct} direct and ${eff.length - direct} inherited:`,
       bullets: agg.map((a) => `${scopeLabel(a, state.databases)}: ${explainPermission(a.privileges, a, state.databases, emp.name.split(' ')[0]!)} Source: ${listJoin([...new Set(a.entries.map((e) => e.viaLabel))])}.`),
-      links: [{ label: `Open ${emp.name.split(' ')[0]} in Access Explorer`, to: `/access-explorer?person=${emp.id}` }],
+      links: [{ label: `Open ${emp.name.split(' ')[0]} in Active Grants`, to: `/access-explorer?person=${emp.id}` }],
     };
   }
 

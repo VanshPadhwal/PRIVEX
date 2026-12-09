@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { AnimatedNumber, Stagger, StaggerItem, listItem, useChartMotion, T } from '../../motion';
+import { AnimatedNumber, Magnetic, Stagger, StaggerItem, listItem, useChartMotion, T } from '../../motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
@@ -9,14 +9,15 @@ import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
 import { useMetrics } from '../../hooks/useMetrics';
 import { useLookup } from '../../hooks/useLookup';
-import { Avatar, Badge, Card, EmptyState, PageHeader, StatCard } from '../../components/common/ui';
+import { Avatar, Badge, Card, EmptyState, PageHeader, SimulatedTag, StatCard } from '../../components/common/ui';
 import { PrivilegeList, EnvBadge, EngineBadge, SensitivityBadge } from '../../components/common/badges';
 import { isAssignmentActive, scopeLabel } from '../../services/permissions';
 import { PRIVILEGE_INFO } from '../../services/explainer';
 import { isOpenFinding, RISK_TYPE_LABEL } from '../../services/risk';
 import { relative, hoursUntil } from '../../utils/time';
 import { downloadCsv } from '../../utils/csv';
-import { ORGANISATION_NAME } from '../../data/mock/organisation';
+import { hasPermission } from '../../services/authz';
+import { useOrgIsDemo } from '../../hooks/useOrgIsDemo';
 import { cx } from '../../utils/format';
 import { actionLabel } from '../AuditTrail/auditMeta';
 
@@ -25,7 +26,9 @@ const SEV_COLORS = { Critical: '#DC4444', High: '#D69E2E', Medium: '#3B76EE', Lo
 const CAT_COLORS: Record<string, string> = { Read: '#5B7FA8', Write: '#B7791F', Execute: '#0F766E', Structure: '#8A6A2E', Admin: '#DC4444' };
 
 export function Dashboard() {
-  const { state, now, actions } = useStore();
+  const { state, now, actions, auth } = useStore();
+  const can = (p: string) => hasPermission(state.currentUserId, p);
+  const demoOrg = useOrgIsDemo();
   const { toast, setAssistantOpen, theme, mode } = useUi();
   const m = useMetrics();
   const L = useLookup();
@@ -76,13 +79,13 @@ export function Dashboard() {
   return (
     <Stagger className="space-y-5" step={0.06}>
       <PageHeader
-        eyebrow={`${ORGANISATION_NAME} · Governance overview`}
+        eyebrow={`${auth.me?.organization.name ?? 'Your organisation'} · Governance overview`}
         title={`Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening'}, ${me.name.split(' ')[0]}`}
         description="Who can access your databases, what needs a decision, and where risk is concentrated — calculated live from PRIVEX application data."
         actions={
           <>
             <button className="btn-secondary" onClick={() => setAssistantOpen(true)}><Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-400" /> Ask PRIVEX</button>
-            <Link to="/access-requests?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> Request access</Link>
+            <Magnetic><Link to="/access-requests?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> Request access</Link></Magnetic>
           </>
         }
       />
@@ -145,19 +148,22 @@ export function Dashboard() {
               </ul>
             )}
           </div>
-          <Link to="/risk-center" className={cx('mt-3 inline-flex items-center gap-1 self-start text-[13px] font-medium transition-colors', inkLight ? 'text-brand-600 hover:text-brand-700' : 'text-brand-400 hover:text-brand-300')}>Open Risk Center <ArrowRight className="h-3.5 w-3.5" /></Link>
+          <Link to="/risk-center" className={cx('mt-3 inline-flex items-center gap-1 self-start text-[13px] font-medium transition-colors', inkLight ? 'text-brand-600 hover:text-brand-700' : 'text-brand-400 hover:text-brand-300')}>Open Risk Monitoring <ArrowRight className="h-3.5 w-3.5" /></Link>
         </section>
 
         <div className="flex flex-col gap-5">
           <Stagger className="grid grid-cols-2 gap-4 sm:grid-cols-3" step={0.045} delay={0.05}>
             <StaggerItem className="h-full"><StatCard label="Employees" value={m.employees} icon={Users} hint={`${m.activeEmployees} active`} to="/people" tone="slate" /></StaggerItem>
-            <StaggerItem className="h-full"><StatCard label="Database assets" value={m.databases} icon={Database} hint="5 engines" to="/databases" tone="slate" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Database assets" value={m.databases} icon={Database} hint={(() => { const n = new Set(state.databases.map((d) => d.engine)).size; return n ? `${n} ${n === 1 ? 'engine' : 'engines'}` : 'None registered yet'; })()} to="/databases" tone="slate" /></StaggerItem>
             <StaggerItem className="h-full"><StatCard label="Active permissions" value={m.activeGrants} icon={KeyRound} hint={`${m.effectiveTotal} effective paths`} to="/access-explorer" /></StaggerItem>
-            <StaggerItem className="h-full"><StatCard label="Pending requests" value={m.pendingRequests} icon={FileClock} hint={m.pendingExtensions ? `+${m.pendingExtensions} extensions` : 'Awaiting approval'} to="/approvals" tone="amber" /></StaggerItem>
+            <StaggerItem className="h-full"><StatCard label="Pending approvals" value={m.pendingRequests} icon={FileClock} hint={m.pendingExtensions ? `+${m.pendingExtensions} extensions` : 'Awaiting approval'} to="/approvals" tone="amber" /></StaggerItem>
             <StaggerItem className="h-full"><StatCard label="Temporary grants" value={m.temporary} icon={Timer} hint="Just-in-time" to="/temporary-access" /></StaggerItem>
             <StaggerItem className="h-full"><StatCard label="Expiring ≤ 7 days" value={m.expiring} icon={Hourglass} hint={`${m.expiring24} within 24h`} to="/temporary-access" tone="amber" /></StaggerItem>
           </Stagger>
-          <Card className="flex-1" title="Access activity" subtitle="Database sessions across all assets and governance events per day, last 14 days" actions={<Badge tone="slate"><Activity className="h-3 w-3" /> {activity.reduce((s, d) => s + d.sessions, 0).toLocaleString()} sessions</Badge>}>
+          <Card className="flex-1" title="Access activity" subtitle={<>Database sessions and governance events per day, last 14 days{demoOrg && <> · <SimulatedTag label="Synthetic session data" /></>}</>} actions={<Badge tone="slate"><Activity className="h-3 w-3" /> {activity.reduce((s, d) => s + d.sessions, 0).toLocaleString()} sessions</Badge>}>
+            {activity.every((d) => d.sessions === 0 && d.events === 0) ? (
+              <EmptyState icon={Activity} title="No activity in the last 14 days" body="Database sessions appear once usage statistics are collected; governance events appear as people request, approve and review access." />
+            ) : (
             <div className="h-[250px]">
               <ResponsiveContainer>
                 <ComposedChart data={activity} margin={{ left: -12, right: 4, top: 6 }}>
@@ -172,6 +178,7 @@ export function Dashboard() {
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
+            )}
           </Card>
         </div>
       </StaggerItem>
@@ -285,19 +292,19 @@ export function Dashboard() {
             {[
               { i: FilePlus2, t: 'Request access', d: 'Ask for database permissions', on: () => nav('/access-requests?new=1') },
               { i: Siren, t: 'Break-glass access', d: 'Time-boxed emergency access', on: () => nav('/emergency-access?new=1') },
-              { i: Radar, t: 'Run risk scan', d: 'Reconcile findings with current access', on: async () => { const r = await actions.runScan(); if (r) toast('success', 'Detection scan complete', `${r.created} new, ${r.autoResolved} resolved · ${r.open} open findings.`); } },
-              { i: ClipboardCheck, t: 'Start review', d: 'Launch an access certification', on: () => nav('/access-reviews?new=1') },
+              { show: can('risk.manage'), i: Radar, t: 'Run risk scan', d: 'Reconcile findings with current access', on: async () => { const r = await actions.runScan(); if (r) toast('success', 'Detection scan complete', `${r.created} new, ${r.autoResolved} resolved · ${r.open} open findings.`); } },
+              { show: can('reviews.manage'), i: ClipboardCheck, t: 'Start review', d: 'Launch an access certification', on: () => nav('/access-reviews?new=1') },
               { i: Sparkles, t: 'Ask assistant', d: 'Question your governance data', on: () => setAssistantOpen(true) },
               {
                 i: Download,
                 t: 'Export audit CSV',
-                d: `${state.audit.length} events`,
+                d: can('audit.read') ? `${state.audit.length} events` : `${state.audit.length} events visible to you`,
                 on: () => {
                   downloadCsv('audit-trail.csv', ['Event ID', 'Timestamp', 'Actor', 'Action', 'Employee', 'Resource', 'Previous', 'New', 'Details'], [...state.audit].reverse().map((e) => [e.id, e.timestamp, L.empName(e.actorId), e.action, L.empName(e.employeeId), e.resource, e.previousState, e.newState, e.details]));
                   toast('success', 'Audit trail exported', `${state.audit.length} events saved as CSV.`);
                 },
               },
-            ].map((q) => (
+            ].filter((q) => (q as { show?: boolean }).show !== false).map((q) => (
               <li key={q.t}>
                 <button onClick={q.on} className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-white/[0.04]">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors duration-150 group-hover:border-brand-200 group-hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400 dark:group-hover:text-brand-300"><q.i className="h-4 w-4" /></span>

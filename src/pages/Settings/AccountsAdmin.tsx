@@ -4,7 +4,8 @@ import { api, ApiError } from '../../api/client';
 import { orgApi, type CustomRole } from '../../api/org';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
-import { Badge, Callout, Card, Field, Select } from '../../components/common/ui';
+import { Badge, Callout, Card, Field, LoadFailed, loadErrorMessage, Select } from '../../components/common/ui';
+import { Skeleton } from '../../motion';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { fmtDateTime } from '../../utils/time';
 import { APP_ROLES, ROLE_HINTS, roleLabel, type AppRole } from '../../services/roles';
@@ -42,16 +43,18 @@ export function AccountsAdmin() {
   const [link, setLink] = useState<LinkInfo | null>(null);
   const [confirm, setConfirm] = useState<{ a: Account; kind: 'active' | 'sessions' | 'mfa' } | null>(null);
   const isOwner = auth.me?.app_role === 'org_owner';
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       const [accts, roles] = await Promise.all([api.get<Account[]>('/admin/accounts'), orgApi.roles()]);
       setAccounts(accts);
       setCustomRoles(roles.custom);
+      setLoadError(null);
     } catch (e) {
-      if (!(e instanceof ApiError && e.isAuth)) toast('error', 'Could not load accounts', e instanceof ApiError ? e.message : undefined);
+      if (!(e instanceof ApiError && e.isAuth)) setLoadError(loadErrorMessage(e));
     }
-  }, [toast]);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
@@ -87,8 +90,10 @@ export function AccountsAdmin() {
       }
       pad={false}
     >
-      {!accounts ? (
-        <p className="p-5 text-sm text-slate-500">Loading…</p>
+      {loadError ? (
+        <LoadFailed what="Accounts" message={loadError} onRetry={load} />
+      ) : !accounts ? (
+        <div className="space-y-3 p-5" aria-busy="true"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[13px]">

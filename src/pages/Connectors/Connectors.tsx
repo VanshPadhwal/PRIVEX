@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plug, PlugZap, Plus, RefreshCw, Search, ShieldCheck, ShieldAlert, Play, CheckCircle2, XCircle, KeyRound, Power, ListChecks, Info, TerminalSquare } from 'lucide-react';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
@@ -36,7 +37,14 @@ export function Connectors() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [tab, setTab] = useState<OpTab>('pending');
+  const [params, setParams] = useSearchParams();
   const [addOpen, setAddOpen] = useState(false);
+  // ?new=1 (from the command palette) opens the add-connection form for those allowed to add one.
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    if (admin) setAddOpen(true);
+    setParams({}, { replace: true });
+  }, [params, setParams, admin]);
   const [planOpen, setPlanOpen] = useState(false);
   const [discovery, setDiscovery] = useState<{ conn: Connection; data: Discovery } | null>(null);
   const [rolesByConn, setRolesByConn] = useState<Record<number, string[]>>({});
@@ -90,7 +98,7 @@ export function Connectors() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Controlled execution"
-        title="Database Connectors"
+        title="Database Connections"
         description="Connect governed databases, then apply PRIVEX grants to them through planned, approved, confirmed and verified operations."
         actions={
           <>

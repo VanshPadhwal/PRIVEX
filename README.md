@@ -40,7 +40,7 @@ npm run dev                                           # http://localhost:5173 (p
 ```
 Sign in with one of the generated demo accounts, or open `/register` to create a new, empty workspace. `seed-demo` writes random passwords to `backend/.demo-credentials`, a git-ignored file. The passwords are never printed and there is no default password. [DEMO_GUIDE.md](DEMO_GUIDE.md) has a scripted walkthrough.
 
-**Full stack in containers:** `docker compose up -d --build` serves the SPA and API on http://127.0.0.1:8080. For production installation, configuration, TLS and the first administrator, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+**Full stack in containers:** `docker compose --profile connectors up -d --build` serves the SPA and API on http://127.0.0.1:8080, with the sample PostgreSQL target databases. Leave out `--profile connectors` to skip the sample targets. The API applies migrations on start; back up first with `sh deploy/backup.sh`. For production installation, configuration, TLS and the first administrator, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Architecture
 
@@ -62,22 +62,19 @@ More detail: [BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) · [DATABAS
 
 ## Features
 
-| Module | What it does |
+The sidebar groups pages by task. Each user sees only the pages their role can use, and the server enforces every rule. **Ctrl K** (⌘ K) opens a command palette for pages, permitted actions and data search.
+
+| Section | Pages |
 |---|---|
-| **Overview** | Dashboard of people, assets, grants, pending requests, expiring access and risk, computed from server data |
-| **Access Explorer** | Effective access by person or database, the visual inheritance graph, what-if simulation, least-privilege recommendations |
-| **People & Teams** | Directory, groups, nested roles, Joiner / Mover / Leaver with before/after comparison. Leavers lose access and sign-in. |
-| **Database Inventory** | Governed assets on PostgreSQL, MySQL, SQL Server, Oracle and MongoDB, down to classified columns |
-| **Access Requests / Approvals** | Self-service requests with explanation and impact preview. Owner or admin decisions; nobody approves their own. |
-| **Temporary Access** | Time-bound grants, expiry warnings, extensions and automatic expiry (background job) |
-| **DB Connectors** | Real PostgreSQL connections. Plan (SQL preview) → approve (not the planner) → confirmed execute → verify → drift re-check. |
-| **Risk Center** | Twelve explainable detection rules, reconciliation, notes, remediation with impact preview |
-| **Access Reviews** | Certification campaigns with keep / revoke / modify decisions |
-| **Emergency Access** | Break-glass access: on-call responders activate immediately, others need approval. At most 8 hours, mandatory post-incident review. |
-| **Audit Trail** | Append-only, hash-chained log with filtering, export and chain verification |
-| **Reports** | Eight governance reports with CSV export |
-| **Organisation & members** | Self-service workspace registration, invitations with one-time activation links, six built-in roles (owner, administrator, DB administrator, security officer, auditor, employee) plus custom roles, tenant policy settings, plan usage limits, deletion with a 30-day retention period |
-| **Settings** | Appearance, account and password, sign out everywhere, organisation, members, audit-chain verification |
+| **Overview** | **Dashboard**: posture, findings, KPIs, 14-day activity, pending approvals, expiring access, quick actions. All figures come from server data; demo statistics are labelled as synthetic. |
+| **Access Management** | **Access Requests** (self-service, validated, impact preview). **Approvals** (full context; nobody approves their own request; optional second approver). **Active Grants** (effective access by person or database, inheritance graph, what-if, temporary grants with expiry and revocation, least-privilege recommendations). **Access Reviews** (keep / revoke / modify campaigns). **Emergency Access** (break-glass, at most 8 hours, mandatory review). |
+| **Infrastructure** | **Database Connections**: real PostgreSQL. Plan (SQL preview) → approve (not the planner) → confirmed execute → verify → drift re-check. **Database Inventory** (5 engines). **Schemas & Tables** (searchable catalogue, sensitive columns flagged). |
+| **Security** | **Risk Monitoring**: twelve explainable rules, remediation with impact preview. **Policies**: organisation access and sign-in policy, risk thresholds. |
+| **Audit & Reports** | **Audit Logs**: append-only, hash-chained, verifiable, exportable. **Reports**: eight governance reports with CSV export. |
+| **Administration** | **People & Teams**: directory, groups, database roles, Joiner / Mover / Leaver. **Users & Roles**: accounts, invitations, built-in and custom roles. **Organisation**: workspace, plan limits, deletion with 30-day retention. **Connector Destinations**: owner approval of database hosts and ports. |
+| **Account** | **Settings**: appearance, password, two-factor authentication with recovery codes, sessions, sign-in history. |
+
+Screenshots and the full college project report: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
 
 ## What is real and what is not
 
@@ -128,6 +125,7 @@ What is covered, the latest results, and what is not covered: [docs/TESTING.md](
 
 | Document | Contents |
 |---|---|
+| [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) | **Project report**: problem, objectives, architecture and ER diagrams, security, setup, screenshots, test results, limitations |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, migrations, tests |
 | [docs/TENANCY.md](docs/TENANCY.md) | Multi-tenancy: isolation model, roles, organisation lifecycle, operator commands |
 | [docs/IDENTITY.md](docs/IDENTITY.md) | Two-factor authentication, sign-in policy, sessions, dual approval, automatic revocation on expiry |

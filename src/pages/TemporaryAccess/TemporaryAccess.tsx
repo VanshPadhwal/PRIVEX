@@ -9,6 +9,7 @@ import { PrivilegeList } from '../../components/common/badges';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { scopeLabel } from '../../services/permissions';
+import { GrantsTabs } from '../AccessExplorer/AccessExplorer';
 import { durationLabel, fmtDateTime, hoursLabel, relative } from '../../utils/time';
 import { cx } from '../../utils/format';
 import { canRevokeGrant, isGovernanceAdmin } from '../../services/authz';
@@ -65,15 +66,16 @@ export function TemporaryAccess() {
   return (
     <div>
       <PageHeader
-        eyebrow="Just-in-time access"
+        eyebrow="Active Grants"
         title="Temporary Access"
         description="Time-bound grants that activate on approval, warn before expiry and remove themselves automatically — with every step written to the audit trail."
         actions={<Link to="/access-requests?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> Request temporary access</Link>}
       />
+      <GrantsTabs value="temporary" />
 
       <div className="mb-6 grid gap-6 xl:grid-cols-[1fr_420px]">
         <Card title="JIT lifecycle trace" subtitle="Follow a grant through Request → Approval → Activation → Expiry warning → Expiration → Audit event" actions={
-          <Select value={traceId} onChange={(e) => setTraceId(e.target.value)} className="h-8 w-[240px] text-[13px]">
+          <Select aria-label="Grant to trace" value={traceId} onChange={(e) => setTraceId(e.target.value)} className="h-8 w-[240px] text-[13px]">
             {temp.map((a) => <option key={a.id} value={a.id}>{a.id} · {L.empName(a.principalId)} ({a.status})</option>)}
           </Select>
         }>
@@ -188,7 +190,7 @@ export function TemporaryAccess() {
           <Field label="Reason" required error={extErr}><Textarea rows={3} value={extReason} onChange={(e) => setExtReason(e.target.value)} /></Field>
         </div>
       </Modal>
-      <ConfirmDialog open={!!revoke} onClose={() => setRevoke(null)} danger title="Revoke temporary access now?" body={revoke && `PRIVEX records that ${L.empName(revoke.principalId)} no longer holds ${revoke.privileges.join(', ')} on ${scopeLabel(revoke, state.databases)}. If this grant was applied to the database through DB Connectors, remove it there with a revoke operation.`} confirmLabel="Revoke" onConfirm={async () => { if (revoke && (await actions.revokeAssignment(revoke.id, 'Revoked early from Temporary Access.'))) { toast('success', 'Access revoked in PRIVEX', `${revoke.id}. Plan a revoke in DB Connectors if it was applied to the database.`); } }} />
+      <ConfirmDialog open={!!revoke} onClose={() => setRevoke(null)} danger title="Revoke temporary access now?" body={revoke && `PRIVEX records that ${L.empName(revoke.principalId)} no longer holds ${revoke.privileges.join(', ')} on ${scopeLabel(revoke, state.databases)}. If this grant was applied to the database through Database Connections, remove it there with a revoke operation.`} confirmLabel="Revoke" onConfirm={async () => { if (revoke && (await actions.revokeAssignment(revoke.id, 'Revoked early from Temporary Access.'))) { toast('success', 'Access revoked in PRIVEX', `${revoke.id}. Plan a revoke in Database Connections if it was applied to the database.`); } }} />
     </div>
   );
 }

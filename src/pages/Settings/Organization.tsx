@@ -5,15 +5,19 @@ import { ApiError } from '../../api/client';
 import { orgApi, type CustomRole, type Organization, type OrgPolicySettings, type RoleCatalog } from '../../api/org';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
-import { Badge, Callout, Card, Field, KeyValue } from '../../components/common/ui';
-import { Modal } from '../../components/dialogs/Modal';
+import { Badge, Callout, Card, Field, KeyValue, LoadFailed, loadErrorMessage } from '../../components/common/ui';
+import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
+import { Skeleton } from '../../motion';
 import { fmtDateTime } from '../../utils/time';
 
 const PLAN_LABEL: Record<Organization['plan'], string> = { starter: 'Starter', professional: 'Professional', business: 'Business', enterprise: 'Enterprise' };
 const usage = (used: number | undefined, max: number | null) => `${used ?? '—'} of ${max ?? 'unlimited'}`;
 
-/** Workspace details, policy and custom roles. Owners change settings; administrators manage roles. */
-export function OrganizationSettings({ canManageMembers }: { canManageMembers: boolean }) {
+export type OrgSection = 'details' | 'policy' | 'roles';
+const SECTION_TITLE: Record<OrgSection, string> = { details: 'Organisation', policy: 'Access and sign-in policy', roles: 'Custom roles' };
+
+/** One part of the organisation's settings. Owners change settings; administrators manage roles. */
+export function OrganizationSettings({ canManageMembers, section }: { canManageMembers: boolean; section: OrgSection }) {
   const { auth } = useStore();
   const { toast } = useUi();
   const nav = useNavigate();
@@ -25,6 +29,8 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
   const [busy, setBusy] = useState(false);
   const [roleEdit, setRoleEdit] = useState<CustomRole | 'new' | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [roleDelete, setRoleDelete] = useState<CustomRole | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -33,10 +39,11 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
       setPolicy(o.settings);
       setName(o.name);
       setCatalog(c);
+      setLoadError(null);
     } catch (e) {
-      if (!(e instanceof ApiError && e.isAuth)) toast('error', 'Could not load the organisation', e instanceof ApiError ? e.message : undefined);
+      if (!(e instanceof ApiError && e.isAuth)) setLoadError(loadErrorMessage(e));
     }
-  }, [toast]);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
@@ -54,7 +61,9 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
     }
   };
 
-  if (!org || !policy) return <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Organisation</span>}><p className="text-sm text-slate-500">Loading…</p></Card>;
+  const title = <span className="flex items-center gap-2"><Building2 className="h-4 w-4" /> {SECTION_TITLE[section]}</span>;
+  if (loadError) return <Card title={title}><LoadFailed what={SECTION_TITLE[section]} message={loadError} onRetry={load} /></Card>;
+  if (!org || !policy) return <Card title={title}><div className="space-y-3" aria-busy="true"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div></Card>;
 
   const num = (k: keyof OrgPolicySettings, label: string, hint: string, min: number, max: number) => (
     <Field label={label} hint={hint}>
@@ -63,9 +72,9 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
   );
 
   return (
-    <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Organisation</span>} subtitle="Your workspace. Everything in PRIVEX — people, databases, access, audit trail — belongs to it and is invisible to other workspaces.">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
+    <Card title={title} subtitle={section === 'details' ? "Your workspace. Everything in PRIVEX — people, databases, access, audit trail — belongs to it and is invisible to other workspaces." : section === 'policy' ? 'Rules every member, request and sign-in in this organisation must follow. They can only make the platform limits stricter.' : 'Named permission sets you can add to any member on top of their role.'}>
+      {section === 'details' && (
+        <div className="max-w-2xl space-y-4">
           <KeyValue items={[
             { k: 'Workspace address', v: <span className="font-mono text-[12.5px]">{org.slug}</span> },
             { k: 'Plan', v: <>{PLAN_LABEL[org.plan]} {org.isDemo && <Badge tone="amber">Demo</Badge>}</> },
@@ -81,6 +90,8 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
           )}
           <p className="text-[12.5px] text-slate-500">Plans set usage limits only. Billing is not implemented: plans are assigned by the PRIVEX operator.</p>
         </div>
+      )}
+      {section === 'policy' && (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(() => orgApi.update({ settings: { ...policy, allowed_email_domains: policy.allowed_email_domains.map((d) => d.trim()).filter(Boolean), ip_allowlist: policy.ip_allowlist.map((d) => d.trim()).filter(Boolean) } }), 'Policy saved'); }}>
           <p className="text-[13px] font-medium text-slate-900 dark:text-white">Access policy {!isOwner && <span className="font-normal text-slate-400">(owners can change it)</span>}</p>
           <p className="text-[12.5px] text-slate-500">These can only make the platform limits stricter.</p>
@@ -111,14 +122,13 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
           <Field label="Allowed networks (IP allowlist)" hint="Comma-separated addresses or CIDR ranges; empty allows any. Must include your current address.">
             <input className="input font-mono text-[12.5px]" disabled={!isOwner} value={policy.ip_allowlist.join(', ')} onChange={(e) => setPolicy({ ...policy, ip_allowlist: e.target.value.split(',') })} />
           </Field>
-          {isOwner && <button className="btn-primary" disabled={busy}>Save policy</button>}
+          {isOwner && <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save policy'}</button>}
         </form>
-      </div>
+      )}
 
-      {canManageMembers && catalog && (
-        <div className="mt-6 border-t border-slate-100 pt-5 dark:border-white/[0.06]">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span><span className="block text-[13px] font-medium text-slate-900 dark:text-white">Custom roles</span><span className="block text-[12.5px] text-slate-500">Named permission sets you can add to any member on top of their role.</span></span>
+      {section === 'roles' && canManageMembers && catalog && (
+        <div>
+          <div className="mb-3 flex items-center justify-end gap-3">
             <button className="btn-secondary btn-sm" onClick={() => setRoleEdit('new')}><Plus className="h-3.5 w-3.5" /> New role</button>
           </div>
           {catalog.custom.length === 0 ? <p className="text-[12.5px] text-slate-500">No custom roles yet.</p> : (
@@ -128,7 +138,7 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
                   <span className="min-w-[10rem] flex-1"><span className="block text-[13px] font-medium text-slate-900 dark:text-white">{r.name}</span>{r.description && <span className="block text-[12px] text-slate-500">{r.description}</span>}</span>
                   <span className="flex flex-wrap gap-1">{r.permissions.map((p) => <Badge key={p} tone="slate">{p}</Badge>)}</span>
                   <button className="btn-ghost btn-sm" onClick={() => setRoleEdit(r)}><Pencil className="h-3.5 w-3.5" /> Edit</button>
-                  <button className="btn-ghost btn-sm" disabled={busy} onClick={() => void run(() => orgApi.deleteRole(r.id), 'Role deleted')}><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                  <button className="btn-ghost btn-sm" disabled={busy} onClick={() => setRoleDelete(r)}><Trash2 className="h-3.5 w-3.5" /> Delete</button>
                 </li>
               ))}
             </ul>
@@ -136,14 +146,15 @@ export function OrganizationSettings({ canManageMembers }: { canManageMembers: b
         </div>
       )}
 
-      {isOwner && !org.isDemo && (
+      {section === 'details' && isOwner && !org.isDemo && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 p-4 dark:border-red-500/30">
           <span><span className="block text-[13px] font-medium text-red-700 dark:text-red-300">Delete this workspace</span><span className="block text-[12.5px] text-slate-500">Everyone is signed out at once. Data is kept for 30 days, then permanently purged.</span></span>
           <button className="btn-danger btn-sm" onClick={() => setDeleteOpen(true)}><AlertTriangle className="h-3.5 w-3.5" /> Delete workspace</button>
         </div>
       )}
-      {org.status === 'pending_deletion' && org.retentionUntil && <Callout className="mt-4" tone="red">Deletion requested; data is purged after {fmtDateTime(org.retentionUntil)}.</Callout>}
+      {section === 'details' && org.status === 'pending_deletion' && org.retentionUntil && <Callout className="mt-4" tone="red">Deletion requested; data is purged after {fmtDateTime(org.retentionUntil)}.</Callout>}
 
+      <ConfirmDialog open={!!roleDelete} onClose={() => setRoleDelete(null)} title={`Delete the role ${roleDelete?.name ?? ''}?`} body="Members holding it lose its permissions and must sign in again. Their built-in role is unchanged." confirmLabel="Delete role" danger onConfirm={async () => { const r = roleDelete; setRoleDelete(null); if (r) await run(() => orgApi.deleteRole(r.id), 'Role deleted'); }} />
       {roleEdit && catalog && <RoleEditor role={roleEdit === 'new' ? null : roleEdit} catalog={catalog} busy={busy} onClose={() => setRoleEdit(null)} onSave={(body) => void run(async () => { await (roleEdit === 'new' ? orgApi.createRole(body) : orgApi.updateRole(roleEdit.id, body)); setRoleEdit(null); }, 'Role saved')} />}
       {deleteOpen && <DeleteWorkspace slug={org.slug} busy={busy} onClose={() => setDeleteOpen(false)} onConfirm={async (confirm) => {
         setBusy(true);

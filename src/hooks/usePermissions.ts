@@ -18,3 +18,11 @@ export function usePermissions() {
     [state, me],
   );
 }
+
+/** Navigation visibility for the signed-in person (presentation hint; the server enforces). */
+export function useNavAccess() {
+  const { state, auth } = useStore();
+  const me = state.currentUserId;
+  const owned = auth.me?.owned_database_ids.length ?? 0;
+  return useMemo(() => ({ can: (p: string) => hasPermission(me, p), ownsDatabases: owned > 0 }), [me, owned]);
+}

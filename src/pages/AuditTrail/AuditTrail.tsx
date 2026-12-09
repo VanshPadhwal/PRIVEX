@@ -46,7 +46,7 @@ export function AuditTrail() {
     <div>
       <PageHeader
         eyebrow="Complete visibility"
-        title="Audit Trail"
+        title="Audit Logs"
         description="An append-only record of every request, decision, grant, revocation, expiry, emergency action, lifecycle change and remediation in PRIVEX."
         actions={<><button className="btn-secondary" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print report</button><ActionButton className="btn-primary" icon={Download} successLabel="Exported" onAction={exportCsv}>Export CSV</ActionButton></>}
       />
@@ -61,7 +61,7 @@ export function AuditTrail() {
           <Field label="From"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="To"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <div className="md:col-span-3 xl:col-span-6 flex flex-wrap items-center gap-3">
-            <Select value={emp} onChange={(e) => setEmp(e.target.value)} className="w-56"><option value="">Any affected employee</option>{state.employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</Select>
+            <Select aria-label="Affected employee" value={emp} onChange={(e) => setEmp(e.target.value)} className="w-56"><option value="">Any affected employee</option>{state.employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</Select>
             <span className="text-[13px] text-slate-500">{rows.length} of {state.audit.length} events</span>
             {(q || cat || actor || emp || from || to) && <button className="btn-ghost btn-sm" onClick={() => { setQ(''); setCat(''); setActor(''); setEmp(''); setFrom(''); setTo(''); }}>Clear filters</button>}
           </div>

@@ -131,6 +131,9 @@
   .toast:hover .toast-timer, .toast:focus-within .toast-timer { animation-play-state: paused; }
 }
 
+/* Subtle floating (a few px, slow). Stops under reduced motion via the global guard below. */
+.float-soft { animation: float-soft 7s ease-in-out infinite; will-change: transform; }
+@keyframes float-soft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
@@ -138,6 +141,7 @@
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
   .toast-timer { animation-duration: var(--toast-ms, 4500ms) !important; }
   .skeleton { animation: none !important; }
+  .float-soft { animation: none !important; }
   .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-success, .card-hover { transform: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }

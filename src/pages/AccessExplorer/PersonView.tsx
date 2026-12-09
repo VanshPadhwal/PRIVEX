@@ -132,11 +132,11 @@ export function PersonView() {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <FlaskConical className="h-4 w-4 text-violet-500" />
                 <span className="text-[12.5px] font-medium text-slate-600 dark:text-slate-300">What-if:</span>
-                <Select value={addKind} onChange={(e) => { setAddKind(e.target.value as 'group' | 'role'); setAddId(''); }} className="h-8 w-28 text-[13px]">
+                <Select aria-label="Membership type" value={addKind} onChange={(e) => { setAddKind(e.target.value as 'group' | 'role'); setAddId(''); }} className="h-8 w-28 text-[13px]">
                   <option value="group">Group</option>
                   <option value="role">Role</option>
                 </Select>
-                <Select value={addId} onChange={(e) => setAddId(e.target.value)} className="h-8 w-[200px] text-[13px]">
+                <Select aria-label="Group or role to add" value={addId} onChange={(e) => setAddId(e.target.value)} className="h-8 w-[200px] text-[13px]">
                   <option value="">Select to add…</option>
                   {addKind === 'group'
                     ? groupIdsAll.filter((g) => !emp.groupIds.includes(g)).map((g) => <option key={g} value={g}>{L.group(g)?.name}</option>)

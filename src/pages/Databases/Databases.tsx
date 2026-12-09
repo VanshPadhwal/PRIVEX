@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, ChevronDown, Database as DbIcon, FolderTree, Table2, Columns3, Lock, Download, Layers } from 'lucide-react';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
 import { useLookup } from '../../hooks/useLookup';
-import { Badge, Card, KeyValue, PageHeader, SearchInput, Select, Tabs } from '../../components/common/ui';
+import { Badge, Card, EmptyState, KeyValue, PageHeader, SearchInput, Select, Tabs } from '../../components/common/ui';
 import { CriticalityBadge, EngineBadge, EnvBadge, SensitivityBadge } from '../../components/common/badges';
 import { DataTable } from '../../components/tables/DataTable';
 import { Drawer } from '../../components/dialogs/Modal';
@@ -23,7 +23,8 @@ export function Databases() {
   const [q, setQ] = useState('');
   const [engine, setEngine] = useState('');
   const [env, setEnv] = useState('');
-  const [tab, setTab] = useState<'inventory' | 'engines'>('inventory');
+  const [tab, setTab] = useState<'inventory' | 'engines'>(params.get('view') === 'engines' ? 'engines' : 'inventory');
+  const nav = useNavigate();
   const selected = params.get('db') ? L.db(params.get('db')!) : undefined;
 
   const stats = useMemo(() => new Map(state.databases.map((d) => {
@@ -42,14 +43,14 @@ export function Databases() {
         description="Every governed database across PostgreSQL, MySQL, SQL Server, Oracle and MongoDB — normalised into one governance model while preserving each engine's native permission concepts."
         actions={<ActionButton className="btn-secondary" icon={Download} successLabel="Exported" onAction={() => { downloadCsv('database-inventory.csv', ['ID', 'Name', 'Engine', 'Version', 'Environment', 'Owner', 'Criticality', 'Sensitivity', 'Users', 'Roles', 'Tables', 'Host'], state.databases.map((d) => [d.id, d.name, d.engine, d.version, d.environment, L.empName(d.ownerId), d.criticality, d.sensitivity, stats.get(d.id)!.users, stats.get(d.id)!.roles, stats.get(d.id)!.tables, d.host])); toast('success', 'Inventory exported'); }}>Export CSV</ActionButton>}
       />
-      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ id: 'inventory', label: <><DbIcon className="h-4 w-4" /> Inventory</>, count: state.databases.length }, { id: 'engines', label: <><Layers className="h-4 w-4" /> Engine permission models</>, count: 5 }]} />
+      <DatabaseTabs value={tab} onChange={(t) => (t === 'catalogue' ? nav('/databases/catalogue') : setTab(t))} />
 
       {tab === 'inventory' ? (
         <Card pad={false}>
           <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] md:flex-row">
             <SearchInput value={q} onChange={setQ} placeholder="Search databases…" className="md:max-w-sm md:flex-1" />
-            <Select value={engine} onChange={(e) => setEngine(e.target.value)} className="md:w-48"><option value="">All engines</option>{Object.keys(ENGINE_PROFILES).map((e) => <option key={e}>{e}</option>)}</Select>
-            <Select value={env} onChange={(e) => setEnv(e.target.value)} className="md:w-44"><option value="">All environments</option>{['Production', 'Analytics', 'Staging', 'Development'].map((e) => <option key={e}>{e}</option>)}</Select>
+            <Select aria-label="Engine" value={engine} onChange={(e) => setEngine(e.target.value)} className="md:w-48"><option value="">All engines</option>{Object.keys(ENGINE_PROFILES).map((e) => <option key={e}>{e}</option>)}</Select>
+            <Select aria-label="Environment" value={env} onChange={(e) => setEnv(e.target.value)} className="md:w-44"><option value="">All environments</option>{['Production', 'Analytics', 'Staging', 'Development'].map((e) => <option key={e}>{e}</option>)}</Select>
           </div>
           <DataTable
             rows={rows}
@@ -81,7 +82,7 @@ export function Databases() {
 function DatabaseDetail({ db, users, roles }: { db: DatabaseAsset; users: number; roles: number }) {
   const L = useLookup();
   const h = hierarchyLabels(db.engine);
-  const [open, setOpen] = useState<Record<string, boolean>>({ [db.schemas[0]!.name]: true });
+  const [open, setOpen] = useState<Record<string, boolean>>(db.schemas[0] ? { [db.schemas[0].name]: true } : {});
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2"><EngineBadge engine={db.engine} version={db.version} /><SensitivityBadge s={db.sensitivity} /><CriticalityBadge c={db.criticality} /></div>
@@ -159,17 +160,86 @@ function EngineModels() {
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
         {engines.map((e) => {
-          const db = state.databases.find((d) => d.engine === e)!;
-          const s = db.schemas[0]!;
-          const t = s.tables[0]!;
+          // An example needs a governed database of this engine with at least one table.
+          const db = state.databases.find((d) => d.engine === e && d.schemas.some((x) => x.tables.length > 0));
+          const s = db?.schemas.find((x) => x.tables.length > 0);
+          const t = s?.tables[0];
+          if (!db || !s || !t) return null;
           return (
             <Card key={e} title={<span className="flex items-center gap-2"><EngineBadge engine={e} /></span>} subtitle={`Same normalised grant — SELECT, UPDATE on ${s.name}.${t.name} — in ${e}`}>
-              <pre className={cx('overflow-x-auto rounded-xl bg-navy-900 p-3.5 font-mono text-[12px] leading-relaxed text-sky-200')}>{nativeGrant(db, ['SELECT', 'UPDATE'], { databaseId: db.id, schema: s.name, table: t.name }, 'rahul.sharma')}</pre>
+              <pre className={cx('overflow-x-auto rounded-xl bg-navy-900 p-3.5 font-mono text-[12px] leading-relaxed text-sky-200')}>{nativeGrant(db, ['SELECT', 'UPDATE'], { databaseId: db.id, schema: s.name, table: t.name }, 'example_user')}</pre>
               <p className="mt-2 text-[12.5px] text-slate-500">{ENGINE_PROFILES[e].notes}</p>
             </Card>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+type DbTab = 'inventory' | 'catalogue' | 'engines';
+
+/** Shared tabs for Database Inventory and Schemas & Tables (which has its own route). */
+function DatabaseTabs({ value, onChange }: { value: DbTab; onChange: (t: DbTab) => void }) {
+  const { state } = useStore();
+  const tables = state.databases.reduce((n, d) => n + d.schemas.reduce((m, s) => m + s.tables.length, 0), 0);
+  return (
+    <Tabs
+      className="mb-6"
+      value={value}
+      onChange={onChange}
+      tabs={[
+        { id: 'inventory', label: <><DbIcon className="h-4 w-4" /> Inventory</>, count: state.databases.length },
+        { id: 'catalogue', label: <><FolderTree className="h-4 w-4" /> Schemas & tables</>, count: tables },
+        { id: 'engines', label: <><Layers className="h-4 w-4" /> Engine permission models</>, count: Object.keys(ENGINE_PROFILES).length },
+      ]}
+    />
+  );
+}
+
+/** Every schema and table across the governed databases, searchable, with sensitive columns flagged. */
+export function Catalogue() {
+  const { state } = useStore();
+  const nav = useNavigate();
+  const [q, setQ] = useState('');
+  const [dbId, setDbId] = useState('');
+  const [sensitiveOnly, setSensitiveOnly] = useState(false);
+  const rows = useMemo(() => state.databases.flatMap((db) => db.schemas.flatMap((s) => s.tables.map((t) => ({
+    key: `${db.id}:${s.name}.${t.name}`, db, schema: s.name, table: t,
+    sensitive: t.columns.filter((c) => c.dataClass).length,
+  })))), [state.databases]);
+  const needle = q.trim().toLowerCase();
+  const shown = rows.filter((r) => (!dbId || r.db.id === dbId) && (!sensitiveOnly || r.sensitive > 0) && (!needle || `${r.schema}.${r.table.name} ${r.table.description} ${r.db.name} ${r.table.columns.map((c) => c.name).join(' ')}`.toLowerCase().includes(needle)));
+
+  return (
+    <div>
+      <PageHeader eyebrow="Governed assets" title="Schemas & Tables" description="Every schema and table PRIVEX knows about across your governed databases. Search by table, column or database; sensitive columns are flagged." />
+      <DatabaseTabs value="catalogue" onChange={(t) => (t === 'catalogue' ? undefined : nav(t === 'engines' ? '/databases?view=engines' : '/databases'))} />
+      <Card pad={false}>
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] md:flex-row md:items-center">
+          <SearchInput value={q} onChange={setQ} placeholder="Search tables, columns or databases…" className="md:max-w-sm md:flex-1" />
+          <Select value={dbId} onChange={(e) => setDbId(e.target.value)} className="md:w-56" aria-label="Database"><option value="">All databases</option>{state.databases.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
+          <label className="flex items-center gap-2 text-[13px] text-slate-600 dark:text-slate-300"><input type="checkbox" checked={sensitiveOnly} onChange={(e) => setSensitiveOnly(e.target.checked)} /> Sensitive columns only</label>
+        </div>
+        {rows.length === 0 ? (
+          <EmptyState icon={FolderTree} title="No schemas or tables yet" body="They appear when a governed database is registered with its catalogue, or discovered through a database connection." />
+        ) : (
+          <DataTable
+            rows={shown}
+            rowKey={(r) => r.key}
+            onRowClick={(r) => nav(`/databases?db=${r.db.id}`)}
+            empty={<EmptyState title="No matching tables" body="Try a different search or filter." />}
+            columns={[
+              { key: 't', header: 'Table', sortValue: (r) => `${r.schema}.${r.table.name}`, render: (r) => <span><span className="block font-mono text-[12.5px] font-medium text-slate-900 dark:text-white">{r.schema}.{r.table.name}</span><span className="block max-w-[320px] truncate text-[12px] text-slate-500" title={r.table.description}>{r.table.description}</span></span> },
+              { key: 'd', header: 'Database', sortValue: (r) => r.db.name, render: (r) => <span><span className="block text-[13px]">{r.db.name}</span><EngineBadge engine={r.db.engine} /></span> },
+              { key: 'env', header: 'Environment', sortValue: (r) => r.db.environment, render: (r) => <EnvBadge env={r.db.environment} /> },
+              { key: 'rows', header: 'Rows', sortValue: (r) => r.table.rowCount, render: (r) => <span className="tabular-nums">{compact(r.table.rowCount)}</span> },
+              { key: 'cols', header: 'Columns', sortValue: (r) => r.table.columns.length, render: (r) => <span className="tabular-nums">{r.table.columns.length}</span> },
+              { key: 's', header: 'Sensitive', sortValue: (r) => r.sensitive, render: (r) => (r.sensitive ? <Badge tone="red"><Lock className="h-3 w-3" /> {r.sensitive}</Badge> : <span className="text-slate-400">—</span>) },
+            ]}
+          />
+        )}
+      </Card>
     </div>
   );
 }

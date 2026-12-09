@@ -110,7 +110,7 @@ export function AccessReviews() {
           subtitle={campaign.description}
           actions={
             <>
-              <Select value={filter} onChange={(e) => setFilter(e.target.value as 'pending' | 'all')} className="h-8 w-36 text-[13px]"><option value="pending">Pending only</option><option value="all">All items</option></Select>
+              <Select aria-label="Show items" value={filter} onChange={(e) => setFilter(e.target.value as 'pending' | 'all')} className="h-8 w-36 text-[13px]"><option value="pending">Pending only</option><option value="all">All items</option></Select>
               <ActionButton className="btn-secondary btn-sm" icon={Download} successLabel="Exported" onAction={() => { downloadCsv(`${campaign.id}-review.csv`, ['Item', 'Employee', 'Resource', 'Privileges', 'Origin', 'Via', 'Decision', 'New privileges', 'Comment', 'Decided by', 'Decided at'], campaign.items.map((i) => [i.id, L.empName(i.employeeId), scopeLabel(i, state.databases), i.privileges.join(' '), i.origin, i.viaLabel, i.decision ?? 'pending', i.modifiedPrivileges?.join(' '), i.comment, L.empName(i.decidedBy), i.decidedAt])); toast('success', 'Review exported'); }}>CSV</ActionButton>
             </>
           }

@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { m as motion } from 'motion/react';
 import { PanelLeftClose, PanelLeftOpen, Sparkles, X, ChevronRight, ChevronDown } from 'lucide-react';
 import { Collapse, Swap, T, useMounted } from '../../motion';
 import { preloadRoute } from '../../routes';
 import { Logo, LogoMark } from './Logo';
-import { bottomNav, mainNav, type NavItem } from './nav';
+import { bottomNav, isNavActive, isVisible, mainNav, NAV_SECTIONS, type NavItem } from './nav';
+import { useNavAccess } from '../../hooks/usePermissions';
 import { useMetrics } from '../../hooks/useMetrics';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
@@ -13,8 +14,7 @@ import { Avatar } from '../common/ui';
 import { Tooltip } from '../common/Tooltip';
 import { cx } from '../../utils/format';
 
-const GROUPS = ['Workspace', 'Access', 'Security'] as const;
-const GROUPS_KEY = 'privex.navGroups';
+const GROUPS_KEY = 'privex.navSections';
 
 function readClosedGroups(): string[] {
   try { const v = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
@@ -35,7 +35,40 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
     setClosedGroups(next);
     try { localStorage.setItem(GROUPS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
-  const activeGroup = mainNav.find((n) => (n.path === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.path)))?.group;
+  const access = useNavAccess();
+  // Below the lg breakpoint the sidebar is an off-canvas drawer: while closed it must not be
+  // reachable with Tab or by screen readers (React 18 has no typed `inert` prop, so set it directly).
+  const asideRef = useRef<HTMLElement>(null);
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const h = () => setDesktop(mq.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, []);
+  const drawerClosed = !desktop && !mobileOpen;
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!el) return;
+    if (drawerClosed) {
+      // Focus inside a drawer that is closing would be lost: hand it back to the menu button.
+      if (el.contains(document.activeElement)) document.querySelector<HTMLElement>('button[aria-label="Open navigation"]')?.focus();
+      el.setAttribute('inert', '');
+    }
+    else el.removeAttribute('inert');
+  }, [drawerClosed]);
+  // When the drawer opens, move focus into it (the close button) so keyboard users start there.
+  useEffect(() => {
+    if (mobileOpen && !desktop) requestAnimationFrame(() => asideRef.current?.querySelector<HTMLElement>('button[aria-label="Close navigation"]')?.focus());
+  }, [mobileOpen, desktop]);
+  const visibleNav = mainNav.filter((n) => isVisible(n, access));
+  const groups = NAV_SECTIONS.map((g) => ({ g, items: visibleNav.filter((n) => n.section === g) })).filter((x) => x.items.length > 0);
+  const activeGroup = visibleNav.find((n) => isNavActive(n, loc.pathname))?.section;
+  // Keep the current page's entry in view when the navigation list scrolls.
+  useEffect(() => {
+    const t = window.setTimeout(() => document.querySelector('nav[aria-label="Main"] [aria-current="page"]')?.scrollIntoView({ block: 'nearest' }), 220);
+    return () => window.clearTimeout(t);
+  }, [loc.pathname]);
 
   const badges: Record<NonNullable<NavItem['badgeKey']>, { n: number; tone: string; label: string }> = {
     pendingApprovals: { n: m.pendingRequests + m.pendingExtensions, tone: 'bg-brand-600 text-white', label: 'awaiting decision' },
@@ -48,37 +81,34 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
   const item = (n: NavItem) => {
     const b = n.badgeKey ? badges[n.badgeKey] : null;
     const count = b && b.n > 0 ? b.n : 0;
+    const active = isNavActive(n, loc.pathname);
     return (
       <Tooltip key={n.path} label={count ? `${n.label} · ${count} ${b!.label}` : n.label} side="right" disabled={!collapsed}>
-        <NavLink
+        <Link
           to={n.path}
-          end={n.path === '/'}
+          aria-current={active ? 'page' : undefined}
           onClick={onClose}
           onMouseEnter={() => preloadRoute(n.path)}
           onFocus={() => preloadRoute(n.path)}
           aria-label={collapsed ? n.label : undefined}
-          className={({ isActive }) =>
+          className={
             cx(
-              'group relative flex h-[34px] items-center rounded-lg text-[13px] font-medium outline-none transition-colors duration-150',
+              'group relative flex h-8 items-center rounded-lg text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-400/70',
               collapsed ? 'justify-center px-0' : 'gap-3 px-2.5',
-              isActive ? 'text-nav-active' : 'text-nav-muted hover:bg-nav-hover/70 hover:text-nav-text',
+              active ? 'text-nav-active' : 'text-nav-muted hover:bg-nav-hover/70 hover:text-nav-text',
             )
           }
         >
-          {({ isActive }) => (
-            <>
-              {isActive && (
+              {active && (
                 <motion.span layoutId="nav-active" className="absolute inset-0 rounded-lg bg-nav-elev ring-1 ring-inset ring-nav-border" transition={T.base}>
                   <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-400" />
                 </motion.span>
               )}
-              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-[color,transform] duration-150 ease-out group-active:scale-90', isActive ? 'text-brand-400' : 'text-nav-muted group-hover:text-nav-text')} />
+              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-[color,transform] duration-150 ease-out group-active:scale-90', active ? 'text-brand-400' : 'text-nav-muted group-hover:text-nav-text')} />
               {!collapsed && <motion.span className="relative flex-1 truncate" initial={mounted ? { opacity: 0, x: -4 } : false} animate={{ opacity: 1, x: 0 }} transition={{ ...T.base, delay: 0.06 }}>{n.label}</motion.span>}
               {count > 0 && !collapsed && <Swap k={count} className="relative"><span className={cx('min-w-[20px] rounded-md px-1.5 text-center text-[10.5px] font-semibold leading-[18px] tabular-nums', b!.tone)}>{count}</span></Swap>}
               {count > 0 && collapsed && <span className={cx('absolute right-2.5 top-1.5 h-1.5 w-1.5 rounded-full', b!.tone.split(' ')[0])} />}
-            </>
-          )}
-        </NavLink>
+        </Link>
       </Tooltip>
     );
   };
@@ -91,6 +121,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
         aria-hidden="true"
       />
       <aside
+        ref={asideRef}
         className={cx(
           'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-nav-border bg-nav-bg transition-[transform,width] duration-200 ease-out lg:static lg:z-auto lg:translate-x-0',
           collapsed ? 'lg:w-[68px]' : 'lg:w-[248px]',
@@ -106,11 +137,11 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
         </div>
 
         <nav className={cx('flex-1 overflow-y-auto overflow-x-hidden py-3', collapsed ? 'px-2.5' : 'px-3')} aria-label="Main">
-          {GROUPS.map((g, gi) => (
-            <div key={g} className={cx(gi > 0 && 'mt-4')}>
+          {groups.map(({ g, items }, gi) => (
+            <div key={g} className={cx(gi > 0 && 'mt-3')}>
               {collapsed ? (
                 gi > 0 && <div className="mx-2 mb-3 border-t border-nav-border" />
-              ) : (
+              ) : g === 'Overview' ? null : (
                 <button
                   onClick={() => toggleGroup(g)}
                   aria-expanded={!closedGroups.includes(g) || activeGroup === g}
@@ -122,7 +153,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
               )}
               {/* Groups collapse on demand; the group holding the current page always stays open. */}
               <Collapse open={collapsed || !closedGroups.includes(g) || activeGroup === g}>
-                <div className="space-y-px">{mainNav.filter((n) => n.group === g).map(item)}</div>
+                <div className="space-y-px">{items.map(item)}</div>
               </Collapse>
             </div>
           ))}

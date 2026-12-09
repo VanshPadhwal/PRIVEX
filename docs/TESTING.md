@@ -63,6 +63,9 @@ The server ports of these engines are checked against them for parity in the bac
 
 | Check | Result |
 |---|---|
+| `uv run pytest`, final college completion (9 Dec 2026: strict connector destination approval, P0 fixes, UI redesign) | **165 passed, 0 failed, 0 skipped (11 min 55 s).** An earlier run under heavy concurrent machine load had 1 timeout-induced failure (`test_submit_request_rules`, 60 s DB timeout during sign-in); it passed alone (16/16) and in the clean re-run. |
+| Frontend, final | `npm run typecheck` 0 errors · `npm run lint` 0 problems · `npm run verify` 100 passed · `npm run build` OK |
+| Browser integration (headless Chrome against the Docker deployment, read-only), final | 42/42 page loads clean (21 routes × owner and employee): no failed API calls, console errors, error boundaries or load failures; all tabs and dialogs work; palette opens and closes; role-based navigation correct |
 | `uv run pytest`, Phase 12 (identity, dual approval, expiry → database revocation) | **129 passed, 0 failed, 0 skipped (21 min 33 s); 14 new tests (10 identity, 4 expiry revocation against real PostgreSQL)** |
 | `uv run pytest`, Phase 11 (multi-tenancy, app as non-owner RLS role) | 115 passed, 0 failed (11 min 12 s) |
 | `uv run pytest` (pytest 9.2.0, Phase 10) | 99 passed, 0 failed (11 min 0 s) |

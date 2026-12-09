@@ -50,7 +50,7 @@ export function RiskCenter() {
     <div>
       <PageHeader
         eyebrow="Explainable risk detection"
-        title="Risk Center"
+        title="Risk Monitoring"
         description="PRIVEX continuously evaluates access against nine detection rules. Every finding shows its evidence, why it matters and how to fix it — and metrics update as soon as a finding is remediated."
         actions={
           <>
@@ -100,9 +100,9 @@ export function RiskCenter() {
       <Card pad={false}>
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.06] lg:flex-row">
           <SearchInput value={q} onChange={setQ} placeholder="Search findings…" className="lg:max-w-xs lg:flex-1" />
-          <Select value={type} onChange={(e) => setType(e.target.value)} className="lg:w-60"><option value="">All risk types</option>{Object.entries(RISK_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
-          <Select value={sev} onChange={(e) => setSev(e.target.value)} className="lg:w-40"><option value="">All severities</option>{SEVERITY_ORDER.map((s) => <option key={s}>{s}</option>)}</Select>
-          <Select value={status} onChange={(e) => setStatus(e.target.value as 'open' | 'all' | 'closed')} className="lg:w-44"><option value="open">Open & investigating</option><option value="closed">Closed</option><option value="all">All statuses</option></Select>
+          <Select aria-label="Risk type" value={type} onChange={(e) => setType(e.target.value)} className="lg:w-60"><option value="">All risk types</option>{Object.entries(RISK_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+          <Select aria-label="Severity" value={sev} onChange={(e) => setSev(e.target.value)} className="lg:w-40"><option value="">All severities</option>{SEVERITY_ORDER.map((s) => <option key={s}>{s}</option>)}</Select>
+          <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as 'open' | 'all' | 'closed')} className="lg:w-44"><option value="open">Open & investigating</option><option value="closed">Closed</option><option value="all">All statuses</option></Select>
         </div>
         <DataTable
           minWidth={920}
@@ -146,7 +146,7 @@ export function RiskCenter() {
 
             {isOpenFinding(finding) && !P.can('risk.manage') && <Callout tone="amber" title="Read-only">{ADMIN_ONLY_MESSAGE}</Callout>}
             {isOpenFinding(finding) && P.can('risk.manage') && (
-              <Card title="Remediate" subtitle="Each action is applied to PRIVEX records and the audit trail. Database changes go through DB Connectors.">
+              <Card title="Remediate" subtitle="Each action is applied to PRIVEX records and the audit trail. Database changes go through Database Connections.">
                 {options.length === 0 ? <p className="text-[13px] text-slate-500">No automated remediation is available; use the status controls below.</p> : (
                   <div className="space-y-2.5">
                     {options.map((o) => (

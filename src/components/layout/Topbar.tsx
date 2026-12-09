@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, ChevronRight, Clock, Menu, Moon, Search, Sun, LogOut, Settings, UserCircle2, CheckCheck, PanelLeft, Check } from 'lucide-react';
 import { useStore } from '../../context/AppStore';
 import { useUi, type ThemeMode } from '../../context/UiContext';
-import { allNav, sectionOf } from './nav';
+import { navFor, sectionOf } from './nav';
 import { Tooltip } from '../common/Tooltip';
 import { Popover, Swap } from '../../motion';
-import { globalSearch } from '../../services/search';
-import { Avatar, Badge } from '../common/ui';
+import { CommandPalette } from './CommandPalette';
+import { roleLabel } from '../../services/roles';
+import { Avatar } from '../common/ui';
 import { cx, safeInternalPath } from '../../utils/format';
 import { fmtDateTime, relative } from '../../utils/time';
 
@@ -33,16 +36,20 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   useOutside(themeRef, () => setThemeOpen(false));
   const loc = useLocation();
   const nav = useNavigate();
-  const [q, setQ] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  const [paletteOpen, setPaletteOpenState] = useState(false);
+  // Each opening mounts a fresh palette (empty query, first item selected).
+  const [paletteKey, setPaletteKey] = useState(0);
+  const paletteOpenRef = useRef(false);
+  const setPaletteOpen = (v: boolean | ((o: boolean) => boolean)) => {
+    const next = typeof v === 'function' ? v(paletteOpenRef.current) : v;
+    if (next && !paletteOpenRef.current) setPaletteKey((k) => k + 1);
+    paletteOpenRef.current = next;
+    setPaletteOpenState(next);
+  };
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const searchRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  useOutside(searchRef, () => setSearchOpen(false));
   useOutside(notifRef, () => setNotifOpen(false));
   useOutside(profileRef, () => setProfileOpen(false));
 
@@ -54,27 +61,20 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
     mq.addEventListener('change', h);
     return () => mq.removeEventListener('change', h);
   }, []);
-  const results = useMemo(() => globalSearch(state, q), [state, q]);
   const unread = state.notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        inputRef.current?.focus();
-        setSearchOpen(true);
+        setPaletteOpen((o) => !o);
       }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, []);
 
-  const current = allNav.find((n) => (n.path === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.path)));
-  const go = (to: string) => {
-    nav(to);
-    setQ('');
-    setSearchOpen(false);
-  };
+  const current = navFor(loc.pathname);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 dark:border-white/[0.06] dark:bg-navy-950 sm:gap-3 sm:px-6">
@@ -85,49 +85,23 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <nav className="hidden min-w-0 items-center gap-1.5 text-[13px] lg:flex" aria-label="Breadcrumb">
         <Link to="/" className="text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">PRIVEX</Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
-        <span className="whitespace-nowrap text-slate-500 dark:text-slate-400">{sectionOf(current)}</span>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
-        <span className="truncate font-medium text-slate-900 dark:text-white" aria-current="page">{current?.label ?? 'Overview'}</span>
+        {current && <><span className="whitespace-nowrap text-slate-500 dark:text-slate-400">{sectionOf(current)}</span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" /></>}
+        <span className="truncate font-medium text-slate-900 dark:text-white" aria-current="page">{current?.label ?? 'Page not found'}</span>
       </nav>
 
-      <div ref={searchRef} className="relative ml-auto w-full max-w-md md:ml-6">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          ref={inputRef}
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setSearchOpen(true);
-            setActive(0);
-          }}
-          onFocus={() => setSearchOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
-            if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-            if (e.key === 'Enter' && results[active]) go(results[active]!.to);
-            if (e.key === 'Escape') setSearchOpen(false);
-          }}
-          placeholder={narrow ? 'Search…' : 'Search people, databases, tables, roles, risks…'}
-          className="input h-9 bg-slate-50 pl-9 pr-14 shadow-none hover:bg-white focus:bg-white dark:bg-white/[0.04] dark:focus:bg-navy-950"
-          aria-label="Global search"
-        />
-        <span className="kbd pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 sm:inline">Ctrl K</span>
-        <Popover open={searchOpen && q.trim().length >= 2} className="menu absolute left-0 right-0 top-11 max-h-[420px] overflow-y-auto p-1.5" origin="top center">
-            {results.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-slate-500">No matches for “{q}”.</p>
-            ) : (
-              results.map((r, i) => (
-                <button key={r.kind + r.id} onMouseEnter={() => setActive(i)} onClick={() => go(r.to)} className={cx('flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-100', i === active ? 'bg-slate-100 dark:bg-white/[0.07]' : '')}>
-                  <Badge tone={r.kind === 'Risk' ? 'red' : r.kind === 'Person' ? 'blue' : r.kind === 'Database' || r.kind === 'Table' ? 'violet' : 'slate'} className="w-[74px] justify-center">{r.kind}</Badge>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{r.title}</span>
-                    <span className="block truncate text-xs text-slate-500">{r.subtitle}</span>
-                  </span>
-                </button>
-              ))
-            )}
-        </Popover>
-      </div>
+      <button
+        type="button"
+        onClick={() => setPaletteOpen(true)}
+        className="group relative ml-auto flex h-9 w-full max-w-md items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-[13px] text-slate-400 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 md:ml-6"
+        aria-label="Search and commands (Ctrl K)"
+        aria-haspopup="dialog"
+      >
+        <Search className="h-4 w-4 shrink-0" />
+        <span className="flex-1 truncate">{narrow ? 'Search…' : 'Search pages, actions, people, databases…'}</span>
+        <span className="kbd hidden sm:inline">{isMac ? '⌘ K' : 'Ctrl K'}</span>
+      </button>
+      <CommandPalette key={paletteKey} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
       {state.timeOffsetMs > 0 && (
         <Link to="/temporary-access" title="Simulated clock is ahead of real time" className="hidden items-center gap-1.5 whitespace-nowrap rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-xs font-medium text-violet-700 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-300 xl:flex">
@@ -211,7 +185,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             {auth.me && (
               <p className="px-2.5 pb-1.5 text-[11.5px] text-slate-500">
                 <span className="block truncate">{auth.me.email}</span>
-                <span className="block">{auth.me.app_role === 'governance_admin' ? 'Governance administrator' : 'Employee'}</span>
+                <span className="block">{roleLabel(auth.me.app_role)}{auth.me.custom_role ? ` + ${auth.me.custom_role}` : ''} · {auth.me.organization.name}</span>
               </p>
             )}
             <div className="my-1 border-t border-slate-100 dark:border-white/[0.07]" />

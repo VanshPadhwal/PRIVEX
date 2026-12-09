@@ -4,7 +4,8 @@ import { m } from 'motion/react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { AssistantPanel } from './AssistantPanel';
-import { allNav } from './nav';
+import { navFor } from './nav';
+import { rememberPage } from './CommandPalette';
 import { useStore } from '../../context/AppStore';
 import { Logo } from './Logo';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -17,10 +18,20 @@ export function AppShell() {
   const { auth } = useStore();
 
   useEffect(() => {
-    const n = allNav.find((x) => (x.path === '/' ? loc.pathname === '/' : loc.pathname.startsWith(x.path)));
+    const n = navFor(loc.pathname);
     document.title = n && n.path !== '/' ? `${n.label} · PRIVEX` : 'PRIVEX — Intelligent Database Access Governance';
     mainRef.current?.scrollTo(0, 0);
+    rememberPage(loc.pathname);
   }, [loc.pathname]);
+
+  // The mobile navigation drawer closes with Escape and on navigation.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [mobileOpen]);
+  useEffect(() => setMobileOpen(false), [loc.pathname]);
 
   // After the first page has rendered, fetch the remaining pages' code in idle time so later
   // navigation is instant and skeletons only appear on a cold first load.
@@ -63,7 +74,7 @@ export function AppShell() {
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenu={() => setMobileOpen(true)} />
-        <main ref={mainRef} className="flex-1 overflow-y-auto">
+        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden">
           <m.div
             key={loc.pathname}
             initial={{ opacity: 0, y: 4 }}

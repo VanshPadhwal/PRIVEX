@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Fingerprint, Laptop, History, ShieldCheck, ShieldOff, RefreshCw } from 'lucide-react';
 import { ApiError, auth as authApi, type SessionInfo } from '../../api/client';
 import { useUi } from '../../context/UiContext';
-import { Badge, Callout, Card, Field } from '../../components/common/ui';
+import { Badge, Callout, Card, Field, LoadFailed, loadErrorMessage } from '../../components/common/ui';
+import { Skeleton } from '../../motion';
 import { Modal } from '../../components/dialogs/Modal';
 import { MfaEnrolment, RecoveryCodes } from '../../components/auth/MfaEnrolment';
 import { fmtDateTime } from '../../utils/time';
@@ -22,6 +23,7 @@ export function SecuritySettings() {
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [history, setHistory] = useState<{ at: string; ip: string | null; success: boolean }[]>([]);
   const [dialog, setDialog] = useState<'enrol' | 'disable' | 'codes' | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -29,10 +31,11 @@ export function SecuritySettings() {
       setMfa(m);
       setSessions(s);
       setHistory(h.slice(0, 8));
+      setLoadError(null);
     } catch (e) {
-      if (!(e instanceof ApiError && e.isAuth)) toast('error', 'Could not load security settings', e instanceof ApiError ? e.message : undefined);
+      if (!(e instanceof ApiError && e.isAuth)) setLoadError(loadErrorMessage(e));
     }
-  }, [toast]);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
@@ -52,7 +55,7 @@ export function SecuritySettings() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-3">
           <p className="text-[13px] font-medium text-slate-900 dark:text-white">Two-factor authentication</p>
-          {!mfa ? <p className="text-sm text-slate-500">Loading…</p> : mfa.enabled ? (
+          {loadError ? <LoadFailed what="Sign-in security" message={loadError} onRetry={load} /> : !mfa ? <div className="space-y-3" aria-busy="true"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-4 w-2/3" /></div> : mfa.enabled ? (
             <>
               <p className="flex items-center gap-2 text-[13px]"><Badge tone="green" dot>On</Badge> since {mfa.enabledAt ? fmtDateTime(mfa.enabledAt) : '—'}</p>
               <p className="text-[12.5px] text-slate-500">{mfa.recoveryCodesLeft} unused recovery code{mfa.recoveryCodesLeft === 1 ? '' : 's'}.</p>

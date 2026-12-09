@@ -6,7 +6,7 @@
  * (MotionConfig reducedMotion="user" in main.tsx plus the CSS guard in index.css).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, animate, m, useReducedMotion, type Transition, type Variants } from 'motion/react';
+import { AnimatePresence, animate, m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue, type Transition, type Variants } from 'motion/react';
 import { cx } from '../utils/format';
 
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
@@ -153,6 +153,72 @@ export function useMounted() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return mounted;
+}
+
+/* ── Depth: magnetic hover and parallax (used sparingly) ────────────────── */
+/** Fine pointer (mouse/trackpad) and motion allowed: the only case where depth effects run. */
+function useDepthAllowed() {
+  const reduce = useReducedMotion();
+  const [fine] = useState(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  return fine && !reduce;
+}
+
+const SPRING = { stiffness: 260, damping: 20, mass: 0.6 };
+
+/**
+ * Magnetic hover: the child leans up to `strength` px toward the pointer and springs back on leave.
+ * For one or two primary calls to action per page, never for dense controls. No effect on touch
+ * devices or with reduced motion.
+ */
+export function Magnetic({ children, strength = 4, className }: { children: ReactNode; strength?: number; className?: string }) {
+  const allowed = useDepthAllowed();
+  const x = useSpring(0, SPRING);
+  const y = useSpring(0, SPRING);
+  if (!allowed) return <span className={cx('inline-flex', className)}>{children}</span>;
+  return (
+    <m.span
+      className={cx('inline-flex', className)}
+      style={{ x, y }}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        x.set(((e.clientX - r.left) / r.width - 0.5) * 2 * strength);
+        y.set(((e.clientY - r.top) / r.height - 0.5) * 2 * strength);
+      }}
+      onPointerLeave={() => { x.set(0); y.set(0); }}
+    >
+      {children}
+    </m.span>
+  );
+}
+
+/**
+ * Pointer position over an element as springs from -1 to 1 (0 = centre), for gentle parallax.
+ * Returns static zeros when depth effects are not allowed.
+ */
+export function usePointerParallax() {
+  const allowed = useDepthAllowed();
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const x = useSpring(px, { stiffness: 60, damping: 18 });
+  const y = useSpring(py, { stiffness: 60, damping: 18 });
+  const bind = allowed
+    ? {
+        onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          px.set(((e.clientX - r.left) / r.width - 0.5) * 2);
+          py.set(((e.clientY - r.top) / r.height - 0.5) * 2);
+        },
+        onPointerLeave: () => { px.set(0); py.set(0); },
+      }
+    : {};
+  return { x, y, bind };
+}
+
+/** A layer that moves `depth` px with the pointer (pair with usePointerParallax). */
+export function ParallaxLayer({ x, y, depth, children, className }: { x: MotionValue<number>; y: MotionValue<number>; depth: number; children: ReactNode; className?: string }) {
+  const tx = useTransform(x, (v) => v * depth);
+  const ty = useTransform(y, (v) => v * depth);
+  return <m.div className={className} style={{ x: tx, y: ty }}>{children}</m.div>;
 }
 
 /* ── Skeletons ──────────────────────────────────────────────────────────── */

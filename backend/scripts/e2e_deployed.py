@@ -11,6 +11,14 @@ Requirements:
 - the sample target database runs (`docker compose --profile connectors up -d`) with the
   connector password set (docs/DATABASE_ADAPTERS.md).
 
+Strict connector destination approval: PRIVEX connects only to destinations an organisation owner
+has approved (engine + host/IP + port), and a host name that resolves to a private address also
+needs its IP or network approved. This script NEVER requests or approves a destination. It checks
+that an unapproved destination is refused and audited; the real-database steps (7-9, revocation)
+run only once an owner has approved the destination in Administration > Connector Destinations
+(see DEMO_GUIDE.md, scenario 10b). With --require-connector a missing approval is a failure;
+otherwise those steps are reported as skipped.
+
 Passwords are read from files and environment variables and are never printed. The script
 creates a new joiner, an account, a database role in the *sample* target database and PRIVEX
 records (request, grant, operations, audit events). It never deletes data. It moves the demo
@@ -98,6 +106,7 @@ def main() -> int:
     ap.add_argument("--credentials", default=str(Path(__file__).resolve().parents[1] / ".demo-credentials"))
     ap.add_argument("--target-host", default="target-pg", help="connector host as seen from the API container")
     ap.add_argument("--target-port", type=int, default=5432)
+    ap.add_argument("--require-connector", action="store_true", help="fail (instead of skip) if the connector destination is not approved")
     a = ap.parse_args()
     creds = Path(a.credentials)
     run = time.strftime("%H%M%S")
@@ -217,123 +226,147 @@ def main() -> int:
         )
         check("connection created (read-only)", r.status_code == 201 and r.json()["mode"] == "read_only", r.text[:120])
         cid = r.json()["id"]
-    t = owner.post(f"/api/connectors/{cid}/test").json()
-    check("connection test by owner", t.get("ok") is True and t.get("isSuperuser") is False, str(t.get("error") or ""))
-    d = owner.post(f"/api/connectors/{cid}/discover").json()
-    check("discovery finds the target role", any(x["role"] == role for x in d.get("roles", [])))
-    check(
-        "connection secret never returned",
-        "password" not in str(admin.get("/api/connectors").json()).lower() or pw not in admin.get("/api/connectors").text,
-    )
-    check(
-        "PostgreSQL has no privilege before execution",
-        target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f",
-    )
-    admin.patch(f"/api/connectors/{cid}", {"mode": "read_only"})
-    r = owner.post("/api/connector-operations", {"grant_id": grant_id, "kind": "grant", "target_role": role})
-    check("owner plans the operation (SQL preview)", r.status_code == 201 and r.json()["status"] == "planned", r.text[:160])
-    op = r.json()
-    check(
-        "generated SQL is the expected GRANT",
-        op["statements"] == [f'GRANT USAGE ON SCHEMA "marts" TO "{role}"', f'GRANT SELECT ON TABLE "marts"."dim_customers" TO "{role}"'],
-        str(op["statements"]),
-    )
-    check(
-        "planner cannot approve own operation",
-        owner.post(f"/api/connector-operations/{op['id']}/decision", {"approve": True}).status_code == 403,
-    )
-    check(
-        "employee cannot approve the operation",
-        emp.post(f"/api/connector-operations/{op['id']}/decision", {"approve": True}).status_code == 403,
-    )
-    check(
-        "execution before approval refused",
-        owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": True}).status_code == 409,
-    )
-    check(
-        "administrator approves",
-        admin.post(
-            f"/api/connector-operations/{op['id']}/decision", {"approve": True, "comment": "Matches the approved request."}
-        ).status_code
-        == 200,
-    )
-    check(
-        "execution on a read-only connection refused",
-        owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": True}).status_code == 422,
-    )
-    check("admin allows changes", admin.patch(f"/api/connectors/{cid}", {"mode": "managed"}).json().get("mode") == "managed")
-    check(
-        "execution without confirmation refused",
-        owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": False}).status_code == 422,
-    )
-    r = owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": True})
-    check("owner executes; PRIVEX verifies", r.status_code == 200 and r.json()["status"] == "verified", r.text[:200])
-    check(
-        "PostgreSQL now grants SELECT (checked directly)",
-        target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "t",
-    )
-    check("and nothing more (no UPDATE)", target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'UPDATE')") == "f")
+    # Destination approval comes first: an unapproved destination must be refused, with a reason,
+    # and the refused attempt must be audited. This script never approves destinations itself.
+    print("7a. Connector destination approval")
+    check("employee cannot list connector destinations", emp.get("/api/org/connector-destinations").status_code == 403)
+    probe = owner.post(f"/api/connectors/{cid}/test")
+    code = probe.json().get("error", {}).get("code", "") if probe.status_code == 422 else ""
+    destination_ok = probe.status_code == 200
+    if not destination_ok:
+        check("unapproved destination is refused with a reason", code.startswith("destination_"), f"{probe.status_code} {code}")
+        events = admin.get("/api/audit", params={"limit": 50}).json().get("events", [])
+        check(
+            "refused connection attempt is audited",
+            any(e["action"] == "DB_CONNECTION_ATTEMPT" and e["newState"] == "refused" for e in events),
+        )
+        message = f"destination not approved ({code}); approve it as an owner (DEMO_GUIDE.md, scenario 10b) and re-run"
+        if a.require_connector:
+            check("connector destination approved", False, message)
+        else:
+            print(f"  SKIP  real-database steps 7-9 and revocation: {message}", flush=True)
+    else:
+        check("approved destination: connection allowed", True)
+    if destination_ok:
+        t = owner.post(f"/api/connectors/{cid}/test").json()
+        check("connection test by owner", t.get("ok") is True and t.get("isSuperuser") is False, str(t.get("error") or ""))
+        d = owner.post(f"/api/connectors/{cid}/discover").json()
+        check("discovery finds the target role", any(x["role"] == role for x in d.get("roles", [])))
+        check(
+            "connection secret never returned",
+            "password" not in str(admin.get("/api/connectors").json()).lower() or pw not in admin.get("/api/connectors").text,
+        )
+        check(
+            "PostgreSQL has no privilege before execution",
+            target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f",
+        )
+        admin.patch(f"/api/connectors/{cid}", {"mode": "read_only"})
+        r = owner.post("/api/connector-operations", {"grant_id": grant_id, "kind": "grant", "target_role": role})
+        check("owner plans the operation (SQL preview)", r.status_code == 201 and r.json()["status"] == "planned", r.text[:160])
+        op = r.json()
+        check(
+            "generated SQL is the expected GRANT",
+            op["statements"]
+            == [f'GRANT USAGE ON SCHEMA "marts" TO "{role}"', f'GRANT SELECT ON TABLE "marts"."dim_customers" TO "{role}"'],
+            str(op["statements"]),
+        )
+        check(
+            "planner cannot approve own operation",
+            owner.post(f"/api/connector-operations/{op['id']}/decision", {"approve": True}).status_code == 403,
+        )
+        check(
+            "employee cannot approve the operation",
+            emp.post(f"/api/connector-operations/{op['id']}/decision", {"approve": True}).status_code == 403,
+        )
+        check(
+            "execution before approval refused",
+            owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": True}).status_code == 409,
+        )
+        check(
+            "administrator approves",
+            admin.post(
+                f"/api/connector-operations/{op['id']}/decision", {"approve": True, "comment": "Matches the approved request."}
+            ).status_code
+            == 200,
+        )
+        check(
+            "execution on a read-only connection refused",
+            owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": True}).status_code == 422,
+        )
+        check("admin allows changes", admin.patch(f"/api/connectors/{cid}", {"mode": "managed"}).json().get("mode") == "managed")
+        check(
+            "execution without confirmation refused",
+            owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": False}).status_code == 422,
+        )
+        r = owner.post(f"/api/connector-operations/{op['id']}/execute", {"confirm": True})
+        check("owner executes; PRIVEX verifies", r.status_code == 200 and r.json()["status"] == "verified", r.text[:200])
+        check(
+            "PostgreSQL now grants SELECT (checked directly)",
+            target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "t",
+        )
+        check("and nothing more (no UPDATE)", target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'UPDATE')") == "f")
 
-    print("10-12. Employee view, audit trail, chain integrity")
-    mine = [g for g in emp.get("/api/state").json()["assignments"] if g["id"] == grant_id]
-    check("employee sees the active grant", bool(mine) and mine[0]["status"] == "active")
-    actions = [e["action"] for e in admin.get("/api/audit", params={"limit": 200}).json()["events"]]
-    for act in (
-        "REQUEST_SUBMITTED",
-        "REQUEST_APPROVED",
-        "DB_OPERATION_PLANNED",
-        "DB_OPERATION_APPROVED",
-        "DB_OPERATION_EXECUTED",
-        "DB_OPERATION_VERIFIED",
-    ):
-        check(f"audit has {act}", act in actions)
-    v = admin.get("/api/audit/verify").json()
-    check("audit hash chain verifies", v["ok"] is True, f"{v['events']} events")
-    check("audit does not contain the connector secret", pw not in admin.get("/api/audit", params={"limit": 200}).text)
+        print("10-12. Employee view, audit trail, chain integrity")
+        mine = [g for g in emp.get("/api/state").json()["assignments"] if g["id"] == grant_id]
+        check("employee sees the active grant", bool(mine) and mine[0]["status"] == "active")
+        actions = [e["action"] for e in admin.get("/api/audit", params={"limit": 200}).json()["events"]]
+        for act in (
+            "REQUEST_SUBMITTED",
+            "REQUEST_APPROVED",
+            "DB_OPERATION_PLANNED",
+            "DB_OPERATION_APPROVED",
+            "DB_OPERATION_EXECUTED",
+            "DB_OPERATION_VERIFIED",
+        ):
+            check(f"audit has {act}", act in actions)
+        v = admin.get("/api/audit/verify").json()
+        check("audit hash chain verifies", v["ok"] is True, f"{v['events']} events")
+        check("audit does not contain the connector secret", pw not in admin.get("/api/audit", params={"limit": 200}).text)
 
-    print("13-14. Expiry, then revocation in PostgreSQL")
-    before = admin.get("/api/state").json()["timeOffsetMs"] // 3_600_000
-    r = admin.put("/api/system/demo-clock", {"offset_hours": before + 25})
-    check("demo clock advanced 25 h", r.status_code == 200, r.text[:120])
-    g = [x for x in admin.get("/api/state").json()["assignments"] if x["id"] == grant_id]
-    check("grant expired in PRIVEX", bool(g) and g[0]["status"] == "expired", g[0]["status"] if g else "missing")
-    # Phase 12: the expiry_revocation background job removes the privilege from the database by
-    # itself (organisation policy auto_revoke_on_expiry) and verifies it. Wait for the next job tick.
-    gone = False
-    for _ in range(30):
-        if target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f":
-            gone = True
-            break
-        time.sleep(3)
-    check("expiry revoked the privilege in PostgreSQL automatically (checked directly)", gone)
-    ops = [o for o in owner.get("/api/connector-operations").json() if o.get("grantId") == grant_id and o.get("kind") == "revoke"]
-    check(
-        "automatic revoke recorded as a verified operation approved by policy",
-        bool(ops)
-        and ops[0]["status"] == "verified"
-        and ops[0].get("approvedBy") == "policy:expiry"
-        and ops[0].get("requestedBy") == "system",
-        str(ops[0])[:200] if ops else "none",
-    )
-    acts = [e["action"] for e in admin.get("/api/audit", params={"limit": 100}).json()["events"]]
-    check("audit has DB_AUTO_REVOKED", "DB_AUTO_REVOKED" in acts)
-    # The manual path still works for the same grant (idempotent REVOKE): plan, approve, execute, verify.
-    r = owner.post("/api/connector-operations", {"grant_id": grant_id, "kind": "revoke", "target_role": role})
-    check("owner plans a manual revoke", r.status_code == 201, r.text[:160])
-    rop = r.json()
-    check(
-        "administrator approves revoke", admin.post(f"/api/connector-operations/{rop['id']}/decision", {"approve": True}).status_code == 200
-    )
-    r = owner.post(f"/api/connector-operations/{rop['id']}/execute", {"confirm": True})
-    check("manual revoke executed and verified", r.status_code == 200 and r.json()["status"] == "verified", r.text[:200])
-    check(
-        "privilege still absent from PostgreSQL (checked directly)",
-        target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f",
-    )
-    rv = owner.post(f"/api/connector-operations/{op['id']}/verify").json()
-    check("drift check on the original grant now reports it absent", rv["ok"] is False)
-    admin.put("/api/system/demo-clock", {"offset_hours": before})
-    admin.patch(f"/api/connectors/{cid}", {"mode": "read_only"})
+        print("13-14. Expiry, then revocation in PostgreSQL")
+        before = admin.get("/api/state").json()["timeOffsetMs"] // 3_600_000
+        r = admin.put("/api/system/demo-clock", {"offset_hours": before + 25})
+        check("demo clock advanced 25 h", r.status_code == 200, r.text[:120])
+        g = [x for x in admin.get("/api/state").json()["assignments"] if x["id"] == grant_id]
+        check("grant expired in PRIVEX", bool(g) and g[0]["status"] == "expired", g[0]["status"] if g else "missing")
+        # Phase 12: the expiry_revocation background job removes the privilege from the database by
+        # itself (organisation policy auto_revoke_on_expiry) and verifies it. Wait for the next job tick.
+        gone = False
+        for _ in range(30):
+            if target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f":
+                gone = True
+                break
+            time.sleep(3)
+        check("expiry revoked the privilege in PostgreSQL automatically (checked directly)", gone)
+        ops = [o for o in owner.get("/api/connector-operations").json() if o.get("grantId") == grant_id and o.get("kind") == "revoke"]
+        check(
+            "automatic revoke recorded as a verified operation approved by policy",
+            bool(ops)
+            and ops[0]["status"] == "verified"
+            and ops[0].get("approvedBy") == "policy:expiry"
+            and ops[0].get("requestedBy") == "system",
+            str(ops[0])[:200] if ops else "none",
+        )
+        acts = [e["action"] for e in admin.get("/api/audit", params={"limit": 100}).json()["events"]]
+        check("audit has DB_AUTO_REVOKED", "DB_AUTO_REVOKED" in acts)
+        # The manual path still works for the same grant (idempotent REVOKE): plan, approve, execute, verify.
+        r = owner.post("/api/connector-operations", {"grant_id": grant_id, "kind": "revoke", "target_role": role})
+        check("owner plans a manual revoke", r.status_code == 201, r.text[:160])
+        rop = r.json()
+        check(
+            "administrator approves revoke",
+            admin.post(f"/api/connector-operations/{rop['id']}/decision", {"approve": True}).status_code == 200,
+        )
+        r = owner.post(f"/api/connector-operations/{rop['id']}/execute", {"confirm": True})
+        check("manual revoke executed and verified", r.status_code == 200 and r.json()["status"] == "verified", r.text[:200])
+        check(
+            "privilege still absent from PostgreSQL (checked directly)",
+            target_sql(f"SELECT has_table_privilege('{role}', 'marts.dim_customers', 'SELECT')") == "f",
+        )
+        rv = owner.post(f"/api/connector-operations/{op['id']}/verify").json()
+        check("drift check on the original grant now reports it absent", rv["ok"] is False)
+        admin.put("/api/system/demo-clock", {"offset_hours": before})
+        admin.patch(f"/api/connectors/{cid}", {"mode": "read_only"})
 
     print("Sessions")
     check("admin revokes the employee's sessions", admin.post(f"/api/admin/accounts/{account_id}/revoke-sessions").status_code == 204)

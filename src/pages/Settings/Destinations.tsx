@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Network, Plus } from 'lucide-react';
 import { ApiError } from '../../api/client';
 import { destinationsApi, type ConnectorDestination, type DestinationInput } from '../../api/org';
 import { useStore } from '../../context/AppStore';
 import { useUi } from '../../context/UiContext';
 import { useLookup } from '../../hooks/useLookup';
-import { Badge, Callout, Card, Field } from '../../components/common/ui';
+import { Badge, Callout, Card, Field, LoadFailed } from '../../components/common/ui';
+import { Skeleton } from '../../motion';
 import { Modal } from '../../components/dialogs/Modal';
 import { fmtDateTime } from '../../utils/time';
 
@@ -21,16 +23,26 @@ export function ConnectorDestinations({ canRequest, canDecide }: { canRequest: b
   const { toast } = useUi();
   const L = useLookup();
   const [rows, setRows] = useState<ConnectorDestination[] | null>(null);
+  const [params, setParams] = useSearchParams();
   const [requestOpen, setRequestOpen] = useState(false);
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    if (canRequest) setRequestOpen(true);
+    setParams({}, { replace: true });
+  }, [params, setParams, canRequest]);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reason, setReason] = useState<{ d: ConnectorDestination; kind: 'reject' | 'revoke' } | null>(null);
 
   const load = useCallback(async () => {
     try {
       setRows(await destinationsApi.list());
+      setLoadError(null);
     } catch (e) {
-      if (!(e instanceof ApiError && e.isAuth)) toast('error', 'Could not load connector destinations', e instanceof ApiError ? e.message : undefined);
+      // Shown in place (with a retry) rather than as a toast, so a failed load never looks like "Loading…".
+      if (!(e instanceof ApiError && e.isAuth)) setLoadError(e instanceof ApiError ? e.message : 'The PRIVEX server did not respond.');
     }
-  }, [toast]);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
@@ -53,12 +65,14 @@ export function ConnectorDestinations({ canRequest, canDecide }: { canRequest: b
   return (
     <Card
       className="xl:col-span-2"
-      title={<span className="flex items-center gap-2"><Network className="h-4 w-4" /> Connector destinations</span>}
-      subtitle="PRIVEX connects only to databases your organisation has approved: engine, host or address, and port. An owner other than the requester decides."
+      title={<span className="flex items-center gap-2"><Network className="h-4 w-4" /> Destinations</span>}
+      subtitle="Requests, decisions and revocations are recorded in the audit trail. Connections to a destination stop as soon as it is revoked."
       actions={canRequest ? <button className="btn-secondary btn-sm" onClick={() => setRequestOpen(true)}><Plus className="h-3.5 w-3.5" /> Request destination</button> : undefined}
       pad={false}
     >
-      {!rows ? <p className="p-5 text-sm text-slate-500">Loading…</p> : rows.length === 0 ? (
+      {loadError ? (
+        <LoadFailed what="Connector destinations" message={loadError} onRetry={load} />
+      ) : !rows ? <div className="space-y-3 p-5" aria-busy="true"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-4 w-2/3" /></div> : rows.length === 0 ? (
         <p className="p-5 text-[13px] text-slate-500">No destinations yet. Connections cannot connect until their destination is approved.</p>
       ) : (
         <div className="overflow-x-auto">
@@ -78,11 +92,11 @@ export function ConnectorDestinations({ canRequest, canDecide }: { canRequest: b
                       {canDecide && d.status === 'pending' && (
                         <>
                           <button className="btn-ghost btn-sm" disabled={busy || d.requestedBy === me} title={d.requestedBy === me ? 'Another owner must decide on your request' : undefined} onClick={() => void act(() => destinationsApi.decide(d.id, true, ''), 'Destination approved')}>Approve</button>
-                          <button className="btn-ghost btn-sm" disabled={busy || d.requestedBy === me} onClick={() => { const c = window.prompt('Reason for rejecting this destination'); if (c && c.trim().length >= 5) void act(() => destinationsApi.decide(d.id, false, c.trim()), 'Destination rejected'); }}>Reject</button>
+                          <button className="btn-ghost btn-sm" disabled={busy || d.requestedBy === me} onClick={() => setReason({ d, kind: 'reject' })}>Reject</button>
                         </>
                       )}
                       {canDecide && (d.status === 'approved' || d.status === 'pending') && (
-                        <button className="btn-ghost btn-sm" disabled={busy} onClick={() => { const c = window.prompt('Why revoke this destination? Connections to it stop immediately.') ?? ''; void act(() => destinationsApi.revoke(d.id, c), 'Destination revoked'); }}>Revoke</button>
+                        <button className="btn-ghost btn-sm" disabled={busy} onClick={() => setReason({ d, kind: 'revoke' })}>Revoke</button>
                       )}
                     </div>
                   </td>
@@ -91,6 +105,15 @@ export function ConnectorDestinations({ canRequest, canDecide }: { canRequest: b
             </tbody>
           </table>
         </div>
+      )}
+      {reason && (
+        <ReasonDialog
+          kind={reason.kind}
+          target={`${reason.d.value}:${reason.d.port} (${reason.d.engine})`}
+          busy={busy}
+          onClose={() => setReason(null)}
+          onSubmit={(c) => void act(async () => { await (reason.kind === 'reject' ? destinationsApi.decide(reason.d.id, false, c) : destinationsApi.revoke(reason.d.id, c)); setReason(null); }, reason.kind === 'reject' ? 'Destination rejected' : 'Destination revoked')}
+        />
       )}
       {requestOpen && <RequestDestination busy={busy} onClose={() => setRequestOpen(false)} onSubmit={(body) => void act(async () => { await destinationsApi.request(body); setRequestOpen(false); }, 'Destination requested')} />}
     </Card>
@@ -125,6 +148,30 @@ function RequestDestination({ busy, onClose, onSubmit }: { busy: boolean; onClos
         </div>
         <Field label="Justification" hint="Why PRIVEX needs to reach this database (at least 20 characters)."><textarea className="input min-h-[80px]" value={f.justification} maxLength={2000} onChange={(e) => setF({ ...f, justification: e.target.value })} /></Field>
         <Callout tone="slate">Loopback, cloud metadata, link-local and PRIVEX infrastructure addresses can never be approved. Every connection re-checks DNS: a host name that starts resolving elsewhere is refused.</Callout>
+      </div>
+    </Modal>
+  );
+}
+
+/** Reject (reason required) or revoke (reason recommended) a destination, in place of a browser prompt. */
+function ReasonDialog({ kind, target, busy, onClose, onSubmit }: { kind: 'reject' | 'revoke'; target: string; busy: boolean; onClose: () => void; onSubmit: (comment: string) => void }) {
+  const [text, setText] = useState('');
+  const reject = kind === 'reject';
+  const valid = reject ? text.trim().length >= 5 : true;
+  return (
+    <Modal
+      open
+      size="sm"
+      onClose={onClose}
+      title={reject ? 'Reject this destination?' : 'Revoke this destination?'}
+      subtitle={target}
+      footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-danger" disabled={!valid || busy} onClick={() => onSubmit(text.trim())}>{busy ? 'Saving…' : reject ? 'Reject' : 'Revoke now'}</button></>}
+    >
+      <div className="space-y-3">
+        {!reject && <Callout tone="amber">Connections to this destination stop immediately. Expired access on it cannot be removed automatically until it is approved again.</Callout>}
+        <Field label={reject ? 'Reason (required)' : 'Reason'} hint={reject ? 'At least 5 characters. Shown to the requester and kept in the audit trail.' : 'Kept in the audit trail.'}>
+          <textarea className="input min-h-[80px]" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
+        </Field>
       </div>
     </Modal>
   );
