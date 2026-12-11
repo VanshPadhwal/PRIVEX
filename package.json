@@ -14,6 +14,7 @@
     "export-seed": "esbuild scripts/export-seed.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/privex-export-seed.mjs --log-level=warning && node node_modules/.cache/privex-export-seed.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.460.0",
     "motion": "^14.14.0",

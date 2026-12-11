@@ -21,29 +21,29 @@ import { useNavAccess } from '../../hooks/usePermissions';
 import { useOrgIsDemo } from '../../hooks/useOrgIsDemo';
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: typeof Sun }[] = [
-  { id: 'hybrid', label: 'Hybrid', hint: 'Dark navigation, light workspace (default)', icon: PanelLeft },
-  { id: 'light', label: 'Light', hint: 'Light interface throughout', icon: Sun },
+  { id: 'light', label: 'Light', hint: 'Warm light interface (default)', icon: Sun },
+  { id: 'hybrid', label: 'Hybrid', hint: 'Graphite navigation, light workspace', icon: PanelLeft },
   { id: 'dark', label: 'Dark', hint: 'Dark interface throughout', icon: Moon },
 ];
 
 /** Miniature, static rendering of each theme mode for the picker. */
 function ThemePreview({ mode }: { mode: ThemeMode }) {
-  const nav = mode === 'light' ? '#FFFFFF' : mode === 'dark' ? '#0D141A' : '#101820';
-  const navLine = mode === 'light' ? '#E5E9EE' : '#293642';
-  const bg = mode === 'dark' ? '#0B1116' : '#F5F7F9';
-  const card = mode === 'dark' ? '#111A22' : '#FFFFFF';
-  const line = mode === 'dark' ? '#202D3A' : '#E5E9EE';
+  const nav = mode === 'light' ? '#EFEFEA' : mode === 'dark' ? '#161714' : '#1D1E1B';
+  const navLine = mode === 'light' ? '#E0E0D8' : '#373833';
+  const bg = mode === 'dark' ? '#121311' : '#F7F7F4';
+  const card = mode === 'dark' ? '#191A17' : '#FFFFFF';
+  const line = mode === 'dark' ? '#2D2E2A' : '#E6E6DF';
   return (
     <svg viewBox="0 0 160 84" className="block w-full rounded-md" aria-hidden>
       <rect width="160" height="84" rx="5" fill={bg} />
       <rect width="40" height="84" fill={nav} stroke={navLine} />
-      <rect x="7" y="9" width="10" height="10" rx="2.5" fill="#0F766E" />
-      {[28, 38, 48, 58].map((y, i) => <rect key={y} x="7" y={y} width={i === 0 ? 26 : 20} height="4" rx="2" fill={i === 0 ? '#34A091' : navLine} />)}
+      <rect x="7" y="9" width="10" height="10" rx="2.5" fill="#244B3B" />
+      {[28, 38, 48, 58].map((y, i) => <rect key={y} x="7" y={y} width={i === 0 ? 26 : 20} height="4" rx="2" fill={i === 0 ? '#6E9A82' : navLine} />)}
       <rect x="50" y="10" width="44" height="5" rx="2.5" fill={line} />
       <rect x="50" y="22" width="48" height="26" rx="3" fill={card} stroke={line} />
       <rect x="104" y="22" width="48" height="26" rx="3" fill={card} stroke={line} />
       <rect x="50" y="54" width="102" height="22" rx="3" fill={card} stroke={line} />
-      <rect x="128" y="9" width="24" height="8" rx="2" fill="#0F766E" />
+      <rect x="128" y="9" width="24" height="8" rx="4" fill="#244B3B" />
     </svg>
   );
 }
@@ -93,7 +93,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <PageHeader eyebrow="Your account" title="Settings" description="Appearance, password, two-factor authentication and sessions. Organisation-wide settings have their own pages under Administration." />
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><Palette className="h-4 w-4" /> Appearance</span>} subtitle="Saved in this browser. Hybrid keeps navigation dark and the workspace light.">
+        <Card className="xl:col-span-2" title={<span className="flex items-center gap-2"><Palette className="h-4 w-4" /> Appearance</span>} subtitle="Saved in this browser. Light is the default; Hybrid adds a graphite sidebar.">
           <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
             {MODES.map((o) => (
               <button key={o.id} role="radio" aria-checked={mode === o.id} onClick={() => setMode(o.id)} className={cx('group rounded-lg border p-2.5 text-left transition duration-150', mode === o.id ? 'border-brand-600 ring-[3px] ring-brand-600/10 dark:border-brand-400 dark:ring-brand-400/15' : 'border-slate-200 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/20')}>
@@ -170,7 +170,7 @@ export function SettingsPage() {
         </Card>
       </div>
       <ConfirmDialog open={signOutAll} onClose={() => setSignOutAll(false)} title="Sign out everywhere?" body="Every PRIVEX session for your account ends, including this one." confirmLabel="Sign out everywhere" onConfirm={async () => { try { await authApi.logoutAll(); } catch { /* the session ends either way */ } await auth.signOut(); nav('/login'); }} />
-      <div className="flex items-center gap-2 text-[12px] text-slate-400"><Avatar name="PRIVEX" size={18} tone="#101828" /> Settings changes are recorded in the audit trail.</div>
+      <div className="flex items-center gap-2 text-[12px] text-slate-400"><Avatar name="PRIVEX" size={18} tone="#242522" /> Settings changes are recorded in the audit trail.</div>
     </div>
   );
 }

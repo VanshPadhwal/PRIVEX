@@ -97,7 +97,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'a:connection', group: 'Actions', title: 'Add a database connection', subtitle: 'Connect a PostgreSQL database (read-only to start)', icon: PlugZap, run: go('/connectors?new=1'), allowed: can('connectors.manage') },
       { id: 'a:destination', group: 'Actions', title: 'Request a connector destination', subtitle: 'Ask an owner to approve a database host and port', icon: Globe2, run: go('/settings/destinations?new=1'), allowed: can('connectors.manage') || can('org.manage') },
       { id: 'a:assistant', group: 'Actions', title: 'Ask the PRIVEX Assistant', subtitle: 'Question your governance data (Ctrl J)', icon: Sparkles, run: () => setAssistantOpen(true), allowed: true },
-      { id: 'a:theme', group: 'Actions', title: mode === 'dark' ? 'Switch to the hybrid theme' : 'Switch to the dark theme', subtitle: 'Appearance', icon: Moon, keywords: 'theme dark light appearance', run: () => setMode(mode === 'dark' ? 'hybrid' : 'dark'), allowed: true },
+      { id: 'a:theme', group: 'Actions', title: mode === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme', subtitle: 'Appearance', icon: Moon, keywords: 'theme dark light appearance', run: () => setMode(mode === 'dark' ? 'light' : 'dark'), allowed: true },
       { id: 'a:signout', group: 'Actions', title: 'Sign out', subtitle: 'End this session', icon: LogOut, run: async () => { await auth.signOut(); nav('/login'); }, allowed: true },
     ];
     const allowed = acts.filter((a) => a.allowed);
@@ -138,7 +138,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKey}>
-          <m.div className="absolute inset-0 bg-[#0B1116]/45 backdrop-blur-[2px]" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
+          <m.div className="absolute inset-0 bg-[#242522]/25 backdrop-blur-[3px]" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
           <m.div
             ref={ref}
             role="dialog"
@@ -180,7 +180,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   lastGroup = c.group;
                   return (
                     <div key={c.id}>
-                      {header && <p className="px-2.5 pb-1 pt-2.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-slate-400">{header}</p>}
+                      {header && <p className="px-2.5 pb-1 pt-2.5 text-[11.5px] font-semibold text-slate-500">{header}</p>}
                       <div
                         id={`cmd-${i}`}
                         data-idx={i}

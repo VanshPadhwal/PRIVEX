@@ -1,7 +1,7 @@
-// Apply the saved theme mode before first paint (hybrid by default). Mirrors readMode() in UiContext.
+// Apply the saved theme mode before first paint (light by default). Mirrors readMode() in UiContext.
 // Kept as a static file (not inline) so the Content-Security-Policy can forbid inline scripts.
 (function () {
-  var m = 'hybrid';
+  var m = 'light';
   try {
     var s = localStorage.getItem('privex.themeMode');
     if (s === 'hybrid' || s === 'light' || s === 'dark') m = s;

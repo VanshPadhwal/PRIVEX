@@ -97,7 +97,7 @@ export function AccountsAdmin() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[13px]">
-            <thead className="text-[11px] uppercase tracking-[0.08em] text-slate-400">
+            <thead className="text-[12px] text-slate-500">
               <tr className="border-b border-slate-100 dark:border-white/[0.06]"><th className="px-5 py-2.5 font-medium">Person</th><th className="px-3 py-2.5 font-medium">Role</th><th className="px-3 py-2.5 font-medium">Status</th><th className="px-3 py-2.5 font-medium">Last sign-in</th><th className="px-5 py-2.5 text-right font-medium">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">

@@ -100,8 +100,8 @@ export function AuditTrail() {
             ]} />
             <div><p className="label">Affected resource</p><p className="font-mono text-[12.5px]">{sel.resource}</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 p-3 dark:border-white/10"><p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Previous state</p><p className="mt-1 text-[13px]">{sel.previousState}</p></div>
-              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/[0.06]"><p className="text-[11px] font-semibold uppercase tracking-wider text-brand-600">New state</p><p className="mt-1 text-[13px] font-medium">{sel.newState}</p></div>
+              <div className="rounded-xl border border-slate-200 p-3 dark:border-white/10"><p className="text-[11px] font-semibold text-slate-500">Previous state</p><p className="mt-1 text-[13px]">{sel.previousState}</p></div>
+              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/[0.06]"><p className="text-[11px] font-semibold text-brand-600">New state</p><p className="mt-1 text-[13px] font-medium">{sel.newState}</p></div>
             </div>
             <div><p className="label">Details</p><p className="text-[13px] text-slate-700 dark:text-slate-200">{sel.details}</p></div>
             <div><p className="label">Raw event (JSON)</p><pre className="overflow-x-auto rounded-xl bg-navy-900 p-3 font-mono text-[11.5px] text-sky-200">{JSON.stringify(sel, null, 2)}</pre></div>

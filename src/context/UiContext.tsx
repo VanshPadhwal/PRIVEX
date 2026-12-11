@@ -31,10 +31,10 @@ export function readMode(): ThemeMode {
   try {
     const m = localStorage.getItem(MODE_KEY);
     if (m === 'hybrid' || m === 'light' || m === 'dark') return m;
-    // Earlier versions stored only light/dark; keep an explicit dark choice, otherwise default to hybrid.
+    // Earlier versions stored only light/dark; keep an explicit dark choice, otherwise default to light.
     if (localStorage.getItem('privex.theme') === 'dark') return 'dark';
   } catch { /* ignore */ }
-  return 'hybrid';
+  return 'light';
 }
 
 export function applyMode(mode: ThemeMode) {
@@ -101,7 +101,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       theme,
       mode,
       setMode,
-      toggleTheme: () => setMode(mode === 'dark' ? 'hybrid' : 'dark'),
+      toggleTheme: () => setMode(mode === 'dark' ? 'light' : 'dark'),
       toast,
       clearToasts,
       assistantOpen,
@@ -136,11 +136,11 @@ const ToastItem = forwardRef<HTMLDivElement, { t: Toast; onDismiss: (id: number)
       ref={ref}
       layout
       role={t.kind === 'error' ? 'alert' : undefined}
-      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      initial={{ opacity: 0, y: 14, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, x: 24, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="toast pointer-events-auto relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-navy-800"
+      transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.7 }}
+      className="toast pointer-events-auto relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-pop backdrop-blur-xl dark:border-white/10 dark:bg-navy-800/95"
     >
       <div className="flex items-start gap-3 p-3.5">
         <Icon className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${TOAST_COLOR[t.kind]}`} />

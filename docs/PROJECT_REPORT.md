@@ -90,7 +90,8 @@ Across the whole application:
 - **Ctrl K / Cmd K command palette.** Jump to any permitted page, run a permitted action, or search people, databases, tables, roles, requests and findings.
 - **Notifications.** Expiries, approvals and new risks.
 - **PRIVEX Assistant (Ctrl J).** Deterministic answers from governance data; not a language model.
-- **Motion.** Page transitions, skeleton loading, animated charts and counters, modal and toast transitions, plus subtle depth effects on the sign-in page: parallax, floating tiles and magnetic buttons. All of it respects *prefers-reduced-motion*.
+- **Design.** Warm minimalism: porcelain and graphite neutrals, a deep-forest accent, self-hosted Inter, pill controls, and light, hybrid and dark modes ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)).
+- **Motion.** Page transitions, spring-animated navigation and tabs, skeleton loading, animated charts and counters, modal and toast transitions, plus restrained depth effects: magnetic primary buttons, a tilting dashboard panel, sign-in parallax and floating tiles. All of it respects *prefers-reduced-motion*.
 
 ## 5. Technology stack
 
@@ -228,13 +229,21 @@ docker compose --profile connectors up -d --build
 
 Open **http://127.0.0.1:8080**. The API container applies database migrations automatically on start.
 
-For a first install with demo data, after the containers are up:
+For a first install with demo data, load the fictional organisation once into the empty database from the host. It needs `PRIVEX_DEMO_MODE=true` in `.env`; the database is published on 127.0.0.1:5432.
 
 ```powershell
-docker compose exec api privex seed-demo
+cd backend
+uv sync
+uv run privex seed-demo
 ```
 
-This writes random demo passwords to `backend/.demo-credentials`, a git-ignored file that is never printed.
+This writes random demo passwords to `backend/.demo-credentials`, a git-ignored file that is never printed. `seed-demo` refuses to run on a database that already holds data.
+
+**Already installed (this machine):** the database is migrated and seeded, so starting the containers is enough:
+
+```powershell
+docker compose --profile connectors up -d
+```
 
 **Development (hot reload):** see [README.md](../README.md#quick-start-development-with-demo-data) and [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -262,7 +271,7 @@ Verified end to end in the browser on 9 Dec 2026 (see [DEMO_GUIDE.md](../DEMO_GU
 
 ## 12. Screenshots
 
-Captured from the running Docker deployment with headless Chrome (1440×900 desktop, 390×844 mobile). They live in [docs/screenshots](screenshots).
+Captured with headless Chrome (1440×900 desktop, 390×844 mobile) after the warm-minimalism redesign (11 Dec 2026). The previous design's screenshots are kept in [redesign/before](redesign/before). They live in [docs/screenshots](screenshots).
 
 | | |
 |---|---|
@@ -275,7 +284,8 @@ Captured from the running Docker deployment with headless Chrome (1440×900 desk
 | ![Policies](screenshots/13-policies.png) Policies | ![Destinations](screenshots/14-connector-destinations.png) Connector Destinations |
 | ![Users and roles](screenshots/15-users-and-roles.png) Users & Roles | ![Settings](screenshots/16-settings-mfa.png) Settings and MFA |
 | ![Mobile dashboard](screenshots/17-mobile-dashboard.png) Mobile dashboard | ![Mobile navigation](screenshots/18-mobile-navigation.png) Mobile navigation |
-| ![Employee view](screenshots/19-employee-dashboard.png) Employee view (restricted navigation) | |
+| ![Employee view](screenshots/19-employee-dashboard.png) Employee view (restricted navigation) | ![Hybrid theme](screenshots/20-theme-hybrid.png) Hybrid theme (graphite sidebar) |
+| ![Dark theme](screenshots/21-theme-dark.png) Dark theme | |
 
 ## 13. Testing results
 

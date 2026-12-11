@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { m as motion } from 'motion/react';
 import { PanelLeftClose, PanelLeftOpen, Sparkles, X, ChevronRight, ChevronDown } from 'lucide-react';
-import { Collapse, Swap, T, useMounted } from '../../motion';
+import { Collapse, SPRING_SOFT, Swap, T, useMounted } from '../../motion';
 import { preloadRoute } from '../../routes';
 import { Logo, LogoMark } from './Logo';
 import { bottomNav, isNavActive, isVisible, mainNav, NAV_SECTIONS, type NavItem } from './nav';
@@ -100,11 +100,11 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
           }
         >
               {active && (
-                <motion.span layoutId="nav-active" className="absolute inset-0 rounded-lg bg-nav-elev ring-1 ring-inset ring-nav-border" transition={T.base}>
-                  <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-400" />
+                <motion.span layoutId="nav-active" className="absolute inset-0 rounded-lg bg-nav-elev shadow-[0_1px_2px_rgba(36,37,34,0.06),0_4px_12px_-6px_rgba(36,37,34,0.12)] ring-1 ring-inset ring-nav-border/70" transition={SPRING_SOFT}>
+                  <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-nav-accent" />
                 </motion.span>
               )}
-              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-[color,transform] duration-150 ease-out group-active:scale-90', active ? 'text-brand-400' : 'text-nav-muted group-hover:text-nav-text')} />
+              <n.icon className={cx('relative h-[17px] w-[17px] shrink-0 transition-[color,transform] duration-150 ease-out group-active:scale-90', active ? 'text-nav-accent' : 'text-nav-muted group-hover:text-nav-text')} />
               {!collapsed && <motion.span className="relative flex-1 truncate" initial={mounted ? { opacity: 0, x: -4 } : false} animate={{ opacity: 1, x: 0 }} transition={{ ...T.base, delay: 0.06 }}>{n.label}</motion.span>}
               {count > 0 && !collapsed && <Swap k={count} className="relative"><span className={cx('min-w-[20px] rounded-md px-1.5 text-center text-[10.5px] font-semibold leading-[18px] tabular-nums', b!.tone)}>{count}</span></Swap>}
               {count > 0 && collapsed && <span className={cx('absolute right-2.5 top-1.5 h-1.5 w-1.5 rounded-full', b!.tone.split(' ')[0])} />}
@@ -145,7 +145,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
                 <button
                   onClick={() => toggleGroup(g)}
                   aria-expanded={!closedGroups.includes(g) || activeGroup === g}
-                  className="group/g flex w-full items-center justify-between rounded-md px-2.5 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-nav-muted/80 transition-colors hover:text-nav-text"
+                  className="group/g flex w-full items-center justify-between rounded-md px-2.5 pb-1.5 text-[11.5px] font-semibold text-nav-muted transition-colors hover:text-nav-text"
                 >
                   {g}
                   <ChevronDown className={cx('h-3.5 w-3.5 opacity-0 transition-[transform,opacity] duration-200 group-hover/g:opacity-100 group-focus-visible/g:opacity-100', closedGroups.includes(g) && activeGroup !== g && '-rotate-90 opacity-100')} />
@@ -165,11 +165,11 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
               onClick={() => setAssistantOpen(true)}
               aria-label={collapsed ? 'PRIVEX Assistant' : undefined}
               className={cx(
-                'mb-2 flex h-[34px] w-full items-center rounded-lg border border-nav-border bg-nav-elev text-[13px] font-medium text-nav-text transition-colors duration-150 hover:border-brand-500/50 hover:bg-nav-hover',
+                'mb-2 flex h-[34px] w-full items-center rounded-lg border border-nav-border bg-nav-elev text-[13px] font-medium text-nav-text transition-colors duration-150 hover:border-nav-accent/40 hover:bg-nav-hover',
                 collapsed ? 'justify-center' : 'gap-3 px-2.5 text-left',
               )}
             >
-              <Sparkles className="h-[16px] w-[16px] shrink-0 text-brand-400" />
+              <Sparkles className="h-[16px] w-[16px] shrink-0 text-nav-accent" />
               {!collapsed && <><span className="flex-1">PRIVEX Assistant</span><span className="kbd border-nav-border bg-transparent text-nav-muted dark:border-nav-border dark:bg-transparent">Ctrl J</span></>}
             </button>
           </Tooltip>

@@ -77,10 +77,10 @@ export function AppShell() {
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden">
           <m.div
             key={loc.pathname}
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7"
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9"
           >
             <ErrorBoundary resetKey={loc.pathname + loc.search}>
               <Outlet />

@@ -126,6 +126,7 @@ What is covered, the latest results, and what is not covered: [docs/TESTING.md](
 | Document | Contents |
 |---|---|
 | [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) | **Project report**: problem, objectives, architecture and ER diagrams, security, setup, screenshots, test results, limitations |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Visual identity, tokens, typography, motion and accessibility rules |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, migrations, tests |
 | [docs/TENANCY.md](docs/TENANCY.md) | Multi-tenancy: isolation model, roles, organisation lifecycle, operator commands |
 | [docs/IDENTITY.md](docs/IDENTITY.md) | Two-factor authentication, sign-in policy, sessions, dual approval, automatic revocation on expiry |

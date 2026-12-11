@@ -1,7 +1,8 @@
 /** @type {import('tailwindcss').Config} */
-// PRIVEX design tokens. The neutral (slate), accent (brand) and semantic scales are
-// tuned to the hybrid design system; `nav` and `ink` read CSS variables so the
-// sidebar and focus panels can switch between hybrid, light and dark modes.
+// PRIVEX design tokens — "warm minimalism". Neutrals are warm stone/graphite (`slate`), the
+// accent is deep forest (`brand`), the secondary category colour is champagne (`violet`).
+// Class names are kept stable so every component picks up the palette from here; `nav` and
+// `ink` read CSS variables so the sidebar and focus panels follow the light, hybrid and dark modes.
 const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
@@ -10,32 +11,35 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Neutral workspace scale: 50 secondary surface, 200 border, 400 muted, 500 secondary text, 900 primary text.
-        slate: { 50: '#F8FAFB', 100: '#F0F3F6', 200: '#E5E9EE', 300: '#CED5DD', 400: '#98A2B3', 500: '#697586', 600: '#4D5A69', 700: '#364352', 800: '#24303C', 900: '#18232D', 950: '#0F171E' },
-        // Dark surfaces (dark mode workspace, code blocks).
-        navy: { 950: '#0B1116', 900: '#111A22', 850: '#141F29', 800: '#17232E', 700: '#202D3A', 600: '#293642' },
-        // Accent: deep teal. 600 primary, 700 hover, 50 soft.
-        brand: { 50: '#E6F4F1', 100: '#CBE8E2', 200: '#9DD3C8', 300: '#62B5A8', 400: '#34A091', 500: '#16897D', 600: '#0F766E', 700: '#115E59', 800: '#134E4A', 900: '#12403D' },
-        success: { 50: '#EDF7F0', 200: '#B9E2C6', 500: '#22A04F', 600: '#15803D', 700: '#166534', 800: '#14532D' },
-        warning: { 50: '#FBF5EA', 200: '#EED9AE', 500: '#D69E2E', 600: '#B7791F', 700: '#975A16' },
-        critical: { 50: '#FDF1F1', 200: '#F5C6C6', 500: '#DC4444', 600: '#C93636', 700: '#A62B2B' },
-        info: { 50: '#EEF4FE', 200: '#C8D9FB', 400: '#6B9BF5', 500: '#3B76EE', 600: '#2563EB', 700: '#1D4FC4' },
-        // Restrained indigo-slate used for "role / simulated / analytics" categories (no purple).
-        violet: { 50: '#F0F2F9', 100: '#E3E7F4', 200: '#CBD1EA', 300: '#A6B0D9', 400: '#8390C8', 500: '#5F6CB3', 600: '#4D59A0', 700: '#3F4985', 800: '#333B6B' },
-        neutral: { 500: '#697586' },
-        canvas: '#F5F7F9',
-        nav: { bg: v('nav-bg'), elev: v('nav-elev'), hover: v('nav-hover'), border: v('nav-border'), text: v('nav-text'), muted: v('nav-muted'), active: v('nav-active') },
+        // Warm neutral scale (stone → graphite). 50 porcelain surface, 200 border, 500 secondary text, 900 primary text.
+        slate: { 50: '#F7F7F4', 100: '#F0F0EB', 200: '#E6E6DF', 300: '#D3D3CB', 400: '#A1A39A', 500: '#6D7069', 600: '#565952', 700: '#40423D', 800: '#2E2F2B', 900: '#242522', 950: '#171815' },
+        // Dark surfaces (dark mode workspace, code blocks): warm graphite, never blue.
+        navy: { 950: '#121311', 900: '#191A17', 850: '#1E1F1C', 800: '#232420', 700: '#2D2E2A', 600: '#383934' },
+        // Accent: deep forest. 600 primary, 700 hover, 50 pale mint, 200 sage.
+        brand: { 50: '#E9F0E9', 100: '#D5E2D5', 200: '#A8B8A3', 300: '#8DAF9B', 400: '#6E9A82', 500: '#3E6B55', 600: '#244B3B', 700: '#1D3E31', 800: '#173227', 900: '#11271E' },
+        success: { 50: '#ECF3EC', 200: '#C3D8C4', 500: '#4F8A62', 600: '#3E7351', 700: '#305B40', 800: '#244B3B' },
+        warning: { 50: '#F8F1E5', 200: '#E9D4AF', 500: '#C59A55', 600: '#B88A43', 700: '#8C6630' },
+        critical: { 50: '#FBEFEE', 200: '#EEC5C1', 500: '#C65D55', 600: '#B04C44', 700: '#8F3C36' },
+        info: { 50: '#EEF2F6', 200: '#CDD7E3', 400: '#86A0BE', 500: '#5F7B9C', 600: '#4D6787', 700: '#3E536E' },
+        // Champagne: secondary category colour (roles, simulated data, analytics) — warm, never purple.
+        violet: { 50: '#F7F2EA', 100: '#F0E7D9', 200: '#E5D7C1', 300: '#D9CBB5', 400: '#BFA785', 500: '#9C8360', 600: '#806A4C', 700: '#66553D', 800: '#4F4230' },
+        neutral: { 500: '#6D7069' },
+        canvas: '#F7F7F4',
+        nav: { accent: v('nav-accent'), bg: v('nav-bg'), elev: v('nav-elev'), hover: v('nav-hover'), border: v('nav-border'), text: v('nav-text'), muted: v('nav-muted'), active: v('nav-active') },
         ink: { bg: v('ink-bg'), elev: v('ink-elev'), border: v('ink-border'), text: v('ink-text'), muted: v('ink-muted') },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'Consolas', 'monospace'],
+        sans: ['"Inter Variable"', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
+      borderRadius: { card: '16px', field: '10px' },
       boxShadow: {
-        card: '0 1px 2px rgba(16,24,32,0.04)',
-        raise: '0 1px 2px rgba(16,24,32,0.05), 0 4px 12px -4px rgba(16,24,32,0.08)',
-        pop: '0 18px 40px -14px rgba(16,24,32,0.24), 0 4px 10px -4px rgba(16,24,32,0.08)',
-        btn: '0 1px 2px rgba(16,24,32,0.10), inset 0 1px 0 rgba(255,255,255,0.08)',
+        // Warm, low-contrast depth: surfaces sit on the page rather than float above it.
+        card: '0 1px 2px rgba(36,37,34,0.04), 0 0 0 0.5px rgba(36,37,34,0.03)',
+        raise: '0 1px 2px rgba(36,37,34,0.04), 0 10px 24px -12px rgba(36,37,34,0.16)',
+        pop: '0 24px 48px -20px rgba(36,37,34,0.28), 0 6px 14px -6px rgba(36,37,34,0.10)',
+        btn: '0 1px 2px rgba(36,37,34,0.12), inset 0 1px 0 rgba(255,255,255,0.10)',
+        float: '0 18px 40px -22px rgba(36,75,59,0.35)',
       },
       transitionTimingFunction: { out: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       keyframes: {

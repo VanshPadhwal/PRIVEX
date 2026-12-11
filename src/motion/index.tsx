@@ -17,6 +17,8 @@ export const EASE = {
   inOut: [0.65, 0, 0.35, 1] as const,
 };
 export const STAGGER = 0.04;
+/** Natural spring for things that glide between positions (selected tabs, navigation pill). */
+export const SPRING_SOFT: Transition = { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 };
 export const T: Record<'fast' | 'base' | 'slow' | 'exit', Transition> = {
   fast: { type: 'tween', duration: DUR.fast, ease: EASE.out },
   base: { type: 'tween', duration: DUR.base, ease: EASE.out },
@@ -219,6 +221,31 @@ export function ParallaxLayer({ x, y, depth, children, className }: { x: MotionV
   const tx = useTransform(x, (v) => v * depth);
   const ty = useTransform(y, (v) => v * depth);
   return <m.div className={className} style={{ x: tx, y: ty }}>{children}</m.div>;
+}
+
+/**
+ * Interactive depth: the surface tilts up to `max` degrees toward the pointer and settles back.
+ * For a single hero surface per page. Static on touch devices and with reduced motion.
+ */
+export function Tilt({ children, className, max = 2 }: { children: ReactNode; className?: string; max?: number }) {
+  const allowed = useDepthAllowed();
+  const rx = useSpring(0, { stiffness: 140, damping: 18 });
+  const ry = useSpring(0, { stiffness: 140, damping: 18 });
+  if (!allowed) return <div className={className}>{children}</div>;
+  return (
+    <m.div
+      className={className}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1200 }}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        ry.set(((e.clientX - r.left) / r.width - 0.5) * 2 * max);
+        rx.set(-((e.clientY - r.top) / r.height - 0.5) * 2 * max);
+      }}
+      onPointerLeave={() => { rx.set(0); ry.set(0); }}
+    >
+      {children}
+    </m.div>
+  );
 }
 
 /* ── Skeletons ──────────────────────────────────────────────────────────── */

@@ -130,7 +130,7 @@ export function Connectors() {
                       {db && <EngineBadge engine={db.engine} version={c.serverVersion?.match(/\d+(?:\.\d+)+/)?.[0]} />}
                     </p>
                     <p className="mt-0.5 font-mono text-[12px] text-slate-500">{c.username}@{c.host}:{c.port}/{c.dbname} · ssl {c.sslMode}</p>
-                    {c.lastError && <p className="mt-1 text-[12px] text-critical-600 dark:text-[#F08080]">{c.lastError}</p>}
+                    {c.lastError && <p className="mt-1 text-[12px] text-critical-600 dark:text-[#E8A39B]">{c.lastError}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={c.mode === 'managed' ? 'amber' : 'teal'}>{c.mode === 'managed' ? 'Managed' : 'Read-only'}</Badge>
@@ -203,7 +203,7 @@ export function Connectors() {
         <Card title="Engine support" subtitle="Only engines marked implemented can be connected. The others are documented designs and are refused by the server.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13px]">
-              <thead className="text-[11px] uppercase tracking-[0.08em] text-slate-400"><tr><th className="py-2 pr-4 font-medium">Engine</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 font-medium">Grantable privileges / notes</th></tr></thead>
+              <thead className="text-[12px] text-slate-500"><tr><th className="py-2 pr-4 font-medium">Engine</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 font-medium">Grantable privileges / notes</th></tr></thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                 {Object.entries(caps).map(([engine, c]) => (
                   <tr key={engine} className="align-top">
@@ -380,7 +380,7 @@ function DiscoveryDrawer({ conn, data, dbName, onClose }: { conn: Connection; da
           <div className="mb-2 flex items-center justify-between gap-3"><p className="label mb-0">Table privileges</p><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter…" className="max-w-[220px]" /></div>
           <div className="max-h-[420px] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full text-left text-[12.5px]">
-              <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase tracking-[0.06em] text-slate-400 dark:bg-navy-900"><tr><th className="px-3 py-2 font-medium">Grantee</th><th className="px-3 py-2 font-medium">Object</th><th className="px-3 py-2 font-medium">Privilege</th></tr></thead>
+              <thead className="sticky top-0 bg-white text-[12px] text-slate-500 dark:bg-navy-900"><tr><th className="px-3 py-2 font-medium">Grantee</th><th className="px-3 py-2 font-medium">Object</th><th className="px-3 py-2 font-medium">Privilege</th></tr></thead>
               <tbody className="divide-y divide-slate-100 font-mono dark:divide-white/[0.06]">
                 {grants.slice(0, 300).map((g, i) => <tr key={i}><td className="px-3 py-1.5">{g.grantee}</td><td className="px-3 py-1.5">{g.schema}.{g.table}</td><td className="px-3 py-1.5">{g.privilege}{g.grantable ? ' (grantable)' : ''}</td></tr>)}
               </tbody>

@@ -23,9 +23,9 @@ function AuthLayout({ children }: { children: ReactNode }) {
             <rect width="100%" height="100%" fill="url(#login-grid)" />
           </svg>
         </ParallaxLayer>
-        <Logo onNav className="relative [--nav-active:var(--ink-text)] [--nav-muted:var(--ink-muted)]" />
+        <Logo light className="relative" />
         <div className="relative mt-auto max-w-lg">
-          <h1 className="text-[36px] font-semibold leading-[1.12] tracking-[-0.03em]">Secure access.<br />Smarter permissions.<br /><span className="text-brand-400 [[data-theme=light]_&]:text-brand-600">Complete visibility.</span></h1>
+          <h1 className="text-[36px] font-semibold leading-[1.12] tracking-[-0.03em]">Secure access.<br />Smarter permissions.<br /><span className="text-brand-200">Complete visibility.</span></h1>
           <p className="mt-5 text-[14.5px] leading-relaxed text-ink-muted">PRIVEX helps organisations understand, control, monitor and govern access to their databases — from effective-permission visibility to just-in-time access and explainable risk detection.</p>
           <ParallaxLayer x={x} y={y} depth={6} className="mt-10 grid grid-cols-2 gap-4">
             {[
@@ -35,7 +35,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
               { i: ScrollText, t: 'Tamper-evident audit trail' },
             ].map((f, i) => (
               <div key={f.t} className="ink-tile float-soft flex items-center gap-3 p-3 text-[13px]" style={{ animationDelay: `${i * -1.6}s` }}>
-                <f.i className="h-4 w-4 shrink-0 text-brand-400" /> {f.t}
+                <f.i className="h-4 w-4 shrink-0 text-brand-200" /> {f.t}
               </div>
             ))}
           </ParallaxLayer>
@@ -98,7 +98,7 @@ export function Login() {
 
   return (
     <AuthLayout>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Sign in to PRIVEX</h2>
+      <h2 className="text-[28px] font-semibold tracking-[-0.028em] text-slate-900 dark:text-white">Sign in to PRIVEX</h2>
       <p className="mt-1.5 text-sm text-slate-500">Use your PRIVEX account. Sessions end after 30 minutes of inactivity.</p>
 
       {auth.notice && <Callout className="mt-6" tone="amber" icon={Info}>{auth.notice}</Callout>}
@@ -170,7 +170,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Create a PRIVEX workspace</h2>
+      <h2 className="text-[28px] font-semibold tracking-[-0.028em] text-slate-900 dark:text-white">Create a PRIVEX workspace</h2>
       <p className="mt-1.5 text-sm text-slate-500">A private workspace for your organisation. You become its owner; nothing in it is visible to other workspaces.</p>
       {enabled === false && <Callout className="mt-6" tone="amber" icon={Info}>Self-service registration is not available on this installation. Ask the PRIVEX operator to create your workspace.</Callout>}
       {error && <Callout className="mt-6" tone="red" icon={Info}>{error}</Callout>}
@@ -226,7 +226,7 @@ function SecondFactor() {
 
   return (
     <AuthLayout>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">{enroll ? 'Set up two-factor authentication' : 'Two-factor authentication'}</h2>
+      <h2 className="text-[28px] font-semibold tracking-[-0.028em] text-slate-900 dark:text-white">{enroll ? 'Set up two-factor authentication' : 'Two-factor authentication'}</h2>
       <p className="mt-1.5 text-sm text-slate-500">{enroll ? `${auth.me?.organization.name ?? 'Your organisation'} requires a second factor for every account.` : `Signed in as ${auth.me?.email ?? ''}. Enter the code from your authenticator app.`}</p>
       {error && <Callout className="mt-6" tone="red" icon={Info}>{error}</Callout>}
       {enroll ? (
@@ -279,7 +279,7 @@ export function TokenPasswordPage({ mode }: { mode: 'activate' | 'reset' }) {
 
   return (
     <AuthLayout>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">{mode === 'activate' ? 'Activate your account' : 'Choose a new password'}</h2>
+      <h2 className="text-[28px] font-semibold tracking-[-0.028em] text-slate-900 dark:text-white">{mode === 'activate' ? 'Activate your account' : 'Choose a new password'}</h2>
       <p className="mt-1.5 text-sm text-slate-500">At least 12 characters. Avoid common passwords and your email name.</p>
       {done ? (
         <div className="mt-7 space-y-4">
@@ -309,7 +309,7 @@ export function ForgotPasswordPage() {
   }, []);
   return (
     <AuthLayout>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">Reset your password</h2>
+      <h2 className="text-[28px] font-semibold tracking-[-0.028em] text-slate-900 dark:text-white">Reset your password</h2>
       <p className="mt-1.5 text-sm text-slate-500">Enter your account email. If an active account exists, a reset link is sent.</p>
       {sent ? (
         <Callout className="mt-7" tone="blue" icon={Info}>{sent}</Callout>

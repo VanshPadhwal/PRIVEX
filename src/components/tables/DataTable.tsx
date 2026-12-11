@@ -73,7 +73,7 @@ export function DataTable<T>({
                   <th key={c.key} className={cx('th', c.headerClassName)}>
                     {c.sortValue ? (
                       <button
-                        className="inline-flex items-center gap-1 uppercase hover:text-slate-800 dark:hover:text-slate-200"
+                        className="inline-flex items-center gap-1 hover:text-slate-800 dark:hover:text-slate-200"
                         onClick={() => setSort(active ? { key: c.key, dir: sort!.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: 'asc' })}
                       >
                         {c.header}

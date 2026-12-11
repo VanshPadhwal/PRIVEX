@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { AnimatedNumber, Magnetic, Stagger, StaggerItem, listItem, useChartMotion, T } from '../../motion';
+import { AnimatedNumber, Magnetic, Stagger, Tilt, StaggerItem, listItem, useChartMotion, T } from '../../motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
@@ -22,14 +22,14 @@ import { cx } from '../../utils/format';
 import { actionLabel } from '../AuditTrail/auditMeta';
 
 const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
-const SEV_COLORS = { Critical: '#DC4444', High: '#D69E2E', Medium: '#3B76EE', Low: '#98A2B3' };
-const CAT_COLORS: Record<string, string> = { Read: '#5B7FA8', Write: '#B7791F', Execute: '#0F766E', Structure: '#8A6A2E', Admin: '#DC4444' };
+const SEV_COLORS = { Critical: '#C65D55', High: '#B88A43', Medium: '#5F7B9C', Low: '#A1A39A' };
+const CAT_COLORS: Record<string, string> = { Read: '#5F7B9C', Write: '#B88A43', Execute: '#3E6B55', Structure: '#9C8360', Admin: '#C65D55' };
 
 export function Dashboard() {
   const { state, now, actions, auth } = useStore();
   const can = (p: string) => hasPermission(state.currentUserId, p);
   const demoOrg = useOrgIsDemo();
-  const { toast, setAssistantOpen, theme, mode } = useUi();
+  const { toast, setAssistantOpen, theme } = useUi();
   const m = useMetrics();
   const L = useLookup();
   const nav = useNavigate();
@@ -72,8 +72,9 @@ export function Dashboard() {
   const events = [...state.audit].sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 6);
   const posture = 100 - m.riskScore;
   // The ink panel is light in light mode, so status text needs the darker semantic shade there.
-  const inkLight = mode === 'light';
-  const postureState = posture >= 70 ? { t: 'Healthy', c: inkLight ? 'text-success-700' : 'text-success-500' } : posture >= 40 ? { t: 'Needs attention', c: inkLight ? 'text-warning-700' : 'text-warning-500' } : { t: 'At risk', c: inkLight ? 'text-critical-600' : 'text-[#F08080]' };
+  // Focus panels are deep forest in every theme, so status text always uses the light shades.
+  const inkLight = false;
+  const postureState = posture >= 70 ? { t: 'Healthy', c: inkLight ? 'text-success-700' : 'text-success-500' } : posture >= 40 ? { t: 'Needs attention', c: inkLight ? 'text-warning-700' : 'text-warning-500' } : { t: 'At risk', c: inkLight ? 'text-critical-600' : 'text-[#E8A39B]' };
   const totalOpen = open.length || 1;
 
   return (
@@ -92,7 +93,8 @@ export function Dashboard() {
 
       <StaggerItem className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Security overview: the one dark focus panel on the page. */}
-        <section className="ink flex flex-col p-5" aria-labelledby="sec-overview">
+        <Tilt className="h-full">
+        <section className="ink flex h-full flex-col p-6" aria-labelledby="sec-overview">
           <div className="flex items-center justify-between gap-3">
             <h2 id="sec-overview" className="flex items-center gap-2 whitespace-nowrap text-[14px] font-semibold"><ShieldAlert className="h-4 w-4 text-brand-400" /> Security overview</h2>
             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11.5px] text-ink-muted"><span className="h-1.5 w-1.5 rounded-full bg-success-500" /> Live<span className="hidden sm:inline"> from {state.findings.length} detections</span></span>
@@ -128,7 +130,7 @@ export function Dashboard() {
             ))}
           </div>
           <div className="mt-5 flex-1">
-            <p className="mb-1.5 text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">Top open findings</p>
+            <p className="mb-2 text-[12px] font-semibold text-ink-muted">Top open findings</p>
             {alerts.length === 0 ? <p className="py-3 text-[13px] text-ink-muted">No open findings — every detected risk is remediated or accepted.</p> : (
               <ul className="-mx-2">
                 <AnimatePresence initial={false}>
@@ -150,6 +152,7 @@ export function Dashboard() {
           </div>
           <Link to="/risk-center" className={cx('mt-3 inline-flex items-center gap-1 self-start text-[13px] font-medium transition-colors', inkLight ? 'text-brand-600 hover:text-brand-700' : 'text-brand-400 hover:text-brand-300')}>Open Risk Monitoring <ArrowRight className="h-3.5 w-3.5" /></Link>
         </section>
+        </Tilt>
 
         <div className="flex flex-col gap-5">
           <Stagger className="grid grid-cols-2 gap-4 sm:grid-cols-3" step={0.045} delay={0.05}>
@@ -171,10 +174,10 @@ export function Dashboard() {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} interval={1} />
                   <YAxis yAxisId="l" tickLine={false} axisLine={false} />
                   <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip cursor={{ stroke: dark ? 'rgba(255,255,255,.15)' : '#E5E9EE' }} animationDuration={150} />
+                  <Tooltip cursor={{ stroke: dark ? 'rgba(255,255,255,.15)' : '#E6E6DF' }} animationDuration={150} />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, cursor: 'default' }} onMouseEnter={(o: { dataKey?: unknown }) => setFocusSeries(String(o.dataKey ?? ''))} onMouseLeave={() => setFocusSeries(null)} />
-                  <Area yAxisId="l" type="monotone" dataKey="sessions" name="DB sessions" stroke={dark ? '#34A091' : '#0F766E'} strokeWidth={1.75} fill={dark ? '#34A091' : '#0F766E'} fillOpacity={0.08 * dim('sessions')} strokeOpacity={dim('sessions')} {...chart} />
-                  <Bar yAxisId="r" dataKey="events" name="Governance events" fill={dark ? '#4D5A69' : '#CED5DD'} radius={[2, 2, 0, 0]} barSize={8} fillOpacity={dim('events')} {...chart} animationBegin={150} />
+                  <Area yAxisId="l" type="monotone" dataKey="sessions" name="DB sessions" stroke={dark ? '#8DAF9B' : '#244B3B'} strokeWidth={1.75} fill={dark ? '#8DAF9B' : '#3E6B55'} fillOpacity={0.08 * dim('sessions')} strokeOpacity={dim('sessions')} {...chart} />
+                  <Bar yAxisId="r" dataKey="events" name="Governance events" fill={dark ? '#383934' : '#D9CBB5'} radius={[2, 2, 0, 0]} barSize={8} fillOpacity={dim('events')} {...chart} animationBegin={150} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -259,7 +262,7 @@ export function Dashboard() {
                     <td className="td py-2.5"><EnvBadge env={db.environment} /></td>
                     <td className="td py-2.5"><SensitivityBadge s={db.sensitivity} /></td>
                     <td className="td py-2.5 text-right tabular-nums">{people}</td>
-                    <td className="td py-2.5 text-right tabular-nums">{findings ? <span className="font-medium text-critical-600 dark:text-[#F08080]">{findings}</span> : <span className="text-slate-400">0</span>}</td>
+                    <td className="td py-2.5 text-right tabular-nums">{findings ? <span className="font-medium text-critical-600 dark:text-[#E8A39B]">{findings}</span> : <span className="text-slate-400">0</span>}</td>
                   </tr>
                 ))}
               </tbody>

@@ -59,14 +59,14 @@ export function RecommendationsView() {
             </div>
             <div className="mt-4 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
               <div className="rounded-xl border border-slate-200 p-3.5 dark:border-white/10">
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Current access</p>
+                <p className="mb-1.5 text-[11px] font-semibold text-slate-500">Current access</p>
                 <p className="font-mono text-[12.5px]">{scopeLabel(r.current.scope, state.databases)}</p>
                 <PrivilegeList privs={r.current.privileges} className="mt-1.5" />
                 <p className="mt-2 text-[12.5px] text-slate-500">{explainPermission(r.current.privileges, r.current.scope, state.databases, 'Holder')}</p>
               </div>
               <div className="hidden items-center md:flex"><ArrowRight className="h-5 w-5 text-slate-300" /></div>
               <div className="rounded-xl border border-success-500/30 bg-success-50/40 p-3.5 dark:bg-success-500/[0.05]">
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-success-600">Recommended access</p>
+                <p className="mb-1.5 text-[11px] font-semibold text-success-600">Recommended access</p>
                 {r.recommended && r.recommended.privileges.length ? (
                   <>
                     <p className="font-mono text-[12.5px]">{scopeLabel(r.recommended.scope, state.databases)}</p>

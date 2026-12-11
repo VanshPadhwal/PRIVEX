@@ -37,7 +37,7 @@ export function AccessDiffView({ diff, dbs, verb, subject, title = 'Access impac
         <div className={cx('grid gap-3', (diff.newTables.length > 0 || diff.elevated.length > 0) && (diff.removedTables.length > 0 || diff.reduced.length > 0) && 'md:grid-cols-2')}>
           {(diff.newTables.length > 0 || diff.elevated.length > 0) && (
             <div className="rounded-xl border border-success-500/25 bg-success-50/40 p-3 dark:bg-success-500/[0.05]">
-              <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-success-600"><ArrowUpRight className="h-3.5 w-3.5" /> Gained</p>
+              <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-success-600"><ArrowUpRight className="h-3.5 w-3.5" /> Gained</p>
               {/* Rows animate in/out as the requested privileges change (not on first render). */}
               <ul className="divide-y divide-success-500/10">
                 <AnimatePresence initial={false}>
@@ -55,7 +55,7 @@ export function AccessDiffView({ diff, dbs, verb, subject, title = 'Access impac
           )}
           {(diff.removedTables.length > 0 || diff.reduced.length > 0) && (
             <div className="rounded-xl border border-critical-500/25 bg-critical-50/40 p-3 dark:bg-critical-500/[0.05]">
-              <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-critical-600"><ArrowDownRight className="h-3.5 w-3.5" /> Removed</p>
+              <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-critical-600"><ArrowDownRight className="h-3.5 w-3.5" /> Removed</p>
               <ul className="divide-y divide-critical-500/10">
                 <AnimatePresence initial={false}>
                 {diff.removedTables.map((t) => (

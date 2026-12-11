@@ -107,7 +107,7 @@ export function TemporaryAccess() {
 
         {state.demoMode ? <Card title={<span className="flex items-center gap-2">Time simulation <SimulatedTag label="Demo control" /></span>} subtitle="Advance the PRIVEX clock to demonstrate warnings and expirations using real date calculations.">
           <div className="ink p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-ink-muted"><Clock className="h-3.5 w-3.5" /> Simulated now</p>
+            <p className="flex items-center gap-1.5 text-[12px] font-medium text-ink-muted"><Clock className="h-3.5 w-3.5" /> Simulated now</p>
             <p className="mt-1 font-mono text-xl font-semibold">{fmtDateTime(now.toISOString())}</p>
             <p className="mt-1 text-[12px] text-ink-muted">{state.timeOffsetMs ? `+${durationLabel(new Date(now.getTime() - state.timeOffsetMs).toISOString(), now.toISOString())} ahead of real time` : 'Synchronised with real time'}</p>
           </div>

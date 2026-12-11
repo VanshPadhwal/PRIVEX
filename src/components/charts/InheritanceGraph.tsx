@@ -86,7 +86,7 @@ export function InheritanceGraph({ entries, dbs, onSelectScope, selectedScope }:
       {/* Scales down to fit the card, but never below 860px so labels stay legible. */}
       <svg viewBox={`0 -26 ${width} ${height + 26}`} width="100%" style={{ minWidth: Math.min(width, 860), maxWidth: width }} role="img" aria-label="Permission inheritance graph">
         {headers.map((h, i) => (
-          <text key={h + i} x={i * (COL_W + COL_GAP) + 8} y={-10} fontSize={10.5} fontWeight={600} letterSpacing="0.06em" fill="#98A2B3">{h.toUpperCase()}</text>
+          <text key={h + i} x={i * (COL_W + COL_GAP) + 8} y={-10} fontSize={10.5} fontWeight={600} letterSpacing="0.06em" fill="#A1A39A">{h.toUpperCase()}</text>
         ))}
         {edges.map((e) => {
           const a = pos(e.from);
@@ -103,7 +103,7 @@ export function InheritanceGraph({ entries, dbs, onSelectScope, selectedScope }:
               key={k}
               d={`M${x1},${y1} C${x1 + COL_GAP * 0.9},${y1} ${x2 - COL_GAP * 0.9},${y2} ${x2},${y2}`}
               fill="none"
-              stroke={e.direct ? '#D69E2E' : '#16897D'}
+              stroke={e.direct ? '#B88A43' : '#3E6B55'}
               strokeWidth={on ? 2.4 : 1.4}
               strokeDasharray={e.direct ? '5 4' : undefined}
               opacity={dim ? 0.12 : on ? 1 : 0.55}
@@ -115,8 +115,8 @@ export function InheritanceGraph({ entries, dbs, onSelectScope, selectedScope }:
           const { x, y } = pos(n.id);
           const isScope = n.kind === 'scope';
           const sel = isScope && selectedScope && n.id === `scope:${selectedScope}`;
-          const fill = n.kind === 'employee' ? '#101820' : dark ? (n.kind === 'group' ? '#10302D' : n.kind === 'role' ? '#1D2337' : n.privileged ? '#331A1C' : '#132C1D') : n.kind === 'group' ? '#E6F4F1' : n.kind === 'role' ? '#F0F2F9' : n.privileged ? '#FDF1F1' : '#EDF7F0';
-          const stroke = n.kind === 'employee' ? '#293642' : n.kind === 'group' ? '#0F766E' : n.kind === 'role' ? '#5F6CB3' : n.privileged ? '#DC4444' : '#15803D';
+          const fill = n.kind === 'employee' ? '#244B3B' : dark ? (n.kind === 'group' ? '#1F362C' : n.kind === 'role' ? '#3A3226' : n.privileged ? '#3A2220' : '#1E3324') : n.kind === 'group' ? '#E9F0E9' : n.kind === 'role' ? '#F7F2EA' : n.privileged ? '#FBEFEE' : '#ECF3EC';
+          const stroke = n.kind === 'employee' ? '#1D3E31' : n.kind === 'group' ? '#244B3B' : n.kind === 'role' ? '#9C8360' : n.privileged ? '#C65D55' : '#3E7351';
           return (
             <g
               key={n.id}
@@ -128,8 +128,8 @@ export function InheritanceGraph({ entries, dbs, onSelectScope, selectedScope }:
             >
               <rect width={COL_W} height={NODE_H} rx={7} fill={fill} stroke={stroke} strokeWidth={sel ? 2.5 : 1} />
               <rect width={4} height={NODE_H - 16} x={0} y={8} rx={2} fill={stroke} opacity={n.kind === 'employee' ? 0 : 1} />
-              <text x={12} y={17} fontSize={12} fontWeight={600} fill={n.kind === 'employee' || dark ? '#F1F5F8' : '#18232D'}>{trunc(n.label, 23)}</text>
-              <text x={12} y={31} fontSize={10.5} fill={n.kind === 'employee' || dark ? '#91A0AE' : '#697586'} fontFamily={isScope ? 'JetBrains Mono, monospace' : undefined}>{trunc(n.sub, 26)}</text>
+              <text x={12} y={17} fontSize={12} fontWeight={600} fill={n.kind === 'employee' || dark ? '#F7F7F4' : '#242522'}>{trunc(n.label, 23)}</text>
+              <text x={12} y={31} fontSize={10.5} fill={n.kind === 'employee' || dark ? '#BFCFC3' : '#6D7069'} fontFamily={isScope ? 'JetBrains Mono, monospace' : undefined}>{trunc(n.sub, 26)}</text>
               <title>{`${n.label} — ${n.sub}`}</title>
             </g>
           );
@@ -138,8 +138,8 @@ export function InheritanceGraph({ entries, dbs, onSelectScope, selectedScope }:
       <div className="mt-3 flex flex-wrap items-center gap-4 text-[11.5px] text-slate-500">
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-brand-500" /> Inherited path</span>
         <span className="flex items-center gap-1.5"><span className="h-0 w-6 border-t-2 border-dashed border-warning-500" /> Direct grant</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-brand-600 bg-[#E6F4F1]" /> Group</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-[#5F6CB3] bg-[#F0F2F9]" /> Role</span>
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-brand-600 bg-[#E9F0E9]" /> Group</span>
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-[#9C8360] bg-[#F7F2EA]" /> Role</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-success-500 bg-success-50" /> Standard access</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-critical-500 bg-critical-50" /> Write / privileged access</span>
       </div>

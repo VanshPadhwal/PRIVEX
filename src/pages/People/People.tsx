@@ -126,13 +126,13 @@ export function People() {
           </Card>
           {groupSel && L.group(groupSel) && (
             <Card title={L.group(groupSel)!.name} subtitle={`Owner: ${L.empName(L.group(groupSel)!.ownerId)}`}>
-              <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Members</p>
+              <p className="mb-2 text-[11.5px] font-semibold text-slate-500">Members</p>
               <ul className="space-y-1.5">
                 {groupMembers(state, groupSel).map((e) => (
                   <li key={e.id}><Link to={`/access-explorer?person=${e.id}`} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-white/5"><Avatar name={e.name} size={26} /><span className="text-[13px]">{e.name}</span>{e.status !== 'active' && <Badge tone="red">{e.status}</Badge>}</Link></li>
                 ))}
               </ul>
-              <p className="mb-2 mt-4 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Direct group grants</p>
+              <p className="mb-2 mt-4 text-[11.5px] font-semibold text-slate-500">Direct group grants</p>
               {state.assignments.filter((a) => a.principalType === 'group' && a.principalId === groupSel && isAssignmentActive(a, now)).map((a) => (
                 <div key={a.id} className="mb-1.5 flex flex-wrap items-center gap-2 text-[12.5px]"><span className="font-mono">{scopeLabel(a, state.databases)}</span><PrivilegeList privs={a.privileges} /></div>
               ))}
@@ -166,15 +166,15 @@ export function People() {
             return (
               <Card title={r.name} subtitle={r.nativeName ? `Native name: ${r.nativeName}` : 'Business role (PRIVEX-managed)'}>
                 <p className="text-[13px] text-slate-600 dark:text-slate-300">{r.description}</p>
-                <p className="mb-2 mt-4 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Role hierarchy</p>
+                <p className="mb-2 mt-4 text-[11.5px] font-semibold text-slate-500">Role hierarchy</p>
                 <div className="space-y-1 text-[13px]">
                   {children.map((c) => <div key={c.id} className="text-slate-500">↑ inherited by <span className="font-medium text-slate-800 dark:text-slate-200">{c.name}</span></div>)}
                   <div className="font-semibold text-violet-700 dark:text-violet-300">● {r.name}</div>
                   {r.parentRoleIds.map((p) => <div key={p} className="pl-4 text-slate-500">↳ inherits <span className="font-medium text-slate-800 dark:text-slate-200">{L.role(p)?.name}</span></div>)}
                 </div>
-                <p className="mb-2 mt-4 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Own grants</p>
+                <p className="mb-2 mt-4 text-[11.5px] font-semibold text-slate-500">Own grants</p>
                 {grants.length ? grants.map((a) => <div key={a.id} className="mb-1.5 flex flex-wrap items-center gap-2 text-[12.5px]"><span className="font-mono">{scopeLabel(a, state.databases)}</span><PrivilegeList privs={a.privileges} /></div>) : <p className="text-[13px] text-slate-500">No own grants — permissions come from inherited roles.</p>}
-                <p className="mb-2 mt-4 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Holders ({roleHolders(state, r.id).length})</p>
+                <p className="mb-2 mt-4 text-[11.5px] font-semibold text-slate-500">Holders ({roleHolders(state, r.id).length})</p>
                 <div className="flex flex-wrap gap-1.5">{roleHolders(state, r.id).map((e) => <Link key={e.id} to={`/access-explorer?person=${e.id}`}><Badge tone={e.status === 'active' ? 'slate' : 'red'}>{e.name}</Badge></Link>)}</div>
               </Card>
             );

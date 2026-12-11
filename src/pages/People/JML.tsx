@@ -213,7 +213,7 @@ function Mover({ initial }: { initial: string | null }) {
           <div className="grid md:grid-cols-2">
             {[{ t: 'Before', list: aggregate(before) }, { t: 'After', list: aggregate(after) }].map((c, i) => (
               <div key={c.t} className={cx('p-4', i === 0 && 'border-b border-slate-100 dark:border-white/5 md:border-b-0 md:border-r')}>
-                <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">{c.t} · {c.list.length} scopes</p>
+                <p className="mb-2 text-[11.5px] font-semibold text-slate-500">{c.t} · {c.list.length} scopes</p>
                 <ul className="space-y-1.5">
                   {c.list.map((a) => <li key={a.key} className="flex flex-wrap items-center justify-between gap-1 text-[12px]"><span className="font-mono">{scopeLabel(a, state.databases)}</span><PrivilegeList privs={a.privileges} /></li>)}
                   {!c.list.length && <li className="text-[12.5px] text-slate-500">No access</li>}

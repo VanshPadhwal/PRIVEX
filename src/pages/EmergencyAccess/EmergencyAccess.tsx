@@ -111,7 +111,7 @@ export function EmergencyAccessPage() {
               </div>
               <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 dark:border-white/[0.06] lg:grid-cols-2">
                 <div>
-                  <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Recorded actions</p>
+                  <p className="mb-2 text-[11.5px] font-semibold text-slate-500">Recorded actions</p>
                   <ol className="space-y-1.5">{e.actions.map((a, i) => <li key={i} className="flex gap-2 text-[12.5px]"><Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="text-slate-500">{fmtDateTime(a.at)}</span><span className="text-slate-700 dark:text-slate-300">{a.text}</span></li>)}</ol>
                   {e.status === 'Active' && (e.requesterId === state.currentUserId || isGovernanceAdmin(state.currentUserId)) && (
                     <div className="mt-2 flex gap-2">
@@ -120,7 +120,7 @@ export function EmergencyAccessPage() {
                     </div>
                   )}
                 </div>
-                {e.review.status === 'Completed' && <div><p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Post-incident review</p><KeyValue items={[{ k: 'Outcome', v: e.review.outcome }, { k: 'Reviewer', v: L.empName(e.review.reviewerId) }, { k: 'Completed', v: fmtDateTime(e.review.completedAt) }, { k: 'Notes', v: e.review.notes }]} /></div>}
+                {e.review.status === 'Completed' && <div><p className="mb-2 text-[11.5px] font-semibold text-slate-500">Post-incident review</p><KeyValue items={[{ k: 'Outcome', v: e.review.outcome }, { k: 'Reviewer', v: L.empName(e.review.reviewerId) }, { k: 'Completed', v: fmtDateTime(e.review.completedAt) }, { k: 'Notes', v: e.review.notes }]} /></div>}
               </div>
             </Card>
           ))}

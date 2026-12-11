@@ -15,8 +15,8 @@ import { cx, safeInternalPath } from '../../utils/format';
 import { fmtDateTime, relative } from '../../utils/time';
 
 const THEME_OPTIONS: { id: ThemeMode; label: string; hint: string; icon: typeof Sun }[] = [
-  { id: 'hybrid', label: 'Hybrid', hint: 'Dark navigation, light workspace', icon: PanelLeft },
-  { id: 'light', label: 'Light', hint: 'Light interface throughout', icon: Sun },
+  { id: 'light', label: 'Light', hint: 'Warm light interface (default)', icon: Sun },
+  { id: 'hybrid', label: 'Hybrid', hint: 'Graphite navigation, light workspace', icon: PanelLeft },
   { id: 'dark', label: 'Dark', hint: 'Dark interface throughout', icon: Moon },
 ];
 
@@ -77,12 +77,12 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const current = navFor(loc.pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 dark:border-white/[0.06] dark:bg-navy-950 sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-slate-200/70 bg-canvas/80 px-3 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.06] dark:bg-navy-950/80 sm:gap-3 sm:px-6">
       <button className="btn-icon lg:hidden" onClick={onMenu} aria-label="Open navigation">
         <Menu className="h-5 w-5" />
       </button>
 
-      <nav className="hidden min-w-0 items-center gap-1.5 text-[13px] lg:flex" aria-label="Breadcrumb">
+      <nav className="hidden min-w-0 items-center gap-1.5 text-[13px] lg:flex lg:flex-1" aria-label="Breadcrumb">
         <Link to="/" className="text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">PRIVEX</Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
         {current && <><span className="whitespace-nowrap text-slate-500 dark:text-slate-400">{sectionOf(current)}</span>
@@ -93,7 +93,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
-        className="group relative ml-auto flex h-9 w-full max-w-md items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-[13px] text-slate-400 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 md:ml-6"
+        className="group relative ml-auto flex h-9 w-full max-w-md shrink items-center lg:ml-0 gap-2.5 rounded-full border border-slate-200/80 bg-white/70 px-3.5 text-left text-[13px] text-slate-400 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 md:ml-6"
         aria-label="Search and commands (Ctrl K)"
         aria-haspopup="dialog"
       >
@@ -158,7 +158,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           </button>
         </Tooltip>
         <Popover open={themeOpen} className="menu absolute right-0 top-11 w-64 p-1.5" role="menu">
-            <p className="px-2.5 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-slate-400">Appearance</p>
+            <p className="px-2.5 pb-1 pt-1 text-[11.5px] font-semibold text-slate-500">Appearance</p>
             {THEME_OPTIONS.map((o) => (
               <button key={o.id} role="menuitemradio" aria-checked={mode === o.id} className="menu-item py-2" onClick={() => { setMode(o.id); setThemeOpen(false); }}>
                 <o.icon className="h-4 w-4 shrink-0 text-slate-400" />

@@ -99,7 +99,7 @@ export function PersonView() {
                 { l: 'Databases', v: new Set(agg.map((a) => a.databaseId)).size, i: Lock },
               ].map((s) => (
                 <div key={s.l} className="rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/[0.03]">
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-400"><s.i className="h-3 w-3" />{s.l}</div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500"><s.i className="h-3 w-3" />{s.l}</div>
                   <div className="mt-0.5 text-xl font-semibold text-slate-900 dark:text-white">{s.v}</div>
                 </div>
               ))}
@@ -113,7 +113,7 @@ export function PersonView() {
               { k: 'Hire date', v: fmtDate(emp.hireDate) },
             ]} />
             <div>
-              <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">Memberships</p>
+              <p className="mb-2 text-[11.5px] font-semibold text-slate-500">Memberships</p>
               <div className="flex flex-wrap gap-1.5">
                 {emp.groupIds.map((g) => (
                   <span key={g} className="group inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 py-1 pl-2 pr-1 text-[12.5px] font-medium text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">

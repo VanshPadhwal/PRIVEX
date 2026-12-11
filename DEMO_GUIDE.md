@@ -8,7 +8,7 @@ This guide has three parts:
 ## Before you start
 1. Start the stack with demo data, following the README quick start: `docker compose up -d db`, then `uv run alembic upgrade head`, `uv run privex seed-demo` and `uv run uvicorn app.main:app --port 8000` in `backend/`, then `npm run dev`. Open http://localhost:5173.
 2. Demo sign-in passwords are generated at seed time and written to `backend/.demo-credentials` (local file, git-ignored). There is no persona switching: to show another person's view, sign out and sign in with their account. A second browser profile or private window lets you keep two people signed in side by side.
-3. Sign in as **Ananya Iyer** (`ananya.iyer@veridian.example`, governance administrator).
+3. Sign in as **Ananya Iyer** (`ananya.iyer@veridian.example`, organisation owner). Every other demo account is an employee; data owners such as Karthik Rao decide on their own databases.
 4. Useful shortcuts: **Ctrl K** global search · **Ctrl J** PRIVEX Assistant · **Esc** closes dialogs.
 5. For a clean organisation, load the demo into a fresh database; `seed-demo` refuses to load into a non-empty one. **This permanently deletes everything in the current PRIVEX database, so take a backup first** (`deploy/backup.sh`):
    ```sh
@@ -21,7 +21,7 @@ This guide has three parts:
    ```
    With the development setup instead, run `uv run privex seed-demo` in `backend/`.
 
-The fictional company is **Veridian Finserv**: 20 people in 5 departments, 8 databases on 5 engines, 15 roles, 10 groups, 31 grants, 10 requests and 9 open risk findings.
+The fictional company is **Veridian Finserv**: 20 people in 5 departments, 8 databases on 5 engines, 15 roles, 10 groups, 31 grants, 10 requests and about ten open risk findings (the exact number depends on what has been remediated).
 
 ---
 

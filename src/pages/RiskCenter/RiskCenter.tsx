@@ -77,7 +77,7 @@ export function RiskCenter() {
                   <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
                   <YAxis type="category" dataKey="name" width={190} interval={0} tickLine={false} axisLine={false} />
                   <Tooltip cursor={{ fill: 'rgba(152,162,179,.1)' }} />
-                  <Bar dataKey="value" name="Open findings" radius={[0, 3, 3, 0]} barSize={12} fill="#0F766E" {...chart} />
+                  <Bar dataKey="value" name="Open findings" radius={[0, 3, 3, 0]} barSize={12} fill="#244B3B" {...chart} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
